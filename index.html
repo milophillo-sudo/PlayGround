@@ -1,0 +1,280 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#ffd9e7" />
+  <title>Sakura Scrap — Cute Toon Arena</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><circle cx='50' cy='50' r='42' fill='%23ffd6e4'/><circle cx='36' cy='44' r='8' fill='%234a3040'/><circle cx='64' cy='44' r='8' fill='%234a3040'/><path d='M36 64 Q50 78 64 64' stroke='%234a3040' stroke-width='6' fill='none' stroke-linecap='round'/></svg>" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <div id="app">
+    <canvas id="game" aria-label="Sakura Scrap 3D arena"></canvas>
+    <div id="vignette"></div>
+    <div id="flash"></div>
+
+    <div id="ui">
+      <div class="ui-grain"></div>
+
+      <div class="top-actions">
+        <button id="btn-sound" class="icon-btn" title="Toggle sound" aria-label="Toggle sound">♪</button>
+        <button id="btn-pause" class="icon-btn hidden" title="Pause" aria-label="Pause">❚❚</button>
+      </div>
+
+      <!-- ================= TITLE ================= -->
+      <section id="screen-title" class="screen active">
+        <div class="title-panel">
+          <div class="eyebrow"><span>🌸</span> A CUTE TOON BRAWL IN THE SKY GARDENS <span>🌸</span></div>
+          <h1 class="logo">
+            <span class="logo-sakura">SAKURA</span>
+            <span class="logo-scrap">SCRAP</span>
+          </h1>
+          <div class="logo-jp">さくら バトル</div>
+          <p class="tagline">Big heads. Small fists. One floating sakura island.<br/>Pick a toon, pick a power, and rumble.</p>
+          <div class="title-buttons">
+            <button id="btn-play" class="btn primary huge">PLAY <span class="btn-glyph">▶</span></button>
+            <div class="title-sub-buttons">
+              <button id="btn-chars" class="btn">CHARACTERS</button>
+              <button id="btn-howto" class="btn">HOW TO PLAY</button>
+            </div>
+          </div>
+          <div class="sketch-strip">
+            <div class="sketch-label">BASE<br/><span>ART</span></div>
+            <div class="sketch-thumbs">
+              <img src="./assets/base/base1.png" alt="Base toon sketch 1" />
+              <img src="./assets/base/base2.png" alt="Base toon sketch 2" />
+              <img src="./assets/base/base3.png" alt="Base toon sketch 3" />
+              <img src="./assets/base/base4.png" alt="Base toon sketch 4" />
+            </div>
+            <p>Your imported sketch became the base toon — colour it, dress it, give it ears &amp; a face.</p>
+          </div>
+          <div class="title-foot">WASD + F / G · 2-player local · touch ready</div>
+        </div>
+      </section>
+
+      <!-- ================= SETUP ================= -->
+      <section id="screen-setup" class="screen">
+        <div class="setup-wrap">
+          <header class="screen-head">
+            <button id="btn-setup-back" class="icon-btn back" aria-label="Back">←</button>
+            <div>
+              <div class="eyebrow">SET THE STAGE · 対戦</div>
+              <h2>CHOOSE YOUR TOONS</h2>
+            </div>
+          </header>
+
+          <div class="mode-bar">
+            <div class="seg" id="mode-seg">
+              <button data-mode="solo" class="on">SOLO vs CPU</button>
+              <button data-mode="2p">2 PLAYERS</button>
+            </div>
+            <div class="diff-wrap" id="diff-wrap">
+              <span>CPU:</span>
+              <div class="seg small" id="diff-seg">
+                <button data-diff="easy">EASY</button>
+                <button data-diff="normal" class="on">NORMAL</button>
+                <button data-diff="hard">HARD</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="fighter-select">
+            <article class="fighter-card" id="card-p1">
+              <div class="fc-ribbon p1">P1</div>
+              <div class="fc-portrait p1"><canvas id="setup-canvas-1" width="300" height="300"></canvas></div>
+              <h3 id="setup-name-1">MOMO</h3>
+              <div class="fc-tags" id="setup-tags-1"></div>
+              <div class="fc-power" id="setup-power-1"><span class="fc-power-icon">🌟</span><span>Star Shower</span></div>
+              <button class="btn small edit-btn" data-slot="0">CUSTOMIZE</button>
+            </article>
+
+            <div class="vs-badge"><span>VS</span><small>かわいい</small></div>
+
+            <article class="fighter-card" id="card-p2">
+              <div class="fc-ribbon p2" id="fc-p2-ribbon">CPU</div>
+              <div class="fc-portrait p2"><canvas id="setup-canvas-2" width="300" height="300"></canvas></div>
+              <h3 id="setup-name-2">KURO</h3>
+              <div class="fc-tags" id="setup-tags-2"></div>
+              <div class="fc-power" id="setup-power-2"><span class="fc-power-icon">🦊</span><span>Foxfire Barrage</span></div>
+              <button class="btn small edit-btn" data-slot="1">CUSTOMIZE</button>
+            </article>
+          </div>
+
+          <div class="setup-foot">
+            <button id="btn-fight" class="btn primary huge">FIGHT! <span class="btn-glyph">⚔</span></button>
+            <p id="setup-note">First to 2 rounds wins · 60 seconds per round</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================= CUSTOMIZE ================= -->
+      <section id="screen-customize" class="screen">
+        <div class="cz-shell">
+          <header class="cz-header">
+            <button id="btn-cz-back" class="icon-btn back" aria-label="Back">←</button>
+            <div class="cz-heading">
+              <div class="eyebrow">DRESS-UP STUDIO · きゃら</div>
+              <h2>CUSTOMIZE <span id="cz-slot-chip" class="slot-chip">P1</span></h2>
+            </div>
+            <div class="cz-name-wrap">
+              <label for="cz-name">NAME</label>
+              <input id="cz-name" maxlength="10" autocomplete="off" spellcheck="false" />
+            </div>
+            <div class="cz-head-actions">
+              <button id="btn-cz-random" class="btn small">🎲 RANDOM</button>
+              <button id="btn-cz-art" class="btn small ghost">BASE ART</button>
+            </div>
+          </header>
+          <div class="cz-main">
+            <div class="cz-preview-meta">
+              <div class="cz-preview-title" id="cz-preview-name">MOMO</div>
+              <div class="cz-preview-sub" id="cz-preview-sub">CHEERY · BUNNY EARS</div>
+              <div class="cz-preview-hint">↔ drag to spin · the toon is live 3D</div>
+            </div>
+            <aside class="cz-panel">
+              <nav id="cz-tabs" class="cz-tabs" aria-label="Customize categories"></nav>
+              <div id="cz-content" class="cz-content"></div>
+            </aside>
+          </div>
+          <footer class="cz-footer">
+            <button id="btn-cz-done" class="btn primary">SAVE &amp; DONE <span class="btn-glyph">✓</span></button>
+            <span class="cz-save-note">Saved automatically · switch P1 / P2 from the setup screen</span>
+          </footer>
+        </div>
+      </section>
+
+      <!-- ================= RESULTS ================= -->
+      <section id="screen-results" class="screen">
+        <div class="results-card">
+          <div class="results-kicker">MATCH COMPLETE · 勝負あり</div>
+          <h2 id="results-title">MOMO WINS!</h2>
+          <div class="results-hero">
+            <div class="results-portrait"><canvas id="results-canvas" width="360" height="360"></canvas></div>
+            <div class="results-score" id="results-score">2 – 0</div>
+          </div>
+          <div class="results-stats" id="results-stats"></div>
+          <div class="results-actions">
+            <button id="btn-rematch" class="btn primary">REMATCH <span class="btn-glyph">↻</span></button>
+            <button id="btn-change" class="btn">CHANGE FIGHTERS</button>
+            <button id="btn-results-menu" class="btn ghost">MAIN MENU</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================= HUD ================= -->
+      <div id="hud" class="hidden">
+        <div class="hud-top">
+          <div class="hud-fighter left" id="hud-p1">
+            <div class="hud-portrait">
+              <canvas id="hud-canvas-1" width="200" height="200"></canvas>
+              <div class="hud-wins" id="wins-1"><i></i><i></i></div>
+            </div>
+            <div class="hud-bars">
+              <div class="hud-name-row">
+                <span class="hud-name" id="hud-name-1">MOMO</span>
+                <span class="hud-tag" id="hud-tag-1">P1</span>
+              </div>
+              <div class="hp-track"><div class="hp-lag" id="hp-lag-1"></div><div class="hp-fill" id="hp-1"></div></div>
+              <div class="sp-track"><div class="sp-fill" id="sp-1"></div><span class="sp-label" id="sp-label-1">SPECIAL</span></div>
+              <div class="hud-power-row"><span class="hud-power" id="hud-power-1">🌟 Star Shower</span><span class="status-chip" id="status-1"></span></div>
+            </div>
+          </div>
+
+          <div class="hud-center">
+            <div class="timer" id="hud-timer">60</div>
+            <div class="round-pill" id="hud-round">ROUND 1</div>
+          </div>
+
+          <div class="hud-fighter right" id="hud-p2">
+            <div class="hud-bars">
+              <div class="hud-name-row right">
+                <span class="hud-tag" id="hud-tag-2">CPU</span>
+                <span class="hud-name" id="hud-name-2">KURO</span>
+              </div>
+              <div class="hp-track"><div class="hp-lag" id="hp-lag-2"></div><div class="hp-fill" id="hp-2"></div></div>
+              <div class="sp-track"><div class="sp-fill" id="sp-2"></div><span class="sp-label" id="sp-label-2">SPECIAL</span></div>
+              <div class="hud-power-row right"><span class="status-chip" id="status-2"></span><span class="hud-power" id="hud-power-2">🦊 Foxfire Barrage</span></div>
+            </div>
+            <div class="hud-portrait">
+              <canvas id="hud-canvas-2" width="200" height="200"></canvas>
+              <div class="hud-wins" id="wins-2"><i></i><i></i></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="hud-hint" id="controls-hint">
+          <span class="hint-p1"><b>P1</b> WASD move · F attack · G special · SPACE jump · SHIFT dash</span>
+          <span class="hint-p2"><b>P2</b> arrows move · , attack · . special · / jump · R-SHIFT dash</span>
+        </div>
+        <div class="hud-corner" id="hud-power-name">SAKURA MEADOW</div>
+      </div>
+
+      <!-- ================= BATTLE OVERLAYS ================= -->
+      <div id="battle-ui">
+        <div id="announce"><div class="ann-main"></div><div class="ann-sub"></div></div>
+        <div id="floaters"></div>
+        <div id="bubbles"></div>
+        <div class="combo-badge left" id="combo-p1"></div>
+        <div class="combo-badge right" id="combo-p2"></div>
+      </div>
+
+      <!-- ================= PAUSE ================= -->
+      <div id="pause-screen" class="modal-screen hidden">
+        <div class="modal-card pause-card">
+          <div class="eyebrow">ひとやすみ · BREAK TIME</div>
+          <h2>PAUSED</h2>
+          <div class="pause-actions">
+            <button id="btn-resume" class="btn primary">RESUME</button>
+            <button id="btn-pause-rematch" class="btn">RESTART MATCH</button>
+            <button id="btn-pause-characters" class="btn">CHANGE FIGHTERS</button>
+            <button id="btn-pause-menu" class="btn ghost">MAIN MENU</button>
+          </div>
+          <div class="pause-controls">
+            <div><b>P1</b> WASD · F attack · G special · SPACE jump · SHIFT dash</div>
+            <div><b>P2</b> ←↑↓→ · , attack · . special · / jump · R-SHIFT dash</div>
+            <div class="muted">Pause: P / ESC · Sound: top-right ♪</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ================= GENERIC MODAL ================= -->
+      <div id="modal" class="modal-screen hidden">
+        <div class="modal-card" id="modal-card">
+          <button id="btn-modal-close" class="icon-btn modal-close" aria-label="Close">✕</button>
+          <div id="modal-content"></div>
+        </div>
+      </div>
+
+      <!-- ================= TOUCH ================= -->
+      <div id="touch-controls" class="hidden">
+        <div class="touch-stick-wrap">
+          <div id="joystick"><div class="joy-ring"></div><div class="joy-knob" id="joy-knob"></div></div>
+          <span class="touch-label">MOVE</span>
+        </div>
+        <div class="action-pad">
+          <button class="act dash" data-action="dash"><span>DASH</span></button>
+          <button class="act jump" data-action="jump"><span>JUMP</span></button>
+          <button class="act attack" data-action="attack"><span>ATK</span></button>
+          <button class="act special" data-action="special"><span>SP</span></button>
+        </div>
+      </div>
+
+      <div id="loading">
+        <div class="loader-card">
+          <div class="sakura-loader"><i></i><i></i><i></i><i></i><i></i></div>
+          <p>Planting the sakura island…</p>
+          <small>warming up tiny fists</small>
+        </div>
+      </div>
+
+      <div id="rotate-hint" class="hidden">↻ Rotate your device for a wider view</div>
+    </div>
+  </div>
+
+  <script type="importmap">
+    { "imports": { "three": "./vendor/three.module.min.js" } }
+  </script>
+  <script type="module" src="./src/main.js"></script>
+</body>
+</html>
