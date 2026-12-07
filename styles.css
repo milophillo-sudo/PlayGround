@@ -245,7 +245,7 @@ h2 {
 .fighter-card {
   position: relative; background: rgba(255, 251, 245, .13); border: 2px dashed rgba(74, 48, 64, .18);
   border-radius: 30px; padding: 20px 20px 18px; text-align: center;
-  display: flex; flex-direction: column; align-items: center;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
   backdrop-filter: blur(10px);
   transition: transform .2s, background .2s;
   box-shadow: 0 18px 40px rgba(74, 48, 64, .1);
@@ -739,9 +739,9 @@ h2 {
 body:not(.touch) #touch-controls { display: none !important; }
 
 #rotate-hint {
-  position: fixed; bottom: calc(10px + var(--safe-b)); left: 50%; transform: translateX(-50%);
+  position: fixed; bottom: calc(150px + var(--safe-b)); left: 50%; transform: translateX(-50%);
   background: rgba(74, 48, 64, .7); color: #fff8ef; font-size: 9px; letter-spacing: .08em;
-  padding: 5px 12px; border-radius: 8px; z-index: 50; display: none;
+  padding: 5px 12px; border-radius: 8px; z-index: 50; display: block;
 }
 
 /* ============================ loading ============================ */
@@ -813,9 +813,12 @@ body:not(.touch) #touch-controls { display: none !important; }
   .seg button { font-size: 10px; padding: 8px 10px; }
   .fighter-select { grid-template-columns: 1fr auto 1fr; gap: 6px; align-items: stretch; }
   .fighter-card { border-radius: 18px; padding: 14px 6px 12px; }
+  .vs-badge { align-self: center; }
+  .fc-tags { display: flex; gap: 3px; margin-bottom: 6px; }
+  .fc-tags span { font-size: 7px; padding: 3px 5px; }
   .fc-ribbon { top: 8px; left: 8px; font-size: 8px; padding: 3px 7px; }
   .fc-ribbon#fc-p2-ribbon { right: 8px; left: auto; }
-  .fc-portrait { width: clamp(92px, 25vw, 130px); padding: 4px; margin-top: 16px; }
+  .fc-portrait { width: clamp(112px, 35vw, 150px); padding: 5px; margin-top: 20px; }
   .fighter-card h3 { font-size: 20px; }
   .fc-power { padding: 5px 7px; font-size: 8.5px; gap: 4px; }
   .fc-power-icon { font-size: 12px; }
@@ -901,4 +904,47 @@ body:not(.touch) #touch-controls { display: none !important; }
 }
 @media (hover: none) and (pointer: coarse) {
   #btn-sound { opacity: .9; }
+}
+
+/* Short landscape phones: keep the whole title composition on one screen. */
+@media (max-height: 560px) and (orientation: landscape) {
+  #screen-setup { touch-action: pan-y; }
+  .setup-wrap { padding: calc(8px + var(--safe-t)) 16px calc(8px + var(--safe-b)); }
+  .screen-head { align-items: center; }
+  .screen-head .eyebrow { display: none; }
+  .screen-head h2 { font-size: 21px; }
+  .screen-head > div { padding-right: 36px; }
+  .screen-head .icon-btn { width: 32px; height: 32px; font-size: 14px; }
+  .mode-bar { margin: 6px 0 4px; gap: 8px; }
+  .seg button { padding: 5px 10px; font-size: 9px; }
+  .diff-wrap { font-size: 9px; gap: 5px; }
+  .fighter-select { padding: 2px 0 4px; gap: 10px; }
+  .fighter-card { padding: 7px 8px 8px; border-radius: 16px; }
+  .fc-ribbon { top: 5px; left: 6px; font-size: 7px; padding: 2px 5px; }
+  .fc-ribbon.p2, .fc-ribbon#fc-p2-ribbon { right: 6px; }
+  .fc-portrait { width: 82px; padding: 3px; margin: 10px 0 4px; }
+  .fighter-card h3 { font-size: 16px; margin: 2px 0 2px; }
+  .fc-tags { display: none; }
+  .fc-power { font-size: 8px; padding: 3px 7px; margin-bottom: 5px; }
+  .fc-power-icon { font-size: 10px; }
+  .edit-btn { padding: 5px 10px; font-size: 9px; }
+  .vs-badge span { font-size: 24px; -webkit-text-stroke-width: 1px; }
+  .vs-badge small { font-size: 6px; }
+  .setup-foot { padding: 2px 0 4px; }
+  .setup-foot .btn.huge { padding: 8px 32px; font-size: 16px; }
+  .setup-foot p { margin-top: 5px; font-size: 8px; }
+  .title-panel {
+    left: 18px; right: auto; top: 50%; transform: translateY(-50%);
+    padding: 2px 0; max-width: min(64vw, 560px);
+  }
+  .logo { font-size: clamp(36px, 10.5vh, 60px); margin-top: 4px; }
+  .logo-jp { font-size: 13px; margin: 6px 0 0 10px; }
+  .tagline { font-size: 11px; margin: 8px 0 10px 6px; max-width: 430px; line-height: 1.35; }
+  .tagline br { display: none; }
+  .title-buttons { gap: 8px; margin-left: 2px; }
+  .title-buttons .btn.huge { padding: 10px 26px; font-size: 17px; }
+  .title-sub-buttons { width: auto; }
+  .title-sub-buttons .btn { flex: none; padding: 8px 12px; font-size: 10px; }
+  .sketch-strip { display: none; }
+  .title-foot { margin-top: 8px; font-size: 8px; }
 }

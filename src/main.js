@@ -125,8 +125,8 @@ function cameraGoals(dt) {
   }
   if (appMode === 'customize') {
     if (camera.aspect < 0.82) {
-      camGoalPos.set(-9.0, 4.7, 20.6);
-      camGoalTarget.set(-9.0, 0.62, 9.0);
+      camGoalPos.set(-9.0, 4.4, 18.8);
+      camGoalTarget.set(-9.0, 0.35, 9.4);
     } else {
       camGoalPos.set(-9.0, 5.2, 18.2);
       camGoalTarget.set(-9.0, 2.05, 9.2);
@@ -168,13 +168,14 @@ function onResize() {
   renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
   renderer.setSize(window.innerWidth, window.innerHeight, false);
   updateRotateHint();
+  if (showcase.length) layoutShowcase();
 }
 
 function updateRotateHint() {
   const hint = $('rotate-hint');
   if (!hint) return;
   const portrait = window.innerHeight > window.innerWidth * 1.08;
-  hint.style.display = isTouch && portrait ? 'block' : 'none';
+  hint.classList.toggle('hidden', !(isTouch && portrait && appMode === 'battle'));
 }
 
 // ---------------------------------------------------------------------------
@@ -194,6 +195,22 @@ function disposeShowcase() {
   showcase = [];
 }
 
+const SHOWCASE_BACK_SPOT = { x: 4.4, z: 7.9, rot: 0.18 };
+
+function placeShowcase(t, i) {
+  if (i === 0) {
+    // On wide screens the title card covers the left half, so slide P1 into
+    // the clear spotlight on the right; portrait keeps a tighter framing.
+    const wide = camera.aspect > 1.35;
+    t.group.position.set(wide ? 10.5 : 8.2, 0, wide ? 6.6 : 7.0);
+    t.group.rotation.y = -0.16;
+    return;
+  }
+  const spot = SHOWCASE_BACK_SPOT;
+  t.group.position.set(spot.x, 0, spot.z);
+  t.group.rotation.y = spot.rot;
+}
+
 function refreshShowcase() {
   disposeShowcase();
   if (appMode === 'battle' || appMode === 'results') return;
@@ -203,8 +220,7 @@ function refreshShowcase() {
     t.setBaseMood(resolveEntry(PERSONALITIES, cfg.personality).mood);
     scene.add(t.group);
     t.group.visible = false;
-    t.group.position.set(4.4 + i * 4.6, 0, 7.9 - i * 0.9);
-    t.group.rotation.y = i === 0 ? 0.18 : -0.16;
+    placeShowcase(t, i);
     return t;
   });
   layoutShowcase();
@@ -213,15 +229,11 @@ function refreshShowcase() {
 function layoutShowcase() {
   if (!showcase.length) return;
   if (appMode === 'customize') {
-    showcase.forEach((t, i) => { t.group.visible = i === 0; });
-    const t = showcase[0];
-    t.group.position.set(-9.0, 0, 9.4);
-    t.group.rotation.y = previewSpin;
+    showcase.forEach((t) => { t.group.visible = false; });
   } else if (appMode === 'title' || appMode === 'setup') {
     showcase.forEach((t, i) => {
-      t.group.visible = true;
-      t.group.position.set(4.4 + i * 4.6, 0, 7.9 - i * 0.9);
-      t.group.rotation.y = i === 0 ? 0.18 : -0.16;
+      t.group.visible = i === 0;
+      placeShowcase(t, i);
     });
   } else {
     showcase.forEach((t) => { t.group.visible = false; });
@@ -450,6 +462,7 @@ const ui = {
 
   showResults({ winner, fighters }) {
     appMode = 'results';
+    updateRotateHint();
     document.body.classList.remove('in-battle');
     const loser = fighters.find((f) => f !== winner) || fighters[0];
     $('results-title').textContent = `${winner.config.name.toUpperCase()} WINS!`;
@@ -512,6 +525,7 @@ function openSetup() {
   appMode = 'setup';
   setScreen('setup');
   hideBattleChrome();
+  updateRotateHint();
   updateSetup();
   refreshShowcase();
   audio.select();
@@ -704,6 +718,8 @@ function openCustomize(slot, from = 'setup') {
   appMode = 'customize';
   setScreen('customize');
   hideBattleChrome();
+  updateRotateHint();
+  layoutShowcase();
   renderTabs();
   refreshPreviewMeta();
   rebuildPreview();
@@ -823,6 +839,7 @@ function startBattle() {
   if (isTouch) $('touch-controls').classList.remove('hidden');
   $('battle-ui').classList.remove('hidden');
   $('hud').classList.remove('hidden');
+  updateRotateHint();
 }
 
 function rematch() {
@@ -834,6 +851,7 @@ function rematch() {
   game.rematch();
   $('btn-pause').classList.remove('hidden');
   if (isTouch) $('touch-controls').classList.remove('hidden');
+  updateRotateHint();
 }
 
 function goTitle() {
@@ -844,6 +862,7 @@ function goTitle() {
   appMode = 'title';
   setScreen('title');
   refreshShowcase();
+  updateRotateHint();
   audio.back();
 }
 
