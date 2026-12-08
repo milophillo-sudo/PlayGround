@@ -8,6 +8,7 @@ import {
   BODY_COLORS, HAIR_COLORS, EYE_COLORS, OUTFIT_COLORS,
   HAIR_STYLES, EAR_OPTIONS, HEADWEAR_OPTIONS, BACK_OPTIONS,
   FACE_OPTIONS, OUTFIT_OPTIONS, PERSONALITIES, POWERS,
+  THEME_SETS,
   NAMES, STORAGE_KEY, defaultConfig, randomConfig, resolveEntry, getPower,
 } from './data.js';
 
@@ -565,6 +566,35 @@ function commitConfig() {
   updateSetup();
 }
 
+function themeMatches(cfg, set) {
+  return Object.keys(set).every((key) => cfg[key] === set[key]);
+}
+
+function themeSection() {
+  const cfg = cfgFor(currentSlot);
+  const cards = THEME_SETS.map((t) => {
+    const on = themeMatches(cfg, t.set);
+    return `<button class="theme-card${on ? ' on' : ''}" data-theme-id="${t.id}" aria-pressed="${on ? 'true' : 'false'}" style="--th:${t.css}" title="${esc(t.desc)}">
+      <span class="theme-icon">${esc(t.icon)}</span>
+      <span class="theme-copy">
+        <b>${esc(t.name)}<em>${esc(t.jp)}</em></b>
+        <small>${esc(t.desc)}</small>
+      </span>
+    </button>`;
+  }).join('');
+  return `<div class="cz-section"><h3 class="cz-section-title">THEMED SETS</h3><div class="theme-grid">${cards}</div></div>
+    <p class="cz-note">One tap dresses your toon from ears to power. Your fighter's name stays the same.</p>`;
+}
+
+function applyTheme(id) {
+  const theme = THEME_SETS.find((t) => t.id === id);
+  if (!theme) return;
+  Object.assign(cfgFor(currentSlot), theme.set);
+  commitConfig();
+  renderCustomizeContent();
+  audio.select();
+}
+
 function swatchSection(title, list, value, key) {
   const swatches = list.map((c) => `
     <button class="swatch-wrap" data-key="${key}" data-id="${c.id}" title="${esc(c.name)}">
@@ -662,6 +692,7 @@ function renderCustomizeContent() {
       html += `<p class="cz-note">Angel wings, demon wings, capes and scarves all sway and react to your movement.</p>`;
       break;
     case 'vibe':
+      html += themeSection();
       html += personalitySection();
       break;
     case 'power':
@@ -691,6 +722,9 @@ function renderCustomizeContent() {
   });
   const randomBtn = $('cz-content').querySelector('[data-random-now]');
   if (randomBtn) randomBtn.addEventListener('click', randomizeCurrent);
+  $('cz-content').querySelectorAll('[data-theme-id]').forEach((btn) => {
+    btn.addEventListener('click', () => applyTheme(btn.dataset.themeId));
+  });
   const artBtn = $('cz-content').querySelector('[data-open-art]');
   if (artBtn) artBtn.addEventListener('click', showBaseArt);
 }
@@ -784,7 +818,7 @@ function showHowTo() {
     </div>
     <h3 class="modal-h3">CUSTOMIZE</h3>
     <div class="modal-body">
-      <p>Open CHARACTERS or CUSTOMIZE to recolour your toon, add bunny/cat/dog/fox ears, halos, crowns, capes, angel and demon wings, medieval, ninja, magical and furry outfits, plus animated face accessories and eight powers.</p>
+      <p>Open CHARACTERS or CUSTOMIZE to recolour your toon, add bunny/cat/dog/fox ears, halos, crowns, capes, angel and demon wings, medieval, ninja, magical and furry outfits, plus animated face accessories and eight powers. The VIBE tab also has six one-tap themed sets — Sakura Angel, Shadow Oni, Moon Ronin, Frost Kitsune, Mochi Dream and Festival Neko.</p>
     </div>
   `);
 }
