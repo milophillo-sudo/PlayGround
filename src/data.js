@@ -134,6 +134,65 @@ export const PERSONALITIES = [
   },
 ];
 
+// One-tap coordinated looks. The fighter's name is deliberately left alone so
+// players can keep their own character while trying a new fantasy.
+export const THEME_SETS = [
+  {
+    id: 'sakura-angel', name: 'Sakura Angel', jp: '天使', icon: '🌸', css: '#ff9cbd',
+    desc: 'Halo, angel robe and a petal cyclone.',
+    set: {
+      body: 'sakura', hair: 'cherry', eye: 'rose', outfitColor: 'sakura',
+      hairStyle: 'twintails', ear: 'bunny', headwear: 'halo', back: 'angelwings',
+      face: 'none', outfit: 'angelrobe', personality: 'cheery', power: 'angel',
+    },
+  },
+  {
+    id: 'shadow-oni', name: 'Shadow Oni', jp: '鬼', icon: '😈', css: '#a97bff',
+    desc: 'Oni horns, demon wings and shadow step.',
+    set: {
+      body: 'cocoa', hair: 'ink', eye: 'amber', outfitColor: 'crimson',
+      hairStyle: 'spiky', ear: 'horns', headwear: 'none', back: 'demonwings',
+      face: 'shades', outfit: 'demonarmor', personality: 'mischief', power: 'shadow',
+    },
+  },
+  {
+    id: 'moon-ronin', name: 'Moon Ronin', jp: '浪人', icon: '🌙', css: '#8eb8ff',
+    desc: 'Kasa hat, hero cape and a thunder strike.',
+    set: {
+      body: 'snow', hair: 'silver', eye: 'violet', outfitColor: 'navy',
+      hairStyle: 'bob', ear: 'cat', headwear: 'samurai', back: 'cape',
+      face: 'none', outfit: 'medieval', personality: 'grumpy', power: 'thunder',
+    },
+  },
+  {
+    id: 'frost-kitsune', name: 'Frost Kitsune', jp: '氷狐', icon: '❄️', css: '#8fe6ff',
+    desc: 'Fox ears, long scarf and a frost bloom.',
+    set: {
+      body: 'snow', hair: 'sky', eye: 'sky', outfitColor: 'teal',
+      hairStyle: 'long', ear: 'fox', headwear: 'none', back: 'scarf',
+      face: 'whiskers', outfit: 'ninja', personality: 'dreamy', power: 'frost',
+    },
+  },
+  {
+    id: 'mochi-dream', name: 'Mochi Dream', jp: '夢', icon: '🍡', css: '#ffe0c2',
+    desc: 'Bear ears, knit cap and a mochi meteor.',
+    set: {
+      body: 'butter', hair: 'honey', eye: 'cocoa', outfitColor: 'white',
+      hairStyle: 'bun', ear: 'bear', headwear: 'beanie', back: 'satchel',
+      face: 'none', outfit: 'hoodie', personality: 'dreamy', power: 'mochi',
+    },
+  },
+  {
+    id: 'festival-neko', name: 'Festival Neko', jp: '祭', icon: '🎐', css: '#ffcf6b',
+    desc: 'Cat ears, headband, satchel and foxfire.',
+    set: {
+      body: 'peach', hair: 'plum', eye: 'amber', outfitColor: 'gold',
+      hairStyle: 'bun', ear: 'cat', headwear: 'headband', back: 'satchel',
+      face: 'whiskers', outfit: 'magical', personality: 'cheery', power: 'foxfire',
+    },
+  },
+];
+
 export const POWERS = [
   {
     id: 'foxfire', name: 'Foxfire Barrage', jp: 'KITSUNE BI', icon: '🦊',
