@@ -13,7 +13,7 @@ export class FX {
     this.rings = [];
     this.meshes = [];
     this.ghosts = [];
-    this.confetti = [];
+    this.confettiBits = [];
     this.time = 0;
     this._lightningTex = null;
     this._confettiMats = new Map();
@@ -106,12 +106,12 @@ export class FX {
       });
     }
     // confetti
-    for (let i = this.confetti.length - 1; i >= 0; i--) {
-      const c = this.confetti[i];
+    for (let i = this.confettiBits.length - 1; i >= 0; i--) {
+      const c = this.confettiBits[i];
       c.life -= dt;
       if (c.life <= 0) {
         c.mesh.removeFromParent();
-        this.confetti.splice(i, 1);
+        this.confettiBits.splice(i, 1);
         continue;
       }
       c.vel.y -= 3.2 * dt;
@@ -331,6 +331,78 @@ export class FX {
     this.sprite(glowTexture(color), color, pos, { scale: (opts.radius ?? 2.2) * 1.6, from: 1, to: (opts.radius ?? 2.2) * 2.2, life: 0.4, opacity: 0.7 });
   }
 
+  impact(pos, color, opts = {}) {
+    const heavy = !!opts.heavy;
+    const count = heavy ? 24 : 13;
+    this.burst(pos, color, {
+      count, speed: heavy ? 9.5 : 6, size: heavy ? 0.62 : 0.42,
+      life: heavy ? 0.62 : 0.5, up: 1.2, dir: opts.dir,
+    });
+    this.burst(pos, 0xffffff, {
+      count: heavy ? 9 : 5, speed: 4.6, size: 0.28, life: 0.32, up: 1, glow: false,
+    });
+    this.ring(pos, color, { from: 0.15, to: heavy ? 3.1 : 2.0, life: 0.36, opacity: 0.9 });
+    this.ring(pos, color, { from: 0.6, to: heavy ? 4.2 : 2.6, life: 0.5, opacity: 0.42, vertical: true });
+    this.sprite(glowTexture(color), color, pos, {
+      scale: heavy ? 5.4 : 3.5, from: heavy ? 1.4 : 0.9, to: heavy ? 6.4 : 4.2,
+      life: 0.24, opacity: 0.75,
+    });
+    // stretched impact streaks
+    const streaks = heavy ? 8 : 5;
+    for (let i = 0; i < streaks; i++) {
+      const a = (i / streaks) * Math.PI * 2 + Math.random() * 0.5;
+      const s = this.sprite(sparkTexture(color, true), color, pos, {
+        scale: heavy ? 0.85 : 0.6, from: heavy ? 1.1 : 0.75, to: 0.05,
+        life: 0.26 + Math.random() * 0.15, opacity: 0.9,
+        vel: new THREE.Vector3(Math.cos(a), Math.sin(a) * 0.6, Math.sin(a))
+          .multiplyScalar(heavy ? 7 : 4.5),
+        aspectX: 0.24,
+      });
+      s.material.rotation = -a;
+    }
+    if (heavy) {
+      this.ring(new THREE.Vector3(pos.x, 0.06, pos.z), color, {
+        from: 0.5, to: 3.6, life: 0.5, opacity: 0.55,
+      });
+    }
+  }
+
+  powerCharge(pos, color) {
+    const base = pos.clone();
+    base.y = 0.05;
+    this.ring(base, color, { from: 0.5, to: 4.6, life: 0.75, opacity: 0.9 });
+    this.ring(base, color, { from: 0.2, to: 3.0, life: 0.55, opacity: 0.7, vertical: true });
+    for (let i = 0; i < 3; i++) {
+      this.ring(base.clone().add(new THREE.Vector3(0, 1.0 + i * 0.8, 0)), color, {
+        from: 0.3, to: 2.4 + i * 0.5, life: 0.55 + i * 0.1, opacity: 0.55, rise: 1.4,
+      });
+    }
+    const geo = new THREE.CylinderGeometry(0.55, 1.15, 12, 18, 1, true);
+    const mat = new THREE.MeshBasicMaterial({
+      color, transparent: true, opacity: 0.34, blending: THREE.AdditiveBlending,
+      depthWrite: false, side: THREE.DoubleSide,
+    });
+    const pillar = new THREE.Mesh(geo, mat);
+    pillar.position.copy(base).add(new THREE.Vector3(0, 6, 0));
+    this.scene.add(pillar);
+    this.meshes.push({
+      obj: pillar, life: 0.9, max: 0.9,
+      update: (t) => {
+        pillar.scale.x = pillar.scale.z = 1 + t * 0.9;
+        pillar.rotation.y += 0.06;
+        mat.opacity = 0.34 * (1 - t);
+      },
+    });
+    for (let i = 0; i < 16; i++) {
+      const a = (i / 16) * Math.PI * 2;
+      this.sprite(sparkTexture(0xffffff, true), color, base.clone().add(new THREE.Vector3(Math.cos(a) * 1.1, 0.2, Math.sin(a) * 1.1)), {
+        scale: 0.7, from: 0.25, to: 1.0, life: 0.7 + Math.random() * 0.3,
+        vel: new THREE.Vector3(Math.cos(a) * 1.3, 3.4 + Math.random() * 3, Math.sin(a) * 1.3),
+        gravity: -2, opacity: 0.9,
+      });
+    }
+  }
+
   ghost(toon, color) {
     const clone = toon.visual.clone(true);
     const mat = new THREE.MeshBasicMaterial({
@@ -363,7 +435,7 @@ export class FX {
       m.position.set(center.x + (Math.random() - 0.5) * 14, center.y + 5 + Math.random() * 5, center.z + (Math.random() - 0.5) * 10);
       m.rotation.set(Math.random() * 6, Math.random() * 6, Math.random() * 6);
       this.scene.add(m);
-      this.confetti.push({
+      this.confettiBits.push({
         mesh: m, life: 4 + Math.random() * 2,
         vel: new THREE.Vector3((Math.random() - 0.5) * 1.6, -0.4 - Math.random(), (Math.random() - 0.5) * 1.6),
         spin: new THREE.Vector3((Math.random() - 0.5) * 8, 0, (Math.random() - 0.5) * 8),
@@ -398,7 +470,7 @@ export class FX {
       g.obj.traverse((o) => { if (o.isMesh) o.material.dispose(); });
     }
     this.ghosts.length = 0;
-    for (const c of this.confetti) c.mesh.removeFromParent();
-    this.confetti.length = 0;
+    for (const c of this.confettiBits) c.mesh.removeFromParent();
+    this.confettiBits.length = 0;
   }
 }

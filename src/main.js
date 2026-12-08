@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { createWorld } from './world.js';
+import { createWorld, disposeWorld } from './world.js';
 import { Game } from './game.js';
 import { Toon } from './toon.js';
 import { drawPortrait } from './textures.js';
@@ -7,7 +7,7 @@ import { audio } from './audio.js';
 import {
   BODY_COLORS, HAIR_COLORS, EYE_COLORS, OUTFIT_COLORS,
   HAIR_STYLES, EAR_OPTIONS, HEADWEAR_OPTIONS, BACK_OPTIONS,
-  FACE_OPTIONS, OUTFIT_OPTIONS, PERSONALITIES, POWERS,
+  FACE_OPTIONS, OUTFIT_OPTIONS, PERSONALITIES, POWERS, ARENAS,
   THEME_SETS,
   NAMES, STORAGE_KEY, defaultConfig, randomConfig, resolveEntry, getPower,
 } from './data.js';
@@ -34,6 +34,7 @@ function freshState() {
     p2: defaultConfig(1),
     mode: 'solo',
     difficulty: 'normal',
+    arena: 'sakura',
     tab: 'body',
   };
 }
@@ -48,6 +49,7 @@ function loadState() {
       p2: { ...base.p2, ...(raw.p2 || {}) },
       mode: raw.mode === '2p' ? '2p' : 'solo',
       difficulty: ['easy', 'normal', 'hard'].includes(raw.difficulty) ? raw.difficulty : 'normal',
+      arena: ARENAS.some((a) => a.id === raw.arena) ? raw.arena : 'sakura',
       tab: raw.tab || 'body',
     };
   } catch {
@@ -82,8 +84,8 @@ if ('outputColorSpace' in renderer) renderer.outputColorSpace = THREE.SRGBColorS
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1.1;
 
-const world = createWorld();
-const scene = world.scene;
+let world = createWorld(state.arena);
+let scene = world.scene;
 const camera = new THREE.PerspectiveCamera(48, window.innerWidth / window.innerHeight, 0.1, 320);
 
 // ---------------------------------------------------------------------------
@@ -288,6 +290,7 @@ function hideAllScreens() {
 // ---------------------------------------------------------------------------
 let currentMode = state.mode;
 let announceTimer = 0;
+let cutinTimer = 0;
 let hintTimer = 0;
 let hintShownAt = 0;
 const bubbles = [];
@@ -340,9 +343,14 @@ const ui = {
     drawPortrait($('hud-canvas-1'), configs[0], 200);
     drawPortrait($('hud-canvas-2'), configs[1], 200);
     $('hud').querySelectorAll('.hud-wins i').forEach((el) => el.classList.remove('on'));
-    $('hud-power-name').textContent = 'SAKURA MEADOW';
+    $('hud-power-name').textContent = world.displayName || 'ARENA';
     $('controls-hint').querySelector('.hint-p2').style.display = mode === '2p' ? '' : 'none';
     this.setControlsHint(false);
+  },
+
+  setArena(w) {
+    $('hud-power-name').textContent = w?.displayName || 'ARENA';
+    document.body.dataset.arena = w?.mapId || 'sakura';
   },
 
   setHudVisible(v) {
@@ -416,6 +424,23 @@ const ui = {
     el.style.background = color;
     el.classList.add('on');
     setTimeout(() => el.classList.remove('on'), Math.max(60, duration * 1000));
+  },
+
+  cutin(index, power) {
+    const f = game.fighters[index];
+    if (!f || !power) return;
+    const el = $('power-cutin');
+    el.classList.remove('show', 'p1', 'p2');
+    el.classList.add(index === 0 ? 'p1' : 'p2');
+    el.style.setProperty('--cut', power.css || '#ffd66e');
+    $('cutin-power').textContent = String(power.name || '').toUpperCase();
+    $('cutin-jp').textContent = power.jp || '';
+    $('cutin-fighter').textContent = f.config.name.toUpperCase();
+    drawPortrait($('cutin-canvas'), f.config, 280);
+    void el.offsetWidth;
+    el.classList.add('show');
+    clearTimeout(cutinTimer);
+    cutinTimer = setTimeout(() => el.classList.remove('show'), 1000);
   },
 
   shake(amount = 0.3) {
@@ -496,6 +521,57 @@ const ui = {
 const game = new Game({ scene, world, ui });
 
 // ---------------------------------------------------------------------------
+// arena switching
+// ---------------------------------------------------------------------------
+function renderArenaCards() {
+  const wrap = $('arena-cards');
+  wrap.innerHTML = ARENAS.map((a) => `
+    <button class="arena-card${a.id === state.arena ? ' on' : ''}" data-arena="${a.id}"
+      style="--ar:${a.css}" aria-pressed="${a.id === state.arena ? 'true' : 'false'}"
+      title="${esc(a.desc)}">
+      <span class="arena-icon">${esc(a.icon)}</span>
+      <span class="arena-copy"><b>${esc(a.name.toUpperCase())}</b><small>${esc(a.tag)} · ${esc(a.jp)}</small></span>
+      <span class="arena-check">✓</span>
+    </button>`).join('');
+  wrap.querySelectorAll('.arena-card').forEach((btn) => {
+    btn.addEventListener('click', () => selectArena(btn.dataset.arena));
+  });
+}
+
+function updateArenaCards() {
+  for (const b of $('arena-cards').querySelectorAll('.arena-card')) {
+    const on = b.dataset.arena === state.arena;
+    b.classList.toggle('on', on);
+    b.setAttribute('aria-pressed', on ? 'true' : 'false');
+  }
+}
+
+function switchArena(id) {
+  if (!ARENAS.some((a) => a.id === id) || id === world.mapId) return;
+  disposeShowcase();
+  disposePreview();
+  const old = world;
+  world = createWorld(id);
+  scene = world.scene;
+  game.setWorld(world);
+  disposeWorld(old);
+  ui.setArena(world);
+  if (appMode === 'title' || appMode === 'setup') refreshShowcase();
+  if (appMode === 'customize') rebuildPreview();
+}
+
+function selectArena(id) {
+  if (!ARENAS.some((a) => a.id === id)) return;
+  if (state.arena !== id) {
+    state.arena = id;
+    saveState();
+    switchArena(id);
+    updateSetup();
+  }
+  audio.select();
+}
+
+// ---------------------------------------------------------------------------
 // setup screen
 // ---------------------------------------------------------------------------
 function updateSetup() {
@@ -514,6 +590,7 @@ function updateSetup() {
   for (const b of $('diff-seg').querySelectorAll('button')) {
     b.classList.toggle('on', b.dataset.diff === state.difficulty);
   }
+  updateArenaCards();
   $('diff-wrap').style.display = state.mode === '2p' ? 'none' : '';
   $('setup-note').textContent = state.mode === '2p'
     ? 'Local duel · First to 2 rounds wins · 60 seconds per round'
@@ -812,9 +889,10 @@ function showHowTo() {
       <div><b>TOUCH</b>Left joystick moves. Buttons: ATK, SP, JUMP, DASH.</div>
       <div><b>GENERAL</b><span class="key">ESC</span>/<span class="key">P</span> pause · ♪ toggles sound</div>
     </div>
-    <h3 class="modal-h3">THE ARENA</h3>
+    <h3 class="modal-h3">THE ARENAS</h3>
     <div class="modal-body">
-      <p>Cross the red bridge, bounce on the lily pads, dodge falling petals, and collect boost orbs. Every power has its own animation and role: Foxfire homes, Petal Cyclone heals, Raijin stuns, Frost slows, Halo blesses, Shadow teleports, Mochi rains, and Star Shower covers the arena.</p>
+      <p><b>Sakura Meadow</b> — petal skies, a torii shrine, koi and a lazy blue river. <b>Coral Cove</b> — warm sand, leaning palms, crabs, gulls and a glittering lagoon. <b>Crystal Hollow</b> — singing geodes, glowing mushrooms, bats and a river of lava that burns if you linger.</p>
+      <p>Cross the bridge, bounce on the jump pads, dodge falling petals or meteors, and collect boost orbs. Every power has its own cut-in and role: Foxfire homes, Petal Cyclone heals, Raijin stuns, Frost slows, Halo blesses, Shadow teleports, Mochi rains, and Star Shower covers the arena.</p>
     </div>
     <h3 class="modal-h3">CUSTOMIZE</h3>
     <div class="modal-body">
@@ -847,6 +925,8 @@ function hideBattleChrome() {
   $('btn-pause').classList.add('hidden');
   $('pause-screen').classList.add('hidden');
   $('announce').classList.remove('show');
+  $('power-cutin').classList.remove('show');
+  clearTimeout(cutinTimer);
   $('screen-results').classList.remove('active');
   for (const b of bubbles) b.el.remove();
   bubbles.length = 0;
@@ -1151,6 +1231,8 @@ function frame(now) {
 // boot
 // ---------------------------------------------------------------------------
 bindUI();
+renderArenaCards();
+ui.setArena(world);
 drawAllPortraits();
 updateSetup();
 refreshShowcase();
@@ -1160,7 +1242,11 @@ onResize();
 setScreen('title');
 
 // Small debug handle for local verification and tinkering from the console.
-window.__sakura = { game, world, state, ui, camera, startBattle, openSetup, goTitle };
+window.__sakura = {
+  game, state, ui, camera, startBattle, openSetup, goTitle, selectArena,
+  get world() { return world; },
+  get scene() { return scene; },
+};
 
 requestAnimationFrame((t) => {
   last = t;

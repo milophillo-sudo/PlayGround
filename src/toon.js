@@ -96,6 +96,12 @@ export class Toon {
     this.blink = 1;
     this.lookAt = null;
     this.earTwitch = 2 + Math.random() * 3;
+    this.earFlick = 0;
+    this.earFlickTimer = 1 + Math.random() * 2.5;
+    this.idleHopT = 2.5 + Math.random() * 4;
+    this.idleHop = 0;
+    this.landBounce = 0;
+    this._wasGrounded = true;
 
     this.motion = { speed: 0, grounded: true, vy: 0, water: false, dash: 0, boost: 0 };
     this.attackAnim = null;
@@ -189,15 +195,15 @@ export class Toon {
     this.legGroups = [];
     for (const s of [-1, 1]) {
       const g = new THREE.Group();
-      g.position.set(s * 0.19, 0.6, 0);
+      g.position.set(s * 0.185, 0.58, 0);
       visual.add(g);
-      const leg = new THREE.Mesh(capsule(0.155, 0.22), skin);
-      leg.position.y = -0.2;
+      const leg = new THREE.Mesh(capsule(0.15, 0.2), skin);
+      leg.position.y = -0.19;
       g.add(leg);
       this.addOutline(leg, 1.12);
       const foot = new THREE.Mesh(sphere(), skin);
-      foot.position.set(0, -0.4, 0.055);
-      foot.scale.set(0.175, 0.15, 0.215);
+      foot.position.set(0, -0.37, 0.06);
+      foot.scale.set(0.175, 0.145, 0.22);
       g.add(foot);
       this.addOutline(foot, 1.06);
       this.legGroups.push(g);
@@ -205,15 +211,15 @@ export class Toon {
 
     // ---- body -------------------------------------------------------------
     this.body = new THREE.Mesh(sphere(), skin);
-    this.body.position.y = 0.98;
-    this.body.scale.set(0.5, 0.52, 0.44);
+    this.body.position.y = 0.96;
+    this.body.scale.set(0.47, 0.49, 0.42);
     visual.add(this.body);
     this.addOutline(this.body, 1.045);
 
     // little tummy highlight
     const tummy = new THREE.Mesh(sphere(), this.mat(0xffffff, { transparent: true, opacity: 0.18 }));
-    tummy.position.set(0, 0.92, 0.4);
-    tummy.scale.set(0.28, 0.24, 0.04);
+    tummy.position.set(0, 0.9, 0.385);
+    tummy.scale.set(0.26, 0.22, 0.04);
     tummy.castShadow = false;
     visual.add(tummy);
     this.faceParts = this.faceParts || [];
@@ -223,16 +229,16 @@ export class Toon {
     this.armGroups = [];
     for (const s of [-1, 1]) {
       const g = new THREE.Group();
-      g.position.set(s * 0.46, 1.2, 0);
+      g.position.set(s * 0.44, 1.16, 0);
       visual.add(g);
-      const arm = new THREE.Mesh(capsule(0.135, 0.27), skin);
-      arm.position.y = -0.21;
+      const arm = new THREE.Mesh(capsule(0.13, 0.25), skin);
+      arm.position.y = -0.2;
       arm.rotation.z = s * 0.06;
       g.add(arm);
       this.addOutline(arm, 1.13);
       const hand = new THREE.Mesh(sphere(), skin);
-      hand.position.set(0, -0.43, 0.02);
-      hand.scale.setScalar(0.155);
+      hand.position.set(0, -0.4, 0.02);
+      hand.scale.setScalar(0.15);
       g.add(hand);
       this.addOutline(hand, 1.07);
       this.armGroups.push(g);
@@ -241,10 +247,10 @@ export class Toon {
 
     // ---- head -------------------------------------------------------------
     this.headGroup = new THREE.Group();
-    this.headGroup.position.set(0, 1.86, 0);
+    this.headGroup.position.set(0, 1.84, 0);
     visual.add(this.headGroup);
     const head = new THREE.Mesh(sphere(), skin);
-    head.scale.set(0.78, 0.74, 0.71);
+    head.scale.set(0.81, 0.77, 0.69);
     this.headGroup.add(head);
     this.addOutline(head, 1.04);
     this.headMesh = head;
@@ -254,14 +260,14 @@ export class Toon {
       G('haircap', () => new THREE.SphereGeometry(1, 24, 16, 0, Math.PI * 2, 0, Math.PI * 0.62)),
       hair,
     );
-    cap.scale.set(0.795, 0.76, 0.73);
+    cap.scale.set(0.825, 0.79, 0.71);
     cap.position.set(0, 0.035, -0.035);
     cap.rotation.x = -0.1;
     this.headGroup.add(cap);
     this.hairCap = cap;
 
     const backHair = new THREE.Mesh(sphere(), hair);
-    backHair.scale.set(0.74, 0.6, 0.42);
+    backHair.scale.set(0.76, 0.62, 0.44);
     backHair.position.set(0, -0.12, -0.33);
     this.headGroup.add(backHair);
 
@@ -370,56 +376,72 @@ export class Toon {
     if (earKind === 'bunny') {
       for (const s of [-1, 1]) {
         const g = new THREE.Group();
-        g.position.set(s * 0.32, 0.6, -0.02);
+        g.position.set(s * 0.33, 0.63, -0.02);
         g.rotation.z = s * 0.18;
         H.add(g);
-        const ear = new THREE.Mesh(capsule(0.15, 0.55), skin);
-        ear.position.y = 0.4;
+        const ear = new THREE.Mesh(capsule(0.175, 0.66), skin);
+        ear.position.y = 0.48;
         g.add(ear);
         this.addOutline(ear, 1.1);
-        const inn = new THREE.Mesh(capsule(0.085, 0.38), inner);
-        inn.position.set(0, 0.42, 0.09);
+        const inn = new THREE.Mesh(capsule(0.1, 0.48), inner);
+        inn.position.set(0, 0.5, 0.1);
         g.add(inn);
         this.earGroups.push({ g, side: s, kind: 'bunny' });
       }
     } else if (earKind === 'cat' || earKind === 'fox') {
       for (const s of [-1, 1]) {
         const g = new THREE.Group();
-        g.position.set(s * 0.42, 0.56, 0.0);
+        g.position.set(s * 0.45, 0.6, 0.0);
         g.rotation.z = s * 0.2;
         H.add(g);
-        const ear = new THREE.Mesh(cone(0.21, 0.46, 7), skin);
-        ear.position.y = 0.2;
+        const ear = new THREE.Mesh(cone(0.255, 0.58, 7), skin);
+        ear.position.y = 0.25;
         g.add(ear);
         this.addOutline(ear, 1.1);
-        const inn = new THREE.Mesh(cone(0.12, 0.28, 7), inner);
-        inn.position.set(0, 0.16, 0.09);
+        const inn = new THREE.Mesh(cone(0.15, 0.36, 7), inner);
+        inn.position.set(0, 0.2, 0.1);
         g.add(inn);
         this.earGroups.push({ g, side: s, kind: earKind });
       }
       if (earKind === 'fox') {
         const tailPivot = new THREE.Group();
-        tailPivot.position.set(0.28, 0.8, -0.5);
+        tailPivot.position.set(0.3, 0.85, -0.5);
         tailPivot.rotation.x = -0.7;
         this.visual.add(tailPivot);
-        const tail = new THREE.Mesh(capsule(0.17, 0.55), skin);
-        tail.position.set(0, 0.12, 0);
+        const tail = new THREE.Mesh(capsule(0.2, 0.68), skin);
+        tail.position.set(0, 0.14, 0);
         tailPivot.add(tail);
         this.addOutline(tail, 1.08);
         const tip = new THREE.Mesh(sphere(), this.mat(0xfff8ee));
-        tip.scale.setScalar(0.19);
-        tip.position.set(0, 0.48, 0);
+        tip.scale.setScalar(0.23);
+        tip.position.set(0, 0.56, 0);
         tailPivot.add(tip);
         this.foxTail = tailPivot;
+      }
+    } else if (earKind === 'mouse') {
+      for (const s of [-1, 1]) {
+        const g = new THREE.Group();
+        g.position.set(s * 0.55, 0.58, -0.04);
+        g.rotation.z = s * 0.12;
+        H.add(g);
+        const ear = new THREE.Mesh(sphere(), skin);
+        ear.scale.set(0.3, 0.3, 0.14);
+        g.add(ear);
+        this.addOutline(ear, 1.07);
+        const inn = new THREE.Mesh(sphere(), inner);
+        inn.scale.set(0.19, 0.19, 0.08);
+        inn.position.z = 0.11;
+        g.add(inn);
+        this.earGroups.push({ g, side: s, kind: 'mouse' });
       }
     } else if (earKind === 'dog') {
       for (const s of [-1, 1]) {
         const g = new THREE.Group();
-        g.position.set(s * 0.62, 0.18, -0.02);
+        g.position.set(s * 0.64, 0.2, -0.02);
         g.rotation.z = s * 0.55;
         H.add(g);
-        const ear = new THREE.Mesh(capsule(0.14, 0.32), this.mat(new THREE.Color(this.bodyColor).multiplyScalar(0.82).getHex()));
-        ear.position.y = -0.16;
+        const ear = new THREE.Mesh(capsule(0.165, 0.38), this.mat(new THREE.Color(this.bodyColor).multiplyScalar(0.82).getHex()));
+        ear.position.y = -0.18;
         g.add(ear);
         this.addOutline(ear, 1.1);
         this.earGroups.push({ g, side: s, kind: 'dog' });
@@ -427,14 +449,14 @@ export class Toon {
     } else if (earKind === 'bear') {
       for (const s of [-1, 1]) {
         const g = new THREE.Group();
-        g.position.set(s * 0.5, 0.58, -0.03);
+        g.position.set(s * 0.52, 0.6, -0.03);
         H.add(g);
         const ear = new THREE.Mesh(sphere(), skin);
-        ear.scale.setScalar(0.22);
+        ear.scale.setScalar(0.26);
         g.add(ear);
         const inn = new THREE.Mesh(sphere(), inner);
-        inn.scale.set(0.13, 0.13, 0.07);
-        inn.position.z = 0.14;
+        inn.scale.set(0.15, 0.15, 0.08);
+        inn.position.z = 0.16;
         g.add(inn);
         this.earGroups.push({ g, side: s, kind: 'bear' });
       }
@@ -442,11 +464,11 @@ export class Toon {
       const hornMat = this.mat(0xf3d9b0, { emissive: 0x332211, emissiveIntensity: 0.1 });
       for (const s of [-1, 1]) {
         const g = new THREE.Group();
-        g.position.set(s * 0.36, 0.57, 0.02);
+        g.position.set(s * 0.38, 0.6, 0.02);
         g.rotation.z = s * -0.45;
         H.add(g);
-        const h = new THREE.Mesh(cone(0.12, 0.42, 8), hornMat);
-        h.position.y = 0.22;
+        const h = new THREE.Mesh(cone(0.145, 0.52, 8), hornMat);
+        h.position.y = 0.26;
         g.add(h);
         this.addOutline(h, 1.1);
         this.earGroups.push({ g, side: s, kind: 'horns' });
@@ -454,11 +476,11 @@ export class Toon {
     } else if (earKind === 'elf') {
       for (const s of [-1, 1]) {
         const g = new THREE.Group();
-        g.position.set(s * 0.7, 0.0, 0.0);
+        g.position.set(s * 0.73, 0.0, 0.0);
         g.rotation.z = s * -1.2;
         H.add(g);
-        const ear = new THREE.Mesh(cone(0.13, 0.38, 6), skin);
-        ear.position.y = 0.16;
+        const ear = new THREE.Mesh(cone(0.15, 0.46, 6), skin);
+        ear.position.y = 0.18;
         g.add(ear);
         this.addOutline(ear, 1.1);
         this.earGroups.push({ g, side: s, kind: 'elf' });
@@ -481,26 +503,37 @@ export class Toon {
     this.eyeGroups = [];
     this.eyeStates = [];
     this.irises = [];
+    const glintMat = this.basic(0xffffff, { transparent: true, opacity: 0.95, depthWrite: false });
     for (const s of [-1, 1]) {
       const g = new THREE.Group();
-      g.position.set(s * 0.29, 0.06, 0.655);
+      g.position.set(s * 0.30, 0.055, 0.665);
       H.add(g);
       const white = new THREE.Mesh(plane(), whiteMat);
-      white.scale.set(0.37, 0.42, 1);
+      white.scale.set(0.43, 0.49, 1);
       g.add(white);
       const iris = new THREE.Mesh(plane(), irisMat);
-      iris.scale.set(0.2, 0.26, 1);
+      iris.scale.set(0.245, 0.315, 1);
       iris.position.z = 0.006;
       g.add(iris);
-      this.faceParts.push(white, iris);
+      // starry catchlights, the secret ingredient for extra cuteness
+      const glintA = new THREE.Mesh(plane(), glintMat);
+      glintA.scale.set(0.062, 0.082, 1);
+      glintA.position.set(-0.055, 0.085, 0.015);
+      glintA.rotation.z = -0.25;
+      g.add(glintA);
+      const glintB = new THREE.Mesh(plane(), glintMat);
+      glintB.scale.set(0.03, 0.038, 1);
+      glintB.position.set(0.06, -0.07, 0.015);
+      g.add(glintB);
+      this.faceParts.push(white, iris, glintA, glintB);
       this.eyeGroups.push(g);
       this.irises.push(iris);
 
       const st = new THREE.Mesh(plane(), new THREE.MeshBasicMaterial({
         map: eyeStateTexture('happy'), transparent: true, alphaTest: 0.02, depthWrite: false, opacity: 0,
       }));
-      st.scale.set(0.34, 0.34, 1);
-      st.position.set(s * 0.29, 0.06, 0.66);
+      st.scale.set(0.39, 0.39, 1);
+      st.position.set(s * 0.30, 0.055, 0.67);
       H.add(st);
       this.faceParts.push(st);
       this.eyeStates.push(st);
@@ -511,7 +544,7 @@ export class Toon {
     for (const s of [-1, 1]) {
       const brow = new THREE.Mesh(capsule(0.022, 0.14), this.mat(0x4a3040));
       brow.rotation.z = Math.PI / 2 + s * 0.12;
-      brow.position.set(s * 0.29, 0.34, 0.63);
+      brow.position.set(s * 0.30, 0.35, 0.645);
       H.add(brow);
       this.brows.push(brow);
       this.faceParts.push(brow);
@@ -521,8 +554,8 @@ export class Toon {
     this.mouth = new THREE.Mesh(plane(), mouthMat('smile').clone());
     this.mouth.material.transparent = true;
     this.materials.push(this.mouth.material);
-    this.mouth.scale.set(0.33, 0.245, 1);
-    this.mouth.position.set(0, -0.25, 0.648);
+    this.mouth.scale.set(0.35, 0.26, 1);
+    this.mouth.position.set(0, -0.255, 0.66);
     H.add(this.mouth);
     this.faceParts.push(this.mouth);
 
@@ -534,8 +567,8 @@ export class Toon {
     this.blushes = [];
     for (const s of [-1, 1]) {
       const b = new THREE.Mesh(plane(), bmat);
-      b.scale.set(0.27, 0.14, 1);
-      b.position.set(s * 0.46, -0.14, 0.55);
+      b.scale.set(0.29, 0.15, 1);
+      b.position.set(s * 0.475, -0.145, 0.56);
       b.rotation.y = s * 0.62;
       H.add(b);
       this.blushes.push(b);
@@ -543,11 +576,11 @@ export class Toon {
     }
 
     // whiskers for cat/fox, even without accessory (subtle)
-    if (this.config.ear === 'cat' || this.config.ear === 'fox') {
+    if (this.config.ear === 'cat' || this.config.ear === 'fox' || this.config.ear === 'mouse') {
       for (const s of [-1, 1]) {
         for (let i = 0; i < 3; i++) {
-          const w = new THREE.Mesh(box(0.028, 0.012, 0.012), this.mat(0x6b4a5e, { transparent: true, opacity: 0.5 }));
-          w.position.set(s * 0.53, -0.22 + i * 0.07, 0.58);
+          const w = new THREE.Mesh(box(0.03, 0.012, 0.012), this.mat(0x6b4a5e, { transparent: true, opacity: 0.5 }));
+          w.position.set(s * 0.54, -0.22 + i * 0.07, 0.59);
           w.rotation.z = s * (0.08 + i * 0.1);
           w.rotation.y = s * 0.5;
           w.scale.x = 0.7;
@@ -663,6 +696,45 @@ export class Toon {
       pom.scale.setScalar(0.13);
       pom.position.y = 0.86;
       H.add(pom);
+    } else if (kind === 'strawhat') {
+      const straw = this.mat(0xefd49a);
+      const brim = new THREE.Mesh(cyl(0.92, 0.98, 0.07, 24), straw);
+      brim.position.y = 0.53;
+      brim.rotation.x = -0.05;
+      H.add(brim);
+      const crown = new THREE.Mesh(cyl(0.42, 0.58, 0.36, 20), straw);
+      crown.position.y = 0.73;
+      H.add(crown);
+      const band = new THREE.Mesh(cyl(0.565, 0.59, 0.1, 20, true), this.mat(0xe76587));
+      band.position.y = 0.62;
+      H.add(band);
+      const bow = new THREE.Mesh(sphere(), this.mat(0xe76587));
+      bow.scale.set(0.14, 0.08, 0.06);
+      bow.position.set(0.5, 0.63, 0.2);
+      H.add(bow);
+      this.addOutline(brim, 1.025);
+    } else if (kind === 'ribbonbow') {
+      const bow = new THREE.Group();
+      bow.position.set(0.52, 0.66, 0.16);
+      bow.rotation.z = -0.35;
+      bow.rotation.y = -0.3;
+      H.add(bow);
+      const ribbonMat = this.mat(0xff7fa8);
+      for (const s of [-1, 1]) {
+        const loop = new THREE.Mesh(sphere(), ribbonMat);
+        loop.scale.set(0.24, 0.16, 0.06);
+        loop.position.set(s * 0.2, 0.05, 0);
+        loop.rotation.z = s * 0.4;
+        bow.add(loop);
+        const tail = new THREE.Mesh(box(0.1, 0.36, 0.035), ribbonMat);
+        tail.position.set(s * 0.1, -0.19, 0);
+        tail.rotation.z = s * 0.24;
+        bow.add(tail);
+      }
+      const knot = new THREE.Mesh(sphere(), this.mat(0xffd0df));
+      knot.scale.set(0.08, 0.08, 0.05);
+      bow.add(knot);
+      this.bowPivot = bow;
     }
   }
 
@@ -675,17 +747,17 @@ export class Toon {
       for (const s of [-1, 1]) {
         if (kind === 'shades') {
           const lens = new THREE.Mesh(plane(), this.mat(0x2c2438, { transparent: true, opacity: 0.86 }));
-          lens.scale.set(0.34, 0.22, 1);
-          lens.position.set(s * 0.29, 0.07, 0.685);
+          lens.scale.set(0.39, 0.25, 1);
+          lens.position.set(s * 0.30, 0.06, 0.69);
           H.add(lens);
         }
-        const rim = new THREE.Mesh(torus(0.155, 0.02, 20, 6), rimMat);
+        const rim = new THREE.Mesh(torus(0.19, 0.022, 20, 6), rimMat);
         rim.scale.y = 0.82;
-        rim.position.set(s * 0.29, 0.06, 0.685);
+        rim.position.set(s * 0.30, 0.055, 0.69);
         H.add(rim);
       }
       const bridge = new THREE.Mesh(box(0.16, 0.025, 0.025), rimMat);
-      bridge.position.set(0, 0.08, 0.685);
+      bridge.position.set(0, 0.08, 0.69);
       H.add(bridge);
       for (const s of [-1, 1]) {
         const arm = new THREE.Mesh(box(0.2, 0.02, 0.02), rimMat);
@@ -1161,17 +1233,53 @@ export class Toon {
     if (this.flipT > 0) {
       this.flipT -= dt;
     }
+    if (!m.grounded && this._wasGrounded) {
+      this.landBounce = Math.max(this.landBounce, 0.06);
+    }
+    if (m.grounded && !this._wasGrounded) {
+      this.landBounce = 0.22;
+    }
+    this._wasGrounded = m.grounded;
+    this.landBounce = Math.max(0, this.landBounce - dt);
+    this.earFlickTimer -= dt;
+    if (this.earFlickTimer <= 0) {
+      this.earFlick = 0.42;
+      this.earFlickTimer = 1.8 + Math.random() * 3.4;
+    }
+    this.earFlick = Math.max(0, this.earFlick - dt);
+    if (this.idleHop > 0) this.idleHop = Math.max(0, this.idleHop - dt);
+    if (m.grounded && motionAmt < 0.05 && !this.koPose && !this.victoryPose && !this.attackAnim && !this.castAnim) {
+      this.idleHopT -= dt;
+      if (this.idleHopT <= 0) {
+        this.idleHop = 0.5;
+        this.idleHopT = 3 + Math.random() * 5;
+      }
+    }
 
     // --- target pose -------------------------------------------------------
     const T = {
-      armLx: 0.02, armLz: -0.06 + Math.sin(t * 1.8) * 0.03,
-      armRx: 0.02, armRz: 0.06 - Math.sin(t * 1.8) * 0.03,
+      armLx: 0.02 + Math.sin(t * 1.6) * 0.05, armLz: -0.08 + Math.sin(t * 1.8) * 0.04,
+      armRx: 0.02 - Math.sin(t * 1.6 + 0.7) * 0.05, armRz: 0.08 - Math.sin(t * 1.8 + 0.5) * 0.04,
       legLx: 0, legRx: 0, legLz: 0, legRz: 0,
-      bodyY: Math.sin(t * 2.1) * 0.012,
-      bodyX: 0, bodyZ: 0, bodyRotY: 0,
-      headX: Math.sin(t * 1.3) * 0.02, headY: 0, headZ: Math.sin(t * 1.1) * 0.02,
-      visualX: 0, visualY: 0, scaleY: 1 + Math.sin(t * 2.1) * 0.008, scaleXZ: 1 - Math.sin(t * 2.1) * 0.004,
+      bodyY: Math.sin(t * 2.1) * 0.018,
+      bodyX: Math.sin(t * 0.9) * 0.01, bodyZ: Math.sin(t * 1.05) * 0.01, bodyRotY: Math.sin(t * 0.72) * 0.035,
+      headX: Math.sin(t * 1.3) * 0.025, headY: 0, headZ: Math.sin(t * 1.1) * 0.03,
+      visualX: Math.sin(t * 0.8) * 0.014, visualY: 0,
+      scaleY: 1 + Math.sin(t * 2.1) * 0.012, scaleXZ: 1 - Math.sin(t * 2.1) * 0.006,
     };
+    if (this.idleHop > 0) {
+      const p = 1 - this.idleHop / 0.5;
+      T.visualY += Math.sin(p * Math.PI) * 0.14;
+      T.scaleY *= 1 + Math.sin(p * Math.PI * 2) * 0.045;
+      T.armLz -= Math.sin(p * Math.PI) * 0.22;
+      T.armRz += Math.sin(p * Math.PI) * 0.22;
+    }
+    if (this.landBounce > 0) {
+      const b = Math.sin((this.landBounce / 0.22) * Math.PI);
+      T.scaleY *= 1 - b * 0.13;
+      T.scaleXZ *= 1 + b * 0.08;
+      T.visualY -= b * 0.025;
+    }
 
     if (!m.grounded) {
       const rising = m.vy > 0;
@@ -1185,16 +1293,19 @@ export class Toon {
       T.scaleY = rising ? 1.05 : 0.97;
     } else if (motionAmt > 0.05) {
       const phase = t * 12;
-      T.legLx = Math.sin(phase) * 0.75 * motionAmt;
-      T.legRx = -Math.sin(phase) * 0.75 * motionAmt;
-      T.armLx = -Math.sin(phase) * 0.55 * motionAmt;
-      T.armRx = Math.sin(phase) * 0.55 * motionAmt;
-      T.armLz = -0.14;
-      T.armRz = 0.14;
-      T.bodyX = -0.13 * motionAmt;
-      T.visualY = Math.abs(Math.sin(phase)) * 0.05;
+      T.legLx = Math.sin(phase) * 0.78 * motionAmt;
+      T.legRx = -Math.sin(phase) * 0.78 * motionAmt;
+      T.armLx = -Math.sin(phase) * 0.62 * motionAmt;
+      T.armRx = Math.sin(phase) * 0.62 * motionAmt;
+      T.armLz = -0.15;
+      T.armRz = 0.15;
+      T.bodyX = -0.15 * motionAmt;
+      T.bodyRotY = Math.sin(phase) * 0.1 * motionAmt;
+      T.visualX = Math.sin(phase) * 0.035 * motionAmt;
+      T.visualY = Math.abs(Math.sin(phase)) * 0.06;
       T.headX = -0.06 - Math.abs(Math.sin(phase)) * 0.03;
-      T.bodyY = Math.abs(Math.sin(phase * 2)) * 0.03;
+      T.headZ = Math.sin(phase) * 0.05 * motionAmt;
+      T.bodyY = Math.abs(Math.sin(phase * 2)) * 0.035;
     }
 
     if (m.water) {
@@ -1403,6 +1514,9 @@ export class Toon {
       dir.applyQuaternion(q.invert());
       lookYaw = Math.atan2(dir.x, dir.z);
       lookPitch = Math.atan2(dir.y, Math.hypot(dir.x, dir.z));
+    } else if (!this.koPose) {
+      lookYaw = Math.sin(t * 0.37) * 0.3;
+      lookPitch = Math.sin(t * 0.23 + 1) * 0.08;
     }
     const expr = EXPR[this.mood] || EXPR.neutral;
     const yawClamp = clamp(lookYaw, -0.6, 0.6) * expr.look;
@@ -1430,19 +1544,24 @@ export class Toon {
 
     // ears
     const twitch = Math.sin(t * 2.4) * 0.05;
+    const flick = this.earFlick > 0 ? Math.sin(this.earFlick * 46) * 0.32 : 0;
     for (const e of this.earGroups) {
       if (e.kind === 'bunny') {
-        e.g.rotation.x = -0.08 + Math.sin(t * 2.2 + e.side) * 0.05 + motionAmt * 0.1;
-        e.g.rotation.z = e.side * 0.18 + Math.sin(t * 1.8 + e.side) * 0.04;
-        if (m.vy < -3) e.g.rotation.x = 0.35;
+        e.g.rotation.x = -0.08 + Math.sin(t * 2.2 + e.side) * 0.05 + motionAmt * 0.1 + flick * 0.5;
+        e.g.rotation.z = e.side * 0.18 + Math.sin(t * 1.8 + e.side) * 0.05 + flick * e.side * 0.6;
+        if (m.vy < -3) e.g.rotation.x = 0.38;
       } else if (e.kind === 'cat' || e.kind === 'fox') {
-        e.g.rotation.z = e.side * 0.2 + twitch * e.side;
-        e.g.rotation.x = Math.sin(t * 1.6 + e.side) * 0.04;
+        e.g.rotation.z = e.side * 0.2 + twitch * e.side + flick * e.side * 0.8;
+        e.g.rotation.x = Math.sin(t * 1.6 + e.side) * 0.04 + flick * 0.5;
+      } else if (e.kind === 'mouse') {
+        const wiggle = Math.sin(t * 1.4 + e.side) * 0.06 + flick * 0.7;
+        e.g.rotation.z = e.side * (0.12 + wiggle);
+        e.g.rotation.x = Math.sin(t * 2.1 + e.side) * 0.05;
       } else if (e.kind === 'dog') {
-        e.g.rotation.z = e.side * (0.55 + Math.sin(t * 5 + e.side) * 0.06 * (1 + motionAmt));
-        e.g.rotation.x = Math.sin(t * 4 + e.side) * 0.08 * (0.4 + motionAmt);
+        e.g.rotation.z = e.side * (0.55 + Math.sin(t * 5 + e.side) * 0.07 * (1 + motionAmt) + flick * 0.5);
+        e.g.rotation.x = Math.sin(t * 4 + e.side) * 0.09 * (0.4 + motionAmt) + flick * 0.4;
       } else if (e.kind === 'bear') {
-        e.g.rotation.z = twitch * e.side * 0.4;
+        e.g.rotation.z = twitch * e.side * 0.4 + flick * e.side * 0.5;
       } else if (e.kind === 'horns') {
         e.g.rotation.z = e.side * -0.45;
       }
@@ -1466,6 +1585,10 @@ export class Toon {
       this.ribbons.forEach((r, i) => {
         r.rotation.x = 0.2 + Math.sin(t * 3 + i) * 0.15 + motionAmt * 0.3;
       });
+    }
+    if (this.bowPivot) {
+      this.bowPivot.rotation.z = -0.35 + Math.sin(t * 2.5) * 0.05 + motionAmt * 0.08;
+      this.bowPivot.rotation.x = Math.sin(t * 2.1) * 0.04;
     }
     if (this.scarfPivot) {
       this.scarfPivot.rotation.x = -0.15 - motionAmt * 0.5 + Math.sin(t * 3) * 0.05;

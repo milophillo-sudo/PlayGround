@@ -86,6 +86,21 @@ export class Game {
     this.start(configs, { mode, difficulty });
   }
 
+  setWorld(world) {
+    this.state = 'idle';
+    this.disposeFighters();
+    this.fx.clear();
+    this.projectiles.length = 0;
+    this.meteors.length = 0;
+    this.schedules.length = 0;
+    this.world = world;
+    this.scene = world.scene;
+    this.fx = new FX(world.scene);
+    this.timeScale = 1;
+    this.hitstop = 0;
+    this.paused = false;
+  }
+
   stop() {
     this.state = 'idle';
     this.disposeFighters();
@@ -731,16 +746,15 @@ export class Game {
     f.vel.z *= 0.2;
     f.stats.casts++;
     f.toon.playCast(power.style, power.duration);
-    this.ui.announce(power.name, power.jp, 1.35, 'power', power.css);
+    this.ui.cutin?.(f.index, power);
     this.ui.flash(power.css, 0.22);
     this.ui.say(f.index, choose(['Here goes!', 'Take this!', 'Haaaa!', 'Watch me!']));
     audio.cast(power.id);
-    this.fx.ring(f.pos.clone().add(new THREE.Vector3(0, 0.1, 0)), power.color, {
-      from: 0.3, to: 3.4, life: 0.5, opacity: 0.85,
-    });
-    this.fx.burst(f.pos.clone().add(new THREE.Vector3(0, 1, 0)), power.color, { count: 16, speed: 4, size: 0.4, life: 0.6, up: 1 });
+    // Hold the fighters briefly so the cut-in can land before the power fires.
+    this.hitstop = Math.max(this.hitstop, 0.55);
+    this.fx.powerCharge(f.pos.clone().add(new THREE.Vector3(0, 0, 0)), power.color);
     if (f.toon.auraGroup) f.toon.auraGroup.visible = false;
-    this._schedule(0.36, () => {
+    this._schedule(0.42, () => {
       if (this.state === 'results' || this.state === 'idle') return;
       this._executePower(f, power);
     });
@@ -930,8 +944,8 @@ export class Game {
         for (let i = 0; i < 6; i++) {
           this._schedule(0.1 + i * 0.14, () => {
             if (this.state === 'results' || this.state === 'idle') return;
-            const tx = clamp(opp.pos.x + rnd(-2.4, 2.4), -ARENA_RADIUS + 2, ARENA_RADIUS - 2);
-            const tz = clamp(opp.pos.z + rnd(-2.4, 2.4), -ARENA_RADIUS + 2, ARENA_RADIUS - 2);
+            const tx = clamp(opp.pos.x + rnd(-2.2, 2.2), -ARENA_RADIUS + 2, ARENA_RADIUS - 2);
+            const tz = clamp(opp.pos.z + rnd(-2.2, 2.2), -ARENA_RADIUS + 2, ARENA_RADIUS - 2);
             this._spawnMeteor(tx, tz, f, {
               color: 0xffe0c2, damage: 5.5, radius: 1.9, kind: 'mochi', height: 11,
             });
@@ -944,10 +958,13 @@ export class Game {
         for (let i = 0; i < 10; i++) {
           this._schedule(0.08 + i * 0.11, () => {
             if (this.state === 'results' || this.state === 'idle') return;
-            const tx = clamp(opp.pos.x + rnd(-4.5, 4.5), -ARENA_RADIUS + 2, ARENA_RADIUS - 2);
-            const tz = clamp(opp.pos.z + rnd(-4.5, 4.5), -ARENA_RADIUS + 2, ARENA_RADIUS - 2);
+            // Keep the shower feeling wide while still landing a reliable
+            // cluster on the opponent instead of whiffing the whole meter.
+            const spread = i < 5 ? 2.2 : 4.2;
+            const tx = clamp(opp.pos.x + rnd(-spread, spread), -ARENA_RADIUS + 2, ARENA_RADIUS - 2);
+            const tz = clamp(opp.pos.z + rnd(-spread, spread), -ARENA_RADIUS + 2, ARENA_RADIUS - 2);
             this._spawnMeteor(tx, tz, f, {
-              color: 0x8eb8ff, damage: 5, radius: 1.9, kind: 'star', height: 12,
+              color: 0x8eb8ff, damage: 5, radius: 2.1, kind: 'star', height: 12,
             });
           });
         }
@@ -1164,11 +1181,10 @@ export class Game {
       target.jumpCount = 2;
     }
     const at = target.pos.clone().add(new THREE.Vector3(0, 1.35, 0));
-    this.fx.burst(at, opts.color ?? 0xfff0c0, {
-      count: opts.heavy ? 18 : 11, speed: opts.heavy ? 7 : 5, size: opts.heavy ? 0.55 : 0.4,
-      life: 0.5, up: 1, dir,
+    this.fx.impact(at, opts.color ?? 0xfff0c0, {
+      heavy: !!opts.heavy || opts.source === 'power',
+      dir,
     });
-    this.fx.ring(at, opts.color ?? 0xfff0c0, { from: 0.2, to: opts.heavy ? 2.2 : 1.4, life: 0.32, opacity: 0.8 });
     const dmgText = Math.round(dmg);
     this.ui.floater(at, String(dmgText), opts.source === 'power' ? 'power' : 'dmg');
     this.ui.shake(opts.shake ?? 0.35);
@@ -1233,7 +1249,7 @@ export class Game {
     const dx = b.pos.x - a.pos.x;
     const dz = b.pos.z - a.pos.z;
     const dist = Math.hypot(dx, dz);
-    const min = 1.1;
+    const min = 1.55;
     if (dist < min && dist > 0.0001) {
       const push = (min - dist) * 0.5;
       const nx = dx / dist;
@@ -1292,15 +1308,34 @@ export class Game {
         this.fx.petals(p.pos.clone().add(new THREE.Vector3(0, 0.6, 0)), 0xbff8f0, 8);
       }
     }
-    // water
-    const water = isWater(f.pos.x, f.pos.z);
-    f.water = water;
-    if (water) {
+    // hazard: water slows and splashes, lava also burns
+    const hazardAt = this.world.hazardAt || isWater;
+    const inHazard = hazardAt(f.pos.x, f.pos.z);
+    const lava = inHazard && this.world.hazardKind === 'lava';
+    f.water = inHazard;
+    if (inHazard) {
       f.waterCd -= dt;
       if (f.waterCd <= 0) {
-        f.waterCd = 0.22;
+        f.waterCd = lava ? 0.46 : 0.22;
         const speed = Math.hypot(f.vel.x, f.vel.z);
-        if (speed > 1) {
+        if (lava) {
+          this.fx.burst(new THREE.Vector3(f.pos.x, 0.16, f.pos.z), 0xff8a3c, {
+            count: 5, speed: 2.6, size: 0.26, life: 0.5, up: 1.4, gravity: 3,
+          });
+          this.fx.sprite(glowTexture(0xff7a35), 0xff7a35, new THREE.Vector3(f.pos.x, 0.5, f.pos.z), {
+            scale: 1.4, from: 0.8, to: 2.2, life: 0.45, opacity: 0.35,
+          });
+          if (speed > 0.8) audio.splash();
+          if (this.state === 'fight' && !f.ko) {
+            f.hp = Math.max(0, f.hp - 3);
+            this.ui.floater(f.pos.clone().add(new THREE.Vector3(0, 2.3, 0)), '-3', 'dmg');
+            this.ui.flash('#ff7a35', 0.07);
+            if (f.hp <= 0) {
+              f.ko = true;
+              f.pendingKO = true;
+            }
+          }
+        } else if (speed > 1) {
           this.fx.burst(new THREE.Vector3(f.pos.x, 0.1, f.pos.z), 0xd8f6ff, { count: 4, speed: 2, size: 0.22, life: 0.4, up: 1.2 });
           audio.splash();
         }
@@ -1322,9 +1357,10 @@ export class Game {
   }
 
   _moveFighter(f, dt, inp, locked) {
-    const water = isWater(f.pos.x, f.pos.z);
+    const water = (this.world.hazardAt || isWater)(f.pos.x, f.pos.z);
+    const lava = water && this.world.hazardKind === 'lava';
     f.water = water;
-    const speedBase = 6.1 * (f.boost > 0 ? 1.45 : 1) * (f.slow > 0 ? 0.55 : 1) * (water ? 0.62 : 1);
+    const speedBase = 6.1 * (f.boost > 0 ? 1.45 : 1) * (f.slow > 0 ? 0.55 : 1) * (water ? (lava ? 0.78 : 0.62) : 1);
     let mx = locked ? 0 : inp.mx;
     let mz = locked ? 0 : inp.mz;
     const mlen = Math.hypot(mx, mz);

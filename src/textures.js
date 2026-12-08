@@ -425,6 +425,107 @@ export function grassTexture() {
   });
 }
 
+export function sandTexture() {
+  return cached('sand', () => {
+    const size = 1024;
+    const c = makeCanvas(size, size);
+    const x = c.getContext('2d');
+    const g = x.createLinearGradient(0, 0, size, size);
+    g.addColorStop(0, '#ffe7b8');
+    g.addColorStop(0.34, '#ffdc9e');
+    g.addColorStop(0.68, '#f8d395');
+    g.addColorStop(1, '#ffe6b4');
+    x.fillStyle = g;
+    x.fillRect(0, 0, size, size);
+    // wind ripples
+    x.lineWidth = 2;
+    for (let i = 0; i < 120; i++) {
+      const y = Math.random() * size;
+      x.strokeStyle = `rgba(${Math.random() > 0.5 ? '255,247,218' : '206,164,102'},${0.08 + Math.random() * 0.12})`;
+      x.beginPath();
+      for (let px = 0; px <= size; px += 28) {
+        const py = y + Math.sin(px * 0.018 + i) * 9 + Math.sin(px * 0.05 + i * 2) * 3;
+        if (px === 0) x.moveTo(px, py); else x.lineTo(px, py);
+      }
+      x.stroke();
+    }
+    // grains and tiny shells
+    for (let i = 0; i < 5200; i++) {
+      const px = Math.random() * size;
+      const py = Math.random() * size;
+      const r = 1 + Math.random() * 2.4;
+      x.fillStyle = `rgba(${Math.random() > 0.45 ? '255,250,232' : '190,146,92'},${0.18 + Math.random() * 0.35})`;
+      x.beginPath();
+      x.arc(px, py, r, 0, Math.PI * 2);
+      x.fill();
+    }
+    for (let i = 0; i < 22; i++) {
+      const px = 40 + Math.random() * (size - 80);
+      const py = 40 + Math.random() * (size - 80);
+      const rr = 5 + Math.random() * 6;
+      x.strokeStyle = 'rgba(255,250,238,.6)';
+      x.lineWidth = 2.4;
+      x.beginPath();
+      x.arc(px, py, rr, Math.PI * 1.05, Math.PI * 1.95);
+      x.stroke();
+      x.beginPath();
+      x.moveTo(px - rr, py);
+      x.lineTo(px + rr, py);
+      x.stroke();
+    }
+    return canvasTexture(c, true);
+  });
+}
+
+export function caveTexture() {
+  return cached('cave', () => {
+    const size = 1024;
+    const c = makeCanvas(size, size);
+    const x = c.getContext('2d');
+    const g = x.createLinearGradient(0, 0, size, size);
+    g.addColorStop(0, '#2a2140');
+    g.addColorStop(0.42, '#221a35');
+    g.addColorStop(0.72, '#1b152b');
+    g.addColorStop(1, '#2b203f');
+    x.fillStyle = g;
+    x.fillRect(0, 0, size, size);
+    // cracked basalt plates
+    x.strokeStyle = 'rgba(10,7,18,.7)';
+    for (let i = 0; i < 70; i++) {
+      x.lineWidth = 1 + Math.random() * 4;
+      x.beginPath();
+      let px = Math.random() * size;
+      let py = Math.random() * size;
+      x.moveTo(px, py);
+      for (let j = 0; j < 5; j++) {
+        px += (Math.random() - 0.5) * 120;
+        py += (Math.random() - 0.5) * 120;
+        x.lineTo(px, py);
+      }
+      x.stroke();
+    }
+    // crystal dust + faint mineral veins
+    for (let i = 0; i < 30; i++) {
+      const px = Math.random() * size;
+      const py = Math.random() * size;
+      const rr = 22 + Math.random() * 90;
+      const rg = x.createRadialGradient(px, py, 0, px, py, rr);
+      const tone = Math.random() > 0.5 ? '150,105,255' : '80,205,230';
+      rg.addColorStop(0, `rgba(${tone},.16)`);
+      rg.addColorStop(1, `rgba(${tone},0)`);
+      x.fillStyle = rg;
+      x.fillRect(px - rr, py - rr, rr * 2, rr * 2);
+    }
+    for (let i = 0; i < 1700; i++) {
+      x.fillStyle = `rgba(${Math.random() > 0.4 ? '190,170,255' : '120,230,240'},${0.05 + Math.random() * 0.22})`;
+      x.beginPath();
+      x.arc(Math.random() * size, Math.random() * size, 0.8 + Math.random() * 2.2, 0, Math.PI * 2);
+      x.fill();
+    }
+    return canvasTexture(c, true);
+  });
+}
+
 export function pathTexture() {
   return cached('path', () => {
     const c = makeCanvas(256, 256);
@@ -603,6 +704,17 @@ export function drawPortrait(canvas, config, size = 320) {
         x.beginPath();
         x.arc(cx + s * r * 0.72, cy - r * 0.8, r * 0.25, 0, Math.PI * 2);
         x.fill(); x.stroke();
+      }
+    } else if (config.ear === 'mouse') {
+      for (const s of [-1, 1]) {
+        x.beginPath();
+        x.arc(cx + s * r * 0.78, cy - r * 0.72, r * 0.34, 0, Math.PI * 2);
+        x.fill(); x.stroke();
+        x.fillStyle = inner;
+        x.beginPath();
+        x.arc(cx + s * r * 0.78, cy - r * 0.72, r * 0.2, 0, Math.PI * 2);
+        x.fill();
+        x.fillStyle = fill;
       }
     } else if (config.ear === 'horns') {
       x.fillStyle = '#f3d9b0';
@@ -896,6 +1008,39 @@ export function drawPortrait(canvas, config, size = 320) {
     x.beginPath();
     x.arc(cx, cy - r * 1.05, r * 0.13, 0, Math.PI * 2);
     x.fillStyle = '#fff6ea';
+    x.fill(); x.stroke();
+  } else if (config.headwear === 'strawhat') {
+    x.fillStyle = '#efd49a';
+    x.strokeStyle = line;
+    x.lineWidth = W * 0.022;
+    x.beginPath();
+    x.ellipse(cx, cy - r * 0.78, r * 1.22, r * 0.24, 0, 0, Math.PI * 2);
+    x.fill(); x.stroke();
+    x.beginPath();
+    x.ellipse(cx, cy - r * 0.94, r * 0.62, r * 0.32, 0, Math.PI, Math.PI * 2);
+    x.fill(); x.stroke();
+    x.strokeStyle = '#d95e79';
+    x.lineWidth = W * 0.035;
+    x.beginPath();
+    x.ellipse(cx, cy - r * 0.86, r * 0.62, r * 0.18, 0, 0, Math.PI);
+    x.stroke();
+  } else if (config.headwear === 'ribbonbow') {
+    const bowX = cx + r * 0.62;
+    const bowY = cy - r * 0.88;
+    x.fillStyle = '#ff7fa8';
+    x.strokeStyle = line;
+    x.lineWidth = W * 0.022;
+    for (const s of [-1, 1]) {
+      x.beginPath();
+      x.moveTo(bowX, bowY);
+      x.quadraticCurveTo(bowX + s * r * 0.42, bowY - r * 0.3, bowX + s * r * 0.5, bowY + r * 0.02);
+      x.quadraticCurveTo(bowX + s * r * 0.42, bowY + r * 0.22, bowX, bowY);
+      x.closePath();
+      x.fill(); x.stroke();
+    }
+    x.beginPath();
+    x.arc(bowX, bowY, r * 0.12, 0, Math.PI * 2);
+    x.fillStyle = '#ffd0df';
     x.fill(); x.stroke();
   }
 
