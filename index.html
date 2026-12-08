@@ -31,7 +31,7 @@
             <span class="logo-scrap">SCRAP</span>
           </h1>
           <div class="logo-jp">さくら バトル</div>
-          <p class="tagline">Big heads. Small fists. One floating sakura island.<br/>Pick a toon, pick a power, and rumble.</p>
+          <p class="tagline">Big heads. Small fists. Three wild little arenas. <br/>Pick a toon, a power and a stage — then rumble.</p>
           <div class="title-buttons">
             <button id="btn-play" class="btn primary huge">PLAY <span class="btn-glyph">▶</span></button>
             <div class="title-sub-buttons">
@@ -77,6 +77,11 @@
                 <button data-diff="hard">HARD</button>
               </div>
             </div>
+          </div>
+
+          <div class="arena-bar">
+            <span class="arena-label">ARENA<small>舞台</small></span>
+            <div class="arena-cards" id="arena-cards" role="group" aria-label="Choose arena"></div>
           </div>
 
           <div class="fighter-select">
@@ -217,6 +222,24 @@
         <div id="bubbles"></div>
         <div class="combo-badge left" id="combo-p1"></div>
         <div class="combo-badge right" id="combo-p2"></div>
+
+        <div id="power-cutin" aria-hidden="true">
+          <div class="cutin-lines"></div>
+          <div class="cutin-band band-a"></div>
+          <div class="cutin-band band-b"></div>
+          <div class="cutin-content">
+            <div class="cutin-portrait">
+              <canvas id="cutin-canvas" width="280" height="280"></canvas>
+              <i class="cutin-ring"></i>
+            </div>
+            <div class="cutin-copy">
+              <div class="cutin-kicker">SPECIAL POWER · 必殺技</div>
+              <div class="cutin-power" id="cutin-power">STAR SHOWER</div>
+              <div class="cutin-jp" id="cutin-jp">星降る夜</div>
+              <div class="cutin-fighter" id="cutin-fighter">MOMO</div>
+            </div>
+          </div>
+        </div>
       </div>
 
       <!-- ================= PAUSE ================= -->

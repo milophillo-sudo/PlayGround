@@ -65,6 +65,7 @@ export const EAR_OPTIONS = [
   { id: 'dog', name: 'Puppy', icon: '🐶' },
   { id: 'fox', name: 'Fox', icon: '🦊' },
   { id: 'bear', name: 'Bear', icon: '🐻' },
+  { id: 'mouse', name: 'Mouse', icon: '🐭' },
   { id: 'horns', name: 'Oni Horns', icon: '😈' },
   { id: 'elf', name: 'Elf', icon: '🧝' },
 ];
@@ -78,6 +79,8 @@ export const HEADWEAR_OPTIONS = [
   { id: 'headband', name: 'Headband', icon: '🎐' },
   { id: 'flower', name: 'Flower Pin', icon: '🌺' },
   { id: 'beanie', name: 'Knit Cap', icon: '🧶' },
+  { id: 'strawhat', name: 'Straw Hat', icon: '👒' },
+  { id: 'ribbonbow', name: 'Big Ribbon', icon: '🎀' },
 ];
 
 export const BACK_OPTIONS = [
@@ -241,6 +244,24 @@ export const POWERS = [
     color: 0x8eb8ff, css: '#8eb8ff', dark: '#4a6fbf',
     desc: 'Summon a twinkling shower of stars across the whole arena.',
     style: 'raise', duration: 1.25, tags: ['Rain', 'Ranged'], stats: [0.7, 1.0, 0.5],
+  },
+];
+
+export const ARENAS = [
+  {
+    id: 'sakura', name: 'Sakura Meadow', jp: '桜の草原', icon: '🌸', css: '#ff8fbf',
+    tag: 'CLASSIC', desc: 'Petal skies, a torii shrine and a lazy blue river.',
+    hazard: 'water', hud: 'SAKURA MEADOW',
+  },
+  {
+    id: 'beach', name: 'Coral Cove', jp: '珊瑚の浜', icon: '🏖️', css: '#38c9c4',
+    tag: 'SUNNY', desc: 'Warm sand, leaning palms and a glittering lagoon.',
+    hazard: 'water', hud: 'CORAL COVE',
+  },
+  {
+    id: 'crystal', name: 'Crystal Hollow', jp: '水晶の洞', icon: '💎', css: '#a97bff',
+    tag: 'FIERY', desc: 'Singing geodes, a stone bridge and a river of lava.',
+    hazard: 'lava', hud: 'CRYSTAL HOLLOW',
   },
 ];
 
