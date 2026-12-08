@@ -13,7 +13,7 @@ export class FX {
     this.rings = [];
     this.meshes = [];
     this.ghosts = [];
-    this.confetti = [];
+    this.confettiBits = [];
     this.time = 0;
     this._lightningTex = null;
     this._confettiMats = new Map();
@@ -106,12 +106,12 @@ export class FX {
       });
     }
     // confetti
-    for (let i = this.confetti.length - 1; i >= 0; i--) {
-      const c = this.confetti[i];
+    for (let i = this.confettiBits.length - 1; i >= 0; i--) {
+      const c = this.confettiBits[i];
       c.life -= dt;
       if (c.life <= 0) {
         c.mesh.removeFromParent();
-        this.confetti.splice(i, 1);
+        this.confettiBits.splice(i, 1);
         continue;
       }
       c.vel.y -= 3.2 * dt;
@@ -435,7 +435,7 @@ export class FX {
       m.position.set(center.x + (Math.random() - 0.5) * 14, center.y + 5 + Math.random() * 5, center.z + (Math.random() - 0.5) * 10);
       m.rotation.set(Math.random() * 6, Math.random() * 6, Math.random() * 6);
       this.scene.add(m);
-      this.confetti.push({
+      this.confettiBits.push({
         mesh: m, life: 4 + Math.random() * 2,
         vel: new THREE.Vector3((Math.random() - 0.5) * 1.6, -0.4 - Math.random(), (Math.random() - 0.5) * 1.6),
         spin: new THREE.Vector3((Math.random() - 0.5) * 8, 0, (Math.random() - 0.5) * 8),
@@ -470,7 +470,7 @@ export class FX {
       g.obj.traverse((o) => { if (o.isMesh) o.material.dispose(); });
     }
     this.ghosts.length = 0;
-    for (const c of this.confetti) c.mesh.removeFromParent();
-    this.confetti.length = 0;
+    for (const c of this.confettiBits) c.mesh.removeFromParent();
+    this.confettiBits.length = 0;
   }
 }

@@ -944,8 +944,8 @@ export class Game {
         for (let i = 0; i < 6; i++) {
           this._schedule(0.1 + i * 0.14, () => {
             if (this.state === 'results' || this.state === 'idle') return;
-            const tx = clamp(opp.pos.x + rnd(-2.4, 2.4), -ARENA_RADIUS + 2, ARENA_RADIUS - 2);
-            const tz = clamp(opp.pos.z + rnd(-2.4, 2.4), -ARENA_RADIUS + 2, ARENA_RADIUS - 2);
+            const tx = clamp(opp.pos.x + rnd(-2.2, 2.2), -ARENA_RADIUS + 2, ARENA_RADIUS - 2);
+            const tz = clamp(opp.pos.z + rnd(-2.2, 2.2), -ARENA_RADIUS + 2, ARENA_RADIUS - 2);
             this._spawnMeteor(tx, tz, f, {
               color: 0xffe0c2, damage: 5.5, radius: 1.9, kind: 'mochi', height: 11,
             });
@@ -958,10 +958,13 @@ export class Game {
         for (let i = 0; i < 10; i++) {
           this._schedule(0.08 + i * 0.11, () => {
             if (this.state === 'results' || this.state === 'idle') return;
-            const tx = clamp(opp.pos.x + rnd(-4.5, 4.5), -ARENA_RADIUS + 2, ARENA_RADIUS - 2);
-            const tz = clamp(opp.pos.z + rnd(-4.5, 4.5), -ARENA_RADIUS + 2, ARENA_RADIUS - 2);
+            // Keep the shower feeling wide while still landing a reliable
+            // cluster on the opponent instead of whiffing the whole meter.
+            const spread = i < 5 ? 2.2 : 4.2;
+            const tx = clamp(opp.pos.x + rnd(-spread, spread), -ARENA_RADIUS + 2, ARENA_RADIUS - 2);
+            const tz = clamp(opp.pos.z + rnd(-spread, spread), -ARENA_RADIUS + 2, ARENA_RADIUS - 2);
             this._spawnMeteor(tx, tz, f, {
-              color: 0x8eb8ff, damage: 5, radius: 1.9, kind: 'star', height: 12,
+              color: 0x8eb8ff, damage: 5, radius: 2.1, kind: 'star', height: 12,
             });
           });
         }
