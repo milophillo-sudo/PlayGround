@@ -147,46 +147,130 @@ function noteTexture() {
   const [c, x] = canvas(256, 256);
   const cx = 128;
   x.translate(cx, cx);
+
   // soft halo so the note reads as a glowing orb at distance
-  const halo = x.createRadialGradient(0, 0, 18, 0, 0, 124);
-  halo.addColorStop(0, 'rgba(255,255,255,.62)');
-  halo.addColorStop(0.45, 'rgba(255,255,255,.2)');
+  const halo = x.createRadialGradient(0, 0, 14, 0, 0, 124);
+  halo.addColorStop(0, 'rgba(255,255,255,.66)');
+  halo.addColorStop(0.42, 'rgba(255,255,255,.2)');
   halo.addColorStop(1, 'rgba(255,255,255,0)');
   x.fillStyle = halo; x.beginPath(); x.arc(0, 0, 124, 0, Math.PI * 2); x.fill();
+
+  // broken outer ring: four arcs centred on the diagonals leave clean cardinal
+  // windows for the tick marks, giving the note a layered, instrument-like face
+  x.save();
+  x.strokeStyle = 'rgba(255,255,255,.72)';
+  x.lineWidth = 8;
+  x.lineCap = 'round';
+  x.shadowColor = '#fff'; x.shadowBlur = 18;
+  for (let i = 0; i < 4; i++) {
+    x.save();
+    x.rotate(i * Math.PI / 2 + Math.PI / 4);
+    x.beginPath(); x.arc(0, 0, 100, -0.56, 0.56); x.stroke();
+    x.restore();
+  }
+  x.restore();
 
   // main circle: the note mirrors the ring that marks the hit position
   x.save();
   x.strokeStyle = 'rgba(255,255,255,.98)';
-  x.lineWidth = 17;
+  x.lineWidth = 15;
   x.shadowColor = '#fff'; x.shadowBlur = 28;
-  x.beginPath(); x.arc(0, 0, 84, 0, Math.PI * 2); x.stroke();
+  x.beginPath(); x.arc(0, 0, 78, 0, Math.PI * 2); x.stroke();
   x.restore();
 
-  // thin inner orbit
+  // fine inner orbit, split into soft dashed segments
   x.save();
-  x.strokeStyle = 'rgba(255,255,255,.5)';
-  x.lineWidth = 4;
+  x.strokeStyle = 'rgba(255,255,255,.62)';
+  x.lineWidth = 3.5;
   x.shadowColor = '#fff'; x.shadowBlur = 10;
-  x.beginPath(); x.arc(0, 0, 56, 0, Math.PI * 2); x.stroke();
+  x.setLineDash([20, 9]);
+  x.beginPath(); x.arc(0, 0, 52, 0, Math.PI * 2); x.stroke();
   x.restore();
 
-  // bright core
-  const core = x.createRadialGradient(0, 0, 0, 0, 0, 30);
-  core.addColorStop(0, 'rgba(255,255,255,1)');
-  core.addColorStop(0.55, 'rgba(255,255,255,.75)');
-  core.addColorStop(1, 'rgba(255,255,255,0)');
-  x.fillStyle = core;
-  x.beginPath(); x.arc(0, 0, 30, 0, Math.PI * 2); x.fill();
-
-  // four cardinal ticks, echoing the hit ring
+  // cardinal ticks echo the hit ring and frame the core
   for (let i = 0; i < 4; i++) {
     x.save(); x.rotate(i * Math.PI / 2);
-    x.strokeStyle = 'rgba(255,255,255,.9)';
+    x.strokeStyle = 'rgba(255,255,255,.95)';
     x.lineWidth = 5;
+    x.lineCap = 'round';
     x.shadowColor = '#fff'; x.shadowBlur = 12;
-    x.beginPath(); x.moveTo(0, -122); x.lineTo(0, -100); x.stroke();
+    x.beginPath(); x.moveTo(0, -112); x.lineTo(0, -92); x.stroke();
     x.restore();
   }
+
+  // small diagonal satellites
+  x.save();
+  x.fillStyle = 'rgba(255,255,255,.9)';
+  x.shadowColor = '#fff'; x.shadowBlur = 10;
+  for (let i = 0; i < 4; i++) {
+    const a = i * Math.PI / 2 + Math.PI / 4;
+    x.beginPath(); x.arc(Math.cos(a) * 66, Math.sin(a) * 66, 3.6, 0, Math.PI * 2); x.fill();
+  }
+  x.restore();
+
+  // faceted diamond core with a bright centre
+  x.save();
+  x.rotate(Math.PI / 4);
+  const diamond = x.createRadialGradient(0, 0, 2, 0, 0, 36);
+  diamond.addColorStop(0, 'rgba(255,255,255,.98)');
+  diamond.addColorStop(0.5, 'rgba(255,255,255,.45)');
+  diamond.addColorStop(1, 'rgba(255,255,255,.08)');
+  x.fillStyle = diamond;
+  x.strokeStyle = 'rgba(255,255,255,.92)';
+  x.lineWidth = 3.5;
+  x.shadowColor = '#fff'; x.shadowBlur = 16;
+  const r = 28;
+  x.beginPath();
+  x.moveTo(0, -r); x.lineTo(r, 0); x.lineTo(0, r); x.lineTo(-r, 0);
+  x.closePath(); x.fill(); x.stroke();
+  x.restore();
+
+  const core = x.createRadialGradient(0, 0, 0, 0, 0, 18);
+  core.addColorStop(0, 'rgba(255,255,255,1)');
+  core.addColorStop(0.55, 'rgba(255,255,255,.72)');
+  core.addColorStop(1, 'rgba(255,255,255,0)');
+  x.fillStyle = core;
+  x.beginPath(); x.arc(0, 0, 18, 0, Math.PI * 2); x.fill();
+
+  return tex(c);
+}
+function noteOrbitTexture() {
+  // A deliberately asymmetric orbit layer that spins around the note. Its
+  // broken arcs and trailing nodes make the rotation legible at a glance.
+  const [c, x] = canvas(256, 256);
+  x.translate(128, 128);
+  x.lineCap = 'round';
+  x.shadowColor = '#fff';
+
+  x.save();
+  x.strokeStyle = 'rgba(255,255,255,.92)';
+  x.lineWidth = 5;
+  x.shadowBlur = 14;
+  x.beginPath(); x.arc(0, 0, 108, -1.18, 0.28); x.stroke();
+  x.restore();
+
+  x.save();
+  x.strokeStyle = 'rgba(255,255,255,.58)';
+  x.lineWidth = 3;
+  x.shadowBlur = 10;
+  x.beginPath(); x.arc(0, 0, 116, 0.78, 1.5); x.stroke();
+  x.beginPath(); x.arc(0, 0, 100, 2.12, 2.82); x.stroke();
+  x.restore();
+
+  x.save();
+  x.fillStyle = 'rgba(255,255,255,.95)';
+  x.shadowBlur = 12;
+  const nodes = [
+    [Math.cos(0.5) * 108, Math.sin(0.5) * 108, 3.2],
+    [Math.cos(1.72) * 116, Math.sin(1.72) * 116, 2.6],
+    [Math.cos(3.04) * 100, Math.sin(3.04) * 100, 2.2],
+    [Math.cos(-1.48) * 108, Math.sin(-1.48) * 108, 2.4],
+  ];
+  for (const [nx, ny, nr] of nodes) {
+    x.beginPath(); x.arc(nx, ny, nr, 0, Math.PI * 2); x.fill();
+  }
+  x.restore();
+
   return tex(c);
 }
 function holdTexture() {
@@ -791,7 +875,8 @@ export function createScene(canvasEl) {
   // shared textures
   const TEX = {
     glow: glowTexture(), ring: ringTexture(), line: laneLineTexture(),
-    beam: beamTexture(), note: noteTexture(), hold: holdTexture(), hitline: hitLineTexture(),
+    beam: beamTexture(), note: noteTexture(), noteOrbit: noteOrbitTexture(),
+    hold: holdTexture(), hitline: hitLineTexture(),
     cityFar: cityTexture(0x1f3c5a, false), cityNear: cityTexture(0x6b2a44, true),
     clockFace: clockFaceTexture(), clockHand: clockHandTexture(), clockDial: clockDialTexture(),
     floatNote: floatNoteTexture(), pendulumRod: pendulumRodTexture(),
@@ -1582,6 +1667,28 @@ export function createScene(canvasEl) {
     if (free) noteRoot.add(group);
     else lanes[lane].group.add(group);
 
+    // Pulsing halo sits behind the note and swells as it meets the hit ring.
+    const haloMat = new THREE.SpriteMaterial({
+      map: TEX.glow, color: color.clone().lerp(new THREE.Color(0xffffff), 0.2),
+      transparent: true, opacity: 0.32, depthWrite: false, depthTest: false,
+      blending: THREE.AdditiveBlending, fog: false,
+    });
+    const halo = new THREE.Sprite(haloMat);
+    halo.scale.set(1.72, 1.72, 1);
+    halo.renderOrder = 3;
+    group.add(halo);
+
+    // Spinning broken orbit adds an animated layer around every note.
+    const orbitMat = new THREE.SpriteMaterial({
+      map: TEX.noteOrbit, color: color.clone().lerp(new THREE.Color(0xffffff), 0.38),
+      transparent: true, opacity: 0.5, depthWrite: false, depthTest: false,
+      blending: THREE.AdditiveBlending, fog: false,
+    });
+    const orbit = new THREE.Sprite(orbitMat);
+    orbit.scale.set(1.26, 1.26, 1);
+    orbit.renderOrder = 5;
+    group.add(orbit);
+
     const headMat = new THREE.SpriteMaterial({
       map: TEX.note, color, transparent: true, opacity: 1,
       depthWrite: false, depthTest: false, blending: THREE.NormalBlending, fog: false,
@@ -1612,7 +1719,7 @@ export function createScene(canvasEl) {
       tail.renderOrder = 5;
       group.add(tail);
     }
-    return { group, head, body, tail, color, free: !!free };
+    return { group, head, halo, orbit, body, tail, color, free: !!free };
   }
 
   // Free-flight path for boss notes. The note still lands on its lane ring at
@@ -2643,11 +2750,15 @@ export function createScene(canvasEl) {
   function hitFx(lane, quality) {
     const l = lanes[lane];
     l.flash = 1;
-    state.shake = Math.min(0.16, state.shake + (quality === 'perfect' ? 0.025 : 0.016));
+    const perfect = quality === 'perfect';
+    state.shake = Math.min(0.16, state.shake + (perfect ? 0.025 : 0.016));
     const pos = worldPoint(lane, 0.05);
     const sleeve = boss.palette === 'sleeve';
-    spawnBurst(pos, sleeve ? 0xff7188 : l.color, quality === 'perfect' ? 22 : 14, sleeve ? 4.8 : 3.5);
-    spawnShock(pos, sleeve ? 0xff335f : l.color.getHex(), sleeve ? 3.8 : 3.0);
+    const primary = sleeve ? 0xff7188 : l.color;
+    spawnBurst(pos, primary, perfect ? 26 : 16, sleeve ? 4.8 : 3.5);
+    spawnBurst(pos, 0xffffff, perfect ? 10 : 5, perfect ? 5.2 : 3.6);
+    spawnShock(pos, sleeve ? 0xff335f : l.color.getHex(), sleeve ? 3.8 : (perfect ? 3.6 : 2.9));
+    spawnShock(pos, 0xffffff, perfect ? 2.5 : 1.8);
     if (sleeve) {
       // Shards leave the hit point as pale scarlet glass; their velocity and
       // brief ember memory distinguish Sleeve from the normal lane bursts.

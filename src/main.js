@@ -137,7 +137,12 @@ const mods = (() => {
     const raw = JSON.parse(localStorage.getItem(MODS_KEY) || '{}');
     for (const id of MOD_IDS) base[id] = !!raw[id];
   } catch { /* storage unavailable */ }
-  if (base.suddenFail) base.noFail = false;
+  // The three modifiers are mutually exclusive: NO FAIL protects the run,
+  // while SUDDEN FAIL and ASTONISHING PLAY end it on stricter and stricter
+  // judgements. Never restore a contradictory combination.
+  if (base.noFail) { base.suddenFail = false; base.perfectPlay = false; }
+  if (base.suddenFail) { base.noFail = false; base.perfectPlay = false; }
+  if (base.perfectPlay) { base.noFail = false; base.suddenFail = false; }
   return base;
 })();
 function modsActive() { return MOD_IDS.some((id) => mods[id]); }
@@ -264,10 +269,13 @@ function applyModsUI() {
 function setMod(id, on) {
   if (!MOD_IDS.includes(id)) return;
   mods[id] = !!on;
-  // SUDDEN FAIL and NO FAIL are contradictory, so choosing one clears the
-  // other instead of leaving a run in an ambiguous state.
-  if (mods[id] && id === 'suddenFail') mods.noFail = false;
-  if (mods[id] && id === 'noFail') mods.suddenFail = false;
+  // NO FAIL is the opposite of the two fail-out challenge modifiers, and
+  // SUDDEN FAIL / ASTONISHING PLAY are different strictness tiers, so only one
+  // modifier can be armed at a time. Choosing one clears the others instead of
+  // leaving a run in an ambiguous state.
+  if (mods[id]) {
+    for (const other of MOD_IDS) if (other !== id) mods[other] = false;
+  }
   saveMods();
   applyModsUI();
 }
@@ -437,6 +445,8 @@ function clearNoteObjects() {
   for (const n of noteObjects) {
     n.group.removeFromParent();
     n.head.material.dispose();
+    if (n.halo) n.halo.material.dispose();
+    if (n.orbit) n.orbit.material.dispose();
     if (n.body) n.body.material.dispose();
     if (n.tail) n.tail.material.dispose();
   }
@@ -455,7 +465,8 @@ function buildNotes() {
     return {
       data, index, lane: data.lane, type: data.type, free: freeNotes,
       state: 'pending', endTime: data.t + (data.dur || 0),
-      group: created.group, head: created.head, body: created.body, tail: created.tail,
+      group: created.group, head: created.head, halo: created.halo, orbit: created.orbit,
+      body: created.body, tail: created.tail,
       color: created.color, tickAt: data.t,
     };
   });
@@ -476,12 +487,26 @@ function resetGame() {
     n.head.visible = true;
     n.head.scale.set(1.04, 1.04, 1);
     n.head.material.opacity = 1;
+    n.head.material.rotation = 0;
+    if (n.halo) {
+      n.halo.visible = true;
+      n.halo.scale.set(1.72, 1.72, 1);
+      n.halo.material.opacity = 0.32;
+    }
+    if (n.orbit) {
+      n.orbit.visible = true;
+      n.orbit.scale.set(1.26, 1.26, 1);
+      n.orbit.material.opacity = 0.5;
+      n.orbit.material.rotation = 0;
+    }
     if (n.body) {
       n.body.visible = true;
       n.body.scale.set(0.52, 1, 1);
       n.body.position.y = 0.5;
+      n.body.material.opacity = 0.72;
       n.tail.visible = true;
       n.tail.position.y = 1;
+      n.tail.material.rotation = 0;
     }
   }
   Object.assign(stats, {
@@ -948,8 +973,7 @@ function findSection(t) {
 function judgeHit(note, offset) {
   const a = Math.abs(offset);
   let kind;
-  if (mods.perfectPlay) kind = 'perfect';
-  else if (a <= WIN.perfect) kind = 'perfect';
+  if (a <= WIN.perfect) kind = 'perfect';
   else if (a <= WIN.great) kind = 'great';
   else if (a <= WIN.good) kind = 'good';
   else kind = 'bad';
@@ -982,9 +1006,11 @@ function judgeHit(note, offset) {
   showJudge(kind, text);
   scene.hitFx(note.lane, kind);
   audio.click(note.lane, kind === 'perfect' ? 0.52 : 0.38);
-  // Full-combo means no BAD and no MISS. A BAD breaks the combo, so under
-  // SUDDEN FAIL it is already game over.
-  if (mods.suddenFail && kind === 'bad') startGameOver();
+  // Full-combo means no BAD and no MISS, so SUDDEN FAIL ends on a BAD.
+  // ASTONISHING PLAY demands perfection: ANY judgement below PERFECT (GREAT,
+  // GOOD, BAD, or a later MISS) immediately ends the run.
+  if (mods.perfectPlay && kind !== 'perfect') startGameOver();
+  else if (mods.suddenFail && kind === 'bad') startGameOver();
 }
 
 function missNote(note) {
@@ -999,7 +1025,7 @@ function missNote(note) {
   scene.missFx(note.lane);
   audio.thud();
   intentJudged('miss');
-  if (mods.suddenFail) startGameOver();
+  if (mods.suddenFail || mods.perfectPlay) startGameOver();
 }
 
 function dropHold(note) {
@@ -1016,7 +1042,7 @@ function dropHold(note) {
   scene.missFx(note.lane);
   audio.thud();
   intentJudged('miss');
-  if (mods.suddenFail) startGameOver();
+  if (mods.suddenFail || mods.perfectPlay) startGameOver();
 }
 
 function completeHold(note) {
@@ -1152,8 +1178,7 @@ function alignCenterPad() {
 function judgeSwing(note, offset) {
   const a = Math.abs(offset);
   let kind;
-  if (mods.perfectPlay) kind = 'perfect';
-  else if (a <= WIN.perfect) kind = 'perfect';
+  if (a <= WIN.perfect) kind = 'perfect';
   else if (a <= WIN.great) kind = 'great';
   else if (a <= WIN.good) kind = 'good';
   else kind = 'bad';
@@ -1171,7 +1196,8 @@ function judgeSwing(note, offset) {
   showJudge(kind, kind === 'perfect' ? 'PERFECT' : kind === 'great' ? 'GREAT' : kind === 'good' ? 'GOOD' : 'BAD');
   scene.swingResolve(note.index, 'hit');
   audio.click(3, kind === 'perfect' ? 0.56 : 0.4);
-  if (mods.suddenFail && kind === 'bad') startGameOver();
+  if (mods.perfectPlay && kind !== 'perfect') startGameOver();
+  else if (mods.suddenFail && kind === 'bad') startGameOver();
 }
 
 function missSwing(note) {
@@ -1184,7 +1210,7 @@ function missSwing(note) {
   showJudge('miss', 'MISS');
   scene.swingResolve(note.index, 'miss');
   audio.thud();
-  if (mods.suddenFail) startGameOver();
+  if (mods.suddenFail || mods.perfectPlay) startGameOver();
 }
 
 function updateSwing(t) {
@@ -1232,17 +1258,45 @@ function updateNotes(t) {
         // local lane space: the lane frame supplies the diagonal world position
         n.group.position.set(0, y, 0.24);
       }
-      n.group.visible = y < 14.5 && y > -1.3;
-      n.head.scale.set(1.04 * ns, 1.04 * ns, 1);
+      const visible = y < 14.5 && y > -1.3;
+      n.group.visible = visible;
+      const phase = n.index * 1.37;
+      // The note breathes on its own phase and tightens/flares as it reaches
+      // the hit ring, so the approach reads as a living hit-circle rather than
+      // a static sprite sliding down the lane.
+      const near = Math.max(0, 1 - Math.abs(y) / 2.6);
+      const breathe = Math.sin(t * 3.2 + phase);
+      const headScale = (1.02 + 0.04 * breathe + near * 0.12) * ns;
+      n.head.visible = true;
+      n.head.scale.set(headScale, headScale, 1);
+      n.head.material.rotation = Math.sin(t * 0.9 + phase) * 0.05;
+      if (n.halo) {
+        n.halo.visible = visible;
+        const haloScale = (1.72 + 0.2 * Math.sin(t * 2.4 + phase * 1.7) + near * 0.72) * ns;
+        n.halo.scale.set(haloScale, haloScale, 1);
+        n.halo.material.opacity = (0.28 + 0.12 * breathe + near * 0.34) * (n.free ? 0.8 : 1);
+      }
+      if (n.orbit) {
+        n.orbit.visible = visible;
+        const orbitScale = (1.26 + 0.07 * Math.sin(t * 2.1 + phase) + near * 0.2) * ns;
+        n.orbit.scale.set(orbitScale, orbitScale, 1);
+        n.orbit.material.rotation = t * (n.free ? 1.35 : 0.95) * (n.index % 2 ? -1 : 1) + phase;
+        n.orbit.material.opacity = (0.42 + near * 0.4) * (n.free ? 0.85 : 1);
+      }
       if (n.body) {
         const len = n.data.dur * noteSpeed;
-        n.body.visible = n.group.visible;
-        n.tail.visible = n.group.visible;
-        n.body.scale.set(0.52 * ns, len, 1);
+        const shimmer = Math.sin(t * 4.2 + phase);
+        n.body.visible = visible;
+        n.tail.visible = visible;
+        n.body.scale.set((0.52 + 0.03 * shimmer) * ns, len, 1);
         n.body.position.y = len / 2;
         n.body.material.rotation = n.free ? 0 : -scene.laneScreenAngle(n.lane);
-        n.tail.scale.set(0.68 * ns, 0.68 * ns, 1);
+        n.body.material.opacity = 0.64 + 0.14 * shimmer;
+        const tailScale = (0.68 + 0.05 * Math.sin(t * 3.6 + phase)) * ns;
+        n.tail.scale.set(tailScale, tailScale, 1);
         n.tail.position.y = len;
+        n.tail.material.rotation = t * 1.1 * (n.index % 2 ? -1 : 1);
+        n.tail.material.opacity = 0.78 + 0.14 * Math.sin(t * 5 + phase);
       }
       if (t > n.data.t + HIT_WINDOW && gameState === 'playing') missNote(n);
     } else if (n.state === 'holding') {
@@ -1260,14 +1314,33 @@ function updateNotes(t) {
         n.group.position.set(0, 0.02, 0.24);
       }
       n.head.visible = false;
+      const heldPulse = 0.5 + 0.5 * Math.sin(t * 9);
+      if (n.halo) {
+        n.halo.visible = true;
+        const haloScale = (1.55 + 0.2 * heldPulse) * ns;
+        n.halo.scale.set(haloScale, haloScale, 1);
+        n.halo.material.opacity = 0.48 + 0.24 * heldPulse;
+      }
+      if (n.orbit) {
+        n.orbit.visible = true;
+        const orbitScale = (1.18 + 0.08 * Math.sin(t * 7)) * ns;
+        n.orbit.scale.set(orbitScale, orbitScale, 1);
+        n.orbit.material.rotation = t * 2.4;
+        n.orbit.material.opacity = 0.62 + 0.2 * heldPulse;
+      }
       if (n.body) {
+        const shimmer = Math.sin(t * 8);
         n.body.visible = remain > 0.03;
-        n.body.scale.set(0.52 * ns, remain, 1);
+        n.body.scale.set((0.54 + 0.04 * shimmer) * ns, remain, 1);
         n.body.position.y = remain / 2;
         n.body.material.rotation = n.free ? 0 : -scene.laneScreenAngle(n.lane);
+        n.body.material.opacity = 0.78 + 0.16 * shimmer;
         n.tail.visible = remain > 0.4;
-        n.tail.scale.set(0.68 * ns, 0.68 * ns, 1);
+        const tailScale = (0.7 + 0.06 * shimmer) * ns;
+        n.tail.scale.set(tailScale, tailScale, 1);
         n.tail.position.y = remain;
+        n.tail.material.rotation = t * 2.2;
+        n.tail.material.opacity = 0.82 + 0.14 * shimmer;
       }
       if (t > n.tickAt) {
         n.tickAt = t + 0.12;
