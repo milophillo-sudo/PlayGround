@@ -651,7 +651,6 @@ const chart = {
     chartEnd: 212.8,
     introEnd: 17.5,
     beatOffset: 0.075,
-    difficulty: 'BOSS',
     laneLabel: '1 · 2 · 4 · 6',
     boss: true,
     theme: 'intention',

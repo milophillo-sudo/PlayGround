@@ -2,6 +2,7 @@ import { TRACKS, DEFAULT_TRACK_ID, TRACK_BY_ID, CHAOS_CHARTS } from './tracks.js
 import { PARTNERS, MISSING, BAND, getPartner, applyPartnerCss } from './partners.js';
 import { createScene } from './scene.js';
 import { AudioEngine } from './audio.js';
+import { chartDifficulty, formatChartDifficulty } from './difficulty.js';
 
 // ---------------------------------------------------------------- constants
 const KEYMAP = {
@@ -61,6 +62,9 @@ const dom = {
   scSub: $('scSub'), scName: $('scName'), scPortrait: $('scPortrait'),
   modBtn: $('modBtn'), modScreen: $('modScreen'), modClose: $('modClose'),
   modCount: $('modCount'), modItems: [...document.querySelectorAll('.mod-item')],
+  featureCover: $('featureCover'), featureTitle: $('featureTitle'), featureArtist: $('featureArtist'),
+  featureBpm: $('featureBpm'), featureDifficulty: $('featureDifficulty'), featureBlurb: $('featureBlurb'),
+  featureLanes: $('featureLanes'), trackList: $('trackList'), trackPrev: $('trackPrev'), trackNext: $('trackNext'),
 };
 
 // ---------------------------------------------------------------- state
@@ -1558,7 +1562,7 @@ function showResults(data) {
   dom.peakCombo.textContent = stats.maxCombo;
 
   dom.resultTrack.textContent = `${selectedTrack.title}${isChaos() ? ' // CHAOS' : ''}`;
-  dom.resultDiff.textContent = isChaos() ? 'CHAOS' : selectedTrack.difficulty;
+  dom.resultDiff.textContent = isChaos() ? 'CHAOS' : formatChartDifficulty(chart);
   dom.resultBpm.textContent = isChaos() ? (chart.song.bpmLabel || 'CHAOS') : (selectedTrack.bpmLabel || `${selectedTrack.bpm} BPM`);
   dom.footTrack.textContent = selectedTrack.shortTitle;
   dom.footLanes.textContent = isChaos() ? '8 · 6 · 4' : selectedTrack.laneLabel;
@@ -1674,7 +1678,7 @@ function finishGame(failed = false) {
   dom.result.classList.remove('show');
   dom.resultLoading.classList.add('show');
   dom.resultLoading.setAttribute('aria-hidden', 'false');
-  dom.loadTrack.textContent = `${selectedTrack.shortTitle} // ${selectedTrack.difficulty}`;
+  dom.loadTrack.textContent = `${selectedTrack.shortTitle} // ${isChaos() ? 'CHAOS' : formatChartDifficulty(chart)}`;
   dom.loadRank.textContent = '?';
   dom.loadProgress.style.width = '0%';
   dom.loadPct.textContent = '00%';
@@ -1930,6 +1934,14 @@ for (const card of dom.trackCards) {
     selectTrack(card.dataset.track);
   });
 }
+function browseTrack(step) {
+  if (gameState !== 'boot' && gameState !== 'menu') return;
+  const index = TRACKS.findIndex((track) => track.id === selectedTrack.id);
+  const nextIndex = (index + step + TRACKS.length) % TRACKS.length;
+  selectTrack(TRACKS[nextIndex].id);
+}
+dom.trackPrev?.addEventListener('click', () => browseTrack(-1));
+dom.trackNext?.addEventListener('click', () => browseTrack(1));
 for (const btn of dom.partnerButtons) {
   btn.addEventListener('click', () => {
     if (gameState !== 'boot' && gameState !== 'menu') return;
@@ -1975,11 +1987,21 @@ function applyTrackUI() {
   const chaos = isChaos();
   if (dom.startTrack) dom.startTrack.textContent = chaos ? 'INTENTION // CHAOS' : t.shortTitle;
   if (dom.startLength) dom.startLength.textContent = fmtTime(t.duration);
-  if (dom.startLevel) dom.startLevel.textContent = chaos ? 'CHAOS' : t.difficulty;
+  if (dom.startLevel) dom.startLevel.textContent = chaos ? 'CHAOS' : formatChartDifficulty(chart);
   if (dom.startLanes) dom.startLanes.textContent = chaos ? '8 · 6 · 4' : t.laneLabel;
   if (dom.hudTrack) dom.hudTrack.textContent = chaos ? 'INTENTION // CHAOS' : t.shortTitle;
   if (dom.hudBpm) dom.hudBpm.textContent = chaos ? (chart.song.bpmLabel || 'CHAOS') : (t.bpmLabel || `${t.bpm} BPM`);
-  if (dom.loadTrack) dom.loadTrack.textContent = `${chaos ? 'INTENTION CHAOS' : t.shortTitle} // ${chaos ? 'CHAOS' : t.difficulty}`;
+  if (dom.loadTrack) dom.loadTrack.textContent = `${chaos ? 'INTENTION CHAOS' : t.shortTitle} // ${chaos ? 'CHAOS' : formatChartDifficulty(chart)}`;
+  if (dom.featureCover) {
+    dom.featureCover.src = chaos ? './art/covers/intention.svg' : `./art/covers/${t.id}.svg`;
+    dom.featureCover.alt = `${chaos ? 'INTENTION // CHAOS' : t.title} cover`;
+  }
+  if (dom.featureTitle) dom.featureTitle.textContent = chaos ? 'INTENTION // CHAOS' : t.title;
+  if (dom.featureArtist) dom.featureArtist.textContent = t.artist;
+  if (dom.featureBpm) dom.featureBpm.textContent = chaos ? (chart.song.bpmLabel || 'CHAOS') : (t.bpmLabel || `${t.bpm} BPM`);
+  if (dom.featureDifficulty) dom.featureDifficulty.textContent = chaos ? 'CHAOS' : formatChartDifficulty(chart);
+  if (dom.featureBlurb) dom.featureBlurb.textContent = chaos ? '1200 notes · 150 holds · 204.5s DAWN' : t.blurb;
+  if (dom.featureLanes) dom.featureLanes.textContent = chaos ? '8 · 6 · 4' : t.laneLabel;
   const count = $('trackCount');
   if (count) count.textContent = String(TRACKS.length).padStart(2, '0');
   document.body.classList.toggle('boss-track', !!t.boss);
@@ -2000,8 +2022,13 @@ function applyTrackUI() {
     const meta = TRACK_BY_ID[card.dataset.track];
     if (meta) card.style.setProperty('--card-accent', meta.accent);
     const on = card.dataset.track === t.id;
+    const difficultyTag = card.querySelector('.tc-difficulty');
+    if (difficultyTag) difficultyTag.textContent = on && chaos ? 'CHAOS' : chartDifficulty(meta.chart);
     card.classList.toggle('active', on);
     card.setAttribute('aria-selected', String(on));
+    if (on) {
+      card.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'smooth' });
+    }
   }
   document.documentElement.style.setProperty('--track-accent', chaos ? '#ff3b5c' : t.accent);
   renderBest();

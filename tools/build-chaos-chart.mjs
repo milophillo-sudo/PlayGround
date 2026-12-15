@@ -441,7 +441,6 @@ const chart = {
     shortTitle: 'INTENTION CHAOS',
     bpm: 180,
     bpmLabel: 'CHAOS / 195',
-    difficulty: 'CHAOS',
     laneLabel: '8 · 6 · 4',
     chartEnd: 212.8,
     chaos: true,

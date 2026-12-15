@@ -537,7 +537,6 @@ const chart = {
     chartEnd: CHART_END,
     introEnd: INTRO_END,
     beatOffset: MAIN_OFFSET,
-    difficulty: 'BOSS',
     laneLabel: '4 · 6 · 8',
     freeNotes: true,
     boss: true,

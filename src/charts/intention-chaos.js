@@ -44,7 +44,6 @@ export const CHART = {
     "chartEnd": 212.8,
     "introEnd": 17.5,
     "beatOffset": 0.075,
-    "difficulty": "CHAOS",
     "laneLabel": "8 · 6 · 4",
     "boss": true,
     "theme": "intention",

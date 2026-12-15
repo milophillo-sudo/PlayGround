@@ -24,7 +24,6 @@ export const CHART = {
     "chartEnd": 141.829,
     "introEnd": 28.492,
     "beatOffset": 0.409,
-    "difficulty": "BOSS",
     "laneLabel": "4 · 6 · 8",
     "freeNotes": true,
     "boss": true,

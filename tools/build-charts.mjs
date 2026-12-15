@@ -217,8 +217,7 @@ function buildCryout() {
     song: {
       title: 'CRYOUT', shortTitle: 'CRYOUT', artist: 'ORIGINAL TRACK',
       bpm: 100, duration: 138.1, chartEnd: 133.5, beatOffset: 0.535,
-      difficulty: 'ADVANCED', laneLabel: '4 · 6 · 8',
-      fadeStart: 131.4, fadeEnd: 133.4,
+      laneLabel: '4 · 6 · 8',      fadeStart: 131.4, fadeEnd: 133.4,
     },
     sections, notes: finalNotes, events, ghosts,
   };
@@ -411,8 +410,7 @@ function buildWorld() {
     song: {
       title: 'WORLD YEARNING FOR AN END', shortTitle: 'WORLD YEARNING',
       artist: 'ORIGINAL TRACK', bpm, duration: 143.47, chartEnd: 142.55,
-      beatOffset: offset, difficulty: 'HARD', laneLabel: '4 · 6',
-      thumbFriendly: true, fadeStart: 140.8, fadeEnd: 142.9,
+      beatOffset: offset, laneLabel: '4 · 6',      thumbFriendly: true, fadeStart: 140.8, fadeEnd: 142.9,
     },
     sections: worldSections, notes: finalNotes, events, ghosts,
   };
@@ -657,8 +655,7 @@ function buildChronostasis() {
     song: {
       title: 'CHRONOSTASIS', shortTitle: 'CHRONOSTASIS',
       artist: 'ORIGINAL TRACK', bpm, duration: 142.1, chartEnd: 139.85,
-      beatOffset: offset, difficulty: 'EXPERT', laneLabel: '4 · 6',
-      thumbFriendly: true, fadeStart: 138.4, fadeEnd: 140.0,
+      beatOffset: offset, laneLabel: '4 · 6',      thumbFriendly: true, fadeStart: 138.4, fadeEnd: 140.0,
     },
     sections: chronoSections, notes: finalNotes, events, ghosts,
     swings: swings.sort((a, b) => a.t - b.t),

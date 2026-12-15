@@ -6,8 +6,8 @@
   <meta name="theme-color" content="#04040c" />
   <title>CRYOUT — Dynamic 3D Rhythm</title>
   <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><circle cx=%2250%22 cy=%2250%22 r=%2238%22 fill=%22none%22 stroke=%22%235ee7ff%22 stroke-width=%226%22/><circle cx=%2250%22 cy=%2250%22 r=%2210%22 fill=%22%23ff5fd2%22/></svg>" />
-  <script type="module" crossorigin src="./assets/index-DJow2SmM.js"></script>
-  <link rel="stylesheet" crossorigin href="./assets/index-BlXVwBf7.css">
+  <script type="module" crossorigin src="./assets/index-Did_oh7O.js"></script>
+  <link rel="stylesheet" crossorigin href="./assets/index-NcT7AMPM.css">
 </head>
 <body>
   <canvas id="scene"></canvas>
@@ -118,74 +118,57 @@
               <span>BAND FILE</span><b>03</b><i>→</i>
             </button>
           </div>
-          <div class="track-picker" id="trackPicker" role="tablist" aria-label="Track selection">
-            <div class="picker-head"><span>SELECT TRACK</span><em id="clearCount">0 / 6 CLEARED</em><b id="trackCount">06</b></div>
-            <button class="track-card active" data-track="cryout" role="tab" aria-selected="true">
-              <span class="tc-art">
-                <img src="./art/covers/cryout.svg" alt="" />
-                <span class="tc-num">01</span>
-                <span class="tc-live" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
-              </span>
-              <span class="tc-main">
-                <span class="tc-copy"><b>CRYOUT</b><em>ORIGINAL TRACK</em></span>
-                <span class="tc-tags"><span>100 BPM</span><span>ADVANCED</span><span class="tc-best"></span></span>
-              </span>
-            </button>
-            <button class="track-card" data-track="world" role="tab" aria-selected="false">
-              <span class="tc-art">
-                <img src="./art/covers/world.svg" alt="" />
-                <span class="tc-num">02</span>
-                <span class="tc-live" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
-              </span>
-              <span class="tc-main">
-                <span class="tc-copy"><b>WORLD YEARNING</b><em>FOR AN END</em></span>
-                <span class="tc-tags"><span>120 BPM</span><span>HARD</span><span class="tc-best"></span></span>
-              </span>
-            </button>
-            <button class="track-card" data-track="chronostasis" role="tab" aria-selected="false">
-              <span class="tc-art">
-                <img src="./art/covers/chronostasis.svg" alt="" />
-                <span class="tc-num">03</span>
-                <span class="tc-live" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
-              </span>
-              <span class="tc-main">
-                <span class="tc-copy"><b>CHRONOSTASIS</b><em>ORIGINAL TRACK</em></span>
-                <span class="tc-tags"><span>99 BPM</span><span>EXPERT</span><span class="tc-best"></span></span>
-              </span>
-            </button>
-            <button class="track-card boss" data-track="untouchable" role="tab" aria-selected="false">
-              <span class="tc-art">
-                <img src="./art/covers/untouchable.svg" alt="" />
-                <span class="tc-num">04</span>
-                <span class="tc-live" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
-              </span>
-              <span class="tc-main">
-                <span class="tc-copy"><b>THE UNTOUCHABLE</b><em>OF f RA IA'S LAND</em></span>
-                <span class="tc-tags"><span>111 BPM</span><span>BOSS</span><span class="tc-best"></span></span>
-              </span>
-            </button>
-            <button class="track-card boss" data-track="intention" role="tab" aria-selected="false">
-              <span class="tc-art">
-                <img src="./art/covers/intention.svg" alt="" />
-                <span class="tc-num">05</span>
-                <span class="tc-live" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
-              </span>
-              <span class="tc-main">
-                <span class="tc-copy"><b>INTENTION</b><em>THE OCEAN REMEMBERS</em></span>
-                <span class="tc-tags"><span>180 BPM</span><span>BOSS</span><span class="tc-best"></span></span>
-              </span>
-            </button>
-            <button class="track-card sleeve" data-track="sleeve" role="tab" aria-selected="false">
-              <span class="tc-art">
-                <img src="./art/covers/sleeve.svg" alt="" />
-                <span class="tc-num">06</span>
-                <span class="tc-live" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
-              </span>
-              <span class="tc-main">
-                <span class="tc-copy"><b>ONE TRICK LEFT</b><em>UP MY SLEEVE</em></span>
-                <span class="tc-tags"><span>120 BPM</span><span>EXPERT</span><span class="tc-best"></span></span>
-              </span>
-            </button>
+          <section class="track-picker" id="trackPicker" aria-label="Track selection">
+            <div class="picker-head">
+              <span>SELECT TRACK</span>
+              <em id="clearCount">0 / 6 CLEARED</em>
+              <b id="trackCount">06</b>
+            </div>
+            <div class="picker-body">
+              <article class="track-feature" aria-live="polite" aria-label="Selected track details">
+                <div class="feature-cover"><img id="featureCover" src="./art/covers/cryout.svg" alt="CRYOUT cover" /></div>
+                <div class="feature-copy">
+                  <span class="feature-kicker">NOW SELECTED</span>
+                  <h2 id="featureTitle">CRYOUT</h2>
+                  <p id="featureArtist">ORIGINAL TRACK</p>
+                  <div class="feature-tags"><span id="featureBpm">100 BPM</span><b id="featureDifficulty">IN</b></div>
+                  <p id="featureBlurb">Neon field • 360° camera • 8-lane climax</p>
+                  <div class="feature-lanes"><span>LANES</span><b id="featureLanes">4 · 6 · 8</b></div>
+                </div>
+              </article>
+              <div class="track-list-column">
+                <div class="track-list-head"><span>LIBRARY</span><div class="picker-arrows" aria-label="Browse tracks">
+                  <button id="trackPrev" type="button" aria-label="Previous track" title="Previous track">↑</button>
+                  <button id="trackNext" type="button" aria-label="Next track" title="Next track">↓</button>
+                </div></div>
+                <div class="track-list" id="trackList" role="listbox" aria-label="Available tracks">
+                  <button class="track-card active" data-track="cryout" role="option" aria-selected="true">
+                    <span class="tc-art"><img src="./art/covers/cryout.svg" alt="" /><span class="tc-num">01</span></span>
+                    <span class="tc-main"><span class="tc-copy"><b>CRYOUT</b><em>ORIGINAL TRACK</em></span><span class="tc-tags"><span>100 BPM</span><span class="tc-difficulty">IN</span><span class="tc-best"></span></span></span>
+                  </button>
+                  <button class="track-card" data-track="world" role="option" aria-selected="false">
+                    <span class="tc-art"><img src="./art/covers/world.svg" alt="" /><span class="tc-num">02</span></span>
+                    <span class="tc-main"><span class="tc-copy"><b>WORLD YEARNING</b><em>FOR AN END</em></span><span class="tc-tags"><span>120 BPM</span><span class="tc-difficulty">IN</span><span class="tc-best"></span></span></span>
+                  </button>
+                  <button class="track-card" data-track="chronostasis" role="option" aria-selected="false">
+                    <span class="tc-art"><img src="./art/covers/chronostasis.svg" alt="" /><span class="tc-num">03</span></span>
+                    <span class="tc-main"><span class="tc-copy"><b>CHRONOSTASIS</b><em>ORIGINAL TRACK</em></span><span class="tc-tags"><span>99 BPM</span><span class="tc-difficulty">IN</span><span class="tc-best"></span></span></span>
+                  </button>
+                  <button class="track-card boss" data-track="untouchable" role="option" aria-selected="false">
+                    <span class="tc-art"><img src="./art/covers/untouchable.svg" alt="" /><span class="tc-num">04</span></span>
+                    <span class="tc-main"><span class="tc-copy"><b>THE UNTOUCHABLE</b><em>OF f RA IA'S LAND</em></span><span class="tc-tags"><span>111 BPM</span><span class="tc-difficulty">IN</span><span class="tc-best"></span></span></span>
+                  </button>
+                  <button class="track-card boss" data-track="intention" role="option" aria-selected="false">
+                    <span class="tc-art"><img src="./art/covers/intention.svg" alt="" /><span class="tc-num">05</span></span>
+                    <span class="tc-main"><span class="tc-copy"><b>INTENTION</b><em>THE OCEAN REMEMBERS</em></span><span class="tc-tags"><span>180 BPM</span><span class="tc-difficulty">IN</span><span class="tc-best"></span></span></span>
+                  </button>
+                  <button class="track-card sleeve" data-track="sleeve" role="option" aria-selected="false">
+                    <span class="tc-art"><img src="./art/covers/sleeve.svg" alt="" /><span class="tc-num">06</span></span>
+                    <span class="tc-main"><span class="tc-copy"><b>ONE TRICK LEFT</b><em>UP MY SLEEVE</em></span><span class="tc-tags"><span>120 BPM</span><span class="tc-difficulty">IN</span><span class="tc-best"></span></span></span>
+                  </button>
+                </div>
+              </div>
+            </div>
             <div class="mode-row" id="modeRow">
               <span class="mode-label">MODE</span>
               <button id="modeNormal" class="mode-btn active" aria-pressed="true">
@@ -195,12 +178,12 @@
                 <b>CHAOS</b><em>1200 NOTES / 150 HOLDS</em>
               </button>
             </div>
-          </div>
+          </section>
           <div class="specs">
             <div><span>TRACK</span><b id="startTrack">CRYOUT</b></div>
             <div><span>LENGTH</span><b id="startLength">2:18</b></div>
             <div><span>LANES</span><b id="startLanes">4 · 6 · 8</b></div>
-            <div><span>LEVEL</span><b id="startLevel">ADVANCED</b></div>
+            <div><span>LEVEL</span><b id="startLevel">IN</b></div>
           </div>
           <button id="startBtn" class="cta" disabled>
             <span id="startBtnLabel">SYNCING AUDIO</span>
@@ -326,7 +309,7 @@
         <div class="compile-copy">
           <div class="eyebrow"><i></i> SESSION COMPLETE</div>
           <h2>COMPILING<br><span>RESULTS</span></h2>
-          <p id="loadTrack">CRYOUT // ADVANCED</p>
+          <p id="loadTrack">CRYOUT // IN</p>
           <div class="compile-progress"><b id="loadProgress"></b></div>
           <div class="compile-meta"><span id="loadPct">0%</span><span>ANALYSING PERFORMANCE</span></div>
         </div>
@@ -345,7 +328,7 @@
             <h2>RESULT</h2>
             <div class="result-meta">
               <span id="resultTrack">CRYOUT</span><i></i>
-              <span id="resultDiff">ADVANCED</span><i></i>
+              <span id="resultDiff">IN</span><i></i>
               <span id="resultBpm">100 BPM</span>
             </div>
             <p class="modal-sub" id="resultTag">CLEARED</p>
