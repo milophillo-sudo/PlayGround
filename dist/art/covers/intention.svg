@@ -1,0 +1,78 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 180" width="320" height="180" role="img" aria-label="INTENTION cover art">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#080c1c"/>
+      <stop offset="0.42" stop-color="#12233c"/>
+      <stop offset="0.7" stop-color="#1c4a5c"/>
+      <stop offset="1" stop-color="#061018"/>
+    </linearGradient>
+    <radialGradient id="dawn" cx="0.5" cy="0.58" r="0.52">
+      <stop offset="0" stop-color="#ffe6a3" stop-opacity="0.85"/>
+      <stop offset="0.36" stop-color="#ffd166" stop-opacity="0.28"/>
+      <stop offset="1" stop-color="#12233c" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="sea" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#1d6170"/>
+      <stop offset="0.5" stop-color="#0b2a3a"/>
+      <stop offset="1" stop-color="#04080f"/>
+    </linearGradient>
+    <linearGradient id="gold" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#fff7d6"/>
+      <stop offset="0.5" stop-color="#ffd166"/>
+      <stop offset="1" stop-color="#d9962e"/>
+    </linearGradient>
+    <linearGradient id="title" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#fff8e0"/>
+      <stop offset="0.56" stop-color="#ffe29a"/>
+      <stop offset="1" stop-color="#8fefff"/>
+    </linearGradient>
+    <filter id="glow" x="-50%" y="-50%" width="200%" height="200%">
+      <feGaussianBlur stdDeviation="2.4" result="b"/>
+      <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+  </defs>
+  <rect width="320" height="180" fill="url(#sky)"/>
+  <rect width="320" height="180" fill="url(#dawn)"/>
+  <!-- dark clouds -->
+  <g fill="#0b1322" opacity="0.72">
+    <path d="M0 30 Q46 20 88 32 Q128 22 170 34 Q210 24 254 35 Q286 29 320 34 L320 48 Q262 40 214 48 Q154 40 96 49 Q48 42 0 50 Z"/>
+    <path d="M0 50 Q38 44 74 52 Q112 46 150 54 L150 60 Q100 55 52 61 L0 58 Z" opacity="0.55"/>
+  </g>
+  <!-- halo star / libra -->
+  <g transform="translate(220 62)" filter="url(#glow)">
+    <circle r="28" fill="none" stroke="#ffd166" stroke-opacity="0.35" stroke-width="1"/>
+    <circle r="20" fill="none" stroke="#ffe6a3" stroke-opacity="0.65" stroke-width="1.3" stroke-dasharray="2.5 3"/>
+    <path d="M0 -34 L5.5 -5.5 L34 0 L5.5 5.5 L0 34 L-5.5 5.5 L-34 0 L-5.5 -5.5 Z" fill="url(#gold)" opacity="0.92"/>
+    <path d="M0 -20 L2.8 -2.8 L20 0 L2.8 2.8 L0 20 L-2.8 2.8 L-20 0 L-2.8 -2.8 Z" fill="#fff9e6"/>
+    <circle r="4" fill="#ffffff"/>
+  </g>
+  <!-- ocean -->
+  <path d="M0 112 Q44 104 88 112 T176 112 T264 112 T352 112 V180 H0 Z" fill="url(#sea)"/>
+  <g stroke="#8fefff" fill="none" stroke-linecap="round">
+    <path d="M12 124 Q42 118 72 124 T132 124 T192 124 T252 124 T312 124" stroke-opacity="0.28" stroke-width="1.2"/>
+    <path d="M32 136 Q64 130 96 136 T160 136 T224 136 T288 136" stroke-opacity="0.18" stroke-width="1"/>
+    <path d="M60 152 Q92 146 124 152 T188 152 T252 152" stroke-opacity="0.14" stroke-width="1"/>
+  </g>
+  <!-- light reflection -->
+  <g fill="#ffe6a3" opacity="0.5">
+    <rect x="214" y="116" width="14" height="1.4"/>
+    <rect x="208" y="122" width="26" height="1.2" opacity="0.6"/>
+    <rect x="218" y="128" width="8" height="1" opacity="0.5"/>
+  </g>
+  <!-- four pillars / lane field -->
+  <g transform="translate(70 142)">
+    <rect x="-34" y="-12" width="5" height="28" fill="#ffd166" opacity="0.55"/>
+    <rect x="29" y="-12" width="5" height="28" fill="#8fefff" opacity="0.5"/>
+    <circle cx="0" cy="8" r="13" fill="none" stroke="#ffd166" stroke-width="2" filter="url(#glow)"/>
+    <circle cx="0" cy="8" r="6" fill="none" stroke="#8fefff" stroke-width="1.2"/>
+    <path d="M-20 26 H20" stroke="#8fefff" stroke-width="1" opacity="0.4"/>
+  </g>
+  <!-- frame corners -->
+  <path d="M18 15 H46 M18 15 V31" stroke="#ffd166" stroke-width="1.4" fill="none" opacity="0.8"/>
+  <path d="M302 165 H274 M302 165 V149" stroke="#8fefff" stroke-width="1.4" fill="none" opacity="0.65"/>
+  <!-- title -->
+  <text x="18" y="52" font-family="Arial, Helvetica, sans-serif" font-size="30" font-weight="900" letter-spacing="1.4" fill="url(#title)" filter="url(#glow)">INTENTION</text>
+  <rect x="19" y="61" width="86" height="1.6" fill="#ffd166" opacity="0.9"/>
+  <text x="19" y="75" font-family="'Courier New', monospace" font-size="7" font-weight="700" letter-spacing="1.8" fill="#e9d6a5">THE OCEAN REMEMBERS // BOSS</text>
+  <text x="19" y="87" font-family="'Courier New', monospace" font-size="6.5" letter-spacing="1.5" fill="#91a9b7">180 / 195 BPM · LIBRA · GUILT · DAWN</text>
+</svg>

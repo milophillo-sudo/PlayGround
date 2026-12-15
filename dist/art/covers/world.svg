@@ -1,0 +1,81 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 180" width="320" height="180" role="img" aria-label="WORLD YEARNING FOR AN END cover art">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#12142e"/>
+      <stop offset="0.42" stop-color="#432241"/>
+      <stop offset="0.72" stop-color="#b44f4f"/>
+      <stop offset="1" stop-color="#ffb45e"/>
+    </linearGradient>
+    <radialGradient id="sun" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#fff0c8"/>
+      <stop offset="0.42" stop-color="#ffb45e"/>
+      <stop offset="1" stop-color="#ff6a5e" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="farCity" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#64333f"/>
+      <stop offset="1" stop-color="#2a1b33"/>
+    </linearGradient>
+    <linearGradient id="nearCity" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#1c1329"/>
+      <stop offset="1" stop-color="#0a0716"/>
+    </linearGradient>
+    <linearGradient id="title" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#fff8e8"/>
+      <stop offset="1" stop-color="#ffd28f"/>
+    </linearGradient>
+    <filter id="glow" x="-50%" y="-50%" width="200%" height="200%">
+      <feGaussianBlur stdDeviation="2.4" result="b"/>
+      <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+  </defs>
+  <rect width="320" height="180" fill="url(#sky)"/>
+  <!-- sun -->
+  <circle cx="228" cy="104" r="66" fill="url(#sun)" opacity="0.88"/>
+  <circle cx="228" cy="104" r="24" fill="#ffe9bd" opacity="0.85" filter="url(#glow)"/>
+  <g stroke="#ffd9a0" stroke-opacity="0.22">
+    <path d="M180 96 H276"/>
+    <path d="M168 108 H288"/>
+    <path d="M182 120 H274"/>
+    <path d="M152 84 H304"/>
+  </g>
+  <!-- clouds -->
+  <g fill="#2a1733" opacity="0.5">
+    <path d="M0 48 Q42 36 82 50 Q120 38 164 52 Q196 44 236 55 L236 68 Q178 60 128 68 Q68 60 0 70 Z"/>
+    <path d="M150 28 Q198 20 238 32 Q270 26 320 34 L320 44 Q264 38 224 46 Q184 38 150 40 Z" opacity="0.6"/>
+  </g>
+  <!-- far city layer -->
+  <g fill="url(#farCity)" opacity="0.9">
+    <path d="M0 136 V112 H14 V102 H26 V118 H38 V94 H48 V108 H62 V86 H70 V112 H84 V99 H98 V116 H110 V90 H122 V106 H136 V98 H148 V118 H160 V102 H174 V92 H188 V110 H200 V96 H214 V114 H228 V104 H242 V92 H256 V112 H270 V98 H284 V116 H298 V102 H320 V180 H0 Z"/>
+  </g>
+  <!-- window lights -->
+  <g fill="#ffd58f" opacity="0.72">
+    <rect x="22" y="108" width="2" height="3"/><rect x="31" y="100" width="2" height="3"/>
+    <rect x="64" y="100" width="2" height="3"/><rect x="75" y="92" width="2" height="3"/>
+    <rect x="115" y="96" width="2" height="3"/><rect x="139" y="104" width="2" height="3"/>
+    <rect x="183" y="102" width="2" height="3"/><rect x="247" y="102" width="2" height="3"/>
+    <rect x="288" y="104" width="2" height="3"/>
+  </g>
+  <!-- near skyline / diagonal lanes -->
+  <g fill="url(#nearCity)">
+    <path d="M0 180 V142 H18 V130 H34 V146 H52 V122 H66 V140 H82 V126 H100 V148 H118 V132 H138 V146 H154 V128 H172 V144 H190 V124 H208 V142 H226 V130 H246 V146 H264 V126 H284 V142 H302 V132 H320 V180 Z"/>
+  </g>
+  <g stroke="#ffb45e" stroke-opacity="0.55" stroke-width="1.2" fill="none">
+    <path d="M22 180 L154 104"/>
+    <path d="M104 180 L166 104"/>
+    <path d="M216 180 L178 104"/>
+    <path d="M298 180 L190 104"/>
+  </g>
+  <g transform="translate(154 150)">
+    <circle r="25" fill="none" stroke="#ffb45e" stroke-opacity="0.55" stroke-width="1.4"/>
+    <circle r="17" fill="none" stroke="#ffe5b8" stroke-opacity="0.8" stroke-width="1.8" filter="url(#glow)"/>
+    <circle r="4" fill="#fff4dd"/>
+  </g>
+  <!-- frame accents -->
+  <path d="M18 15 H46 M18 15 V31" stroke="#ffb45e" stroke-width="1.4" fill="none" opacity="0.8"/>
+  <path d="M302 165 H274 M302 165 V149" stroke="#ff8f7a" stroke-width="1.4" fill="none" opacity="0.8"/>
+  <!-- title -->
+  <text x="18" y="47" font-family="Arial, Helvetica, sans-serif" font-size="27" font-weight="900" letter-spacing="0.4" fill="url(#title)" filter="url(#glow)">WORLD YEARNING</text>
+  <text x="19" y="67" font-family="'Courier New', monospace" font-size="11.5" font-weight="700" letter-spacing="4.6" fill="#ffe1ae">FOR AN END</text>
+  <rect x="19" y="74" width="74" height="1.6" fill="#ffb45e" opacity="0.85"/>
+  <text x="19" y="88" font-family="'Courier New', monospace" font-size="7" letter-spacing="1.7" fill="#f2c9aa">CITY INTRO // 120 BPM // HARD</text>
+</svg>

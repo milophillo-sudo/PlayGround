@@ -47,7 +47,7 @@ The older `tools/build-charts.mjs`, `tools/build-boss-chart.mjs`, and `tools/bui
 
 ### Gameplay
 
-- **Track selection:** pick any of the six tracks from the start screen. Audio decodes per track and is cached, and personal bests are stored per track in `localStorage`. A run that clears a track (50% accuracy or better) marks its card, and the picker header tracks how many of the six have been cleared.
+- **Track selection:** pick any of the six tracks from the start screen. Every card carries its own themed cover thumbnail and title art, with the selected track called out in the menu. Audio decodes per track and is cached, and personal bests are stored per track in `localStorage`. A run that clears a track (50% accuracy or better) marks its card, and the picker header tracks how many of the six have been cleared.
 - **Dynamic lane count:** charts move through 4, 6, and 8-lane sections; the field spacing, ring scale, note scale, camera and hit zones re-frame themselves around the playable lanes.
 - **Tap anywhere:** every tap or key press claims the single pending note closest to the hit line. A second finger claims the next-closest note, so chords need two fingers and one tap never clears a stack. Pressing never draws an overlay — all feedback is in the 3D field.
 - **Incoming lanes unlock early:** a lane with a note on the way becomes tappable before its section officially starts, so notes never arrive on a hidden lane.

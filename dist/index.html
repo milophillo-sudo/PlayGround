@@ -6,8 +6,8 @@
   <meta name="theme-color" content="#04040c" />
   <title>CRYOUT — Dynamic 3D Rhythm</title>
   <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><circle cx=%2250%22 cy=%2250%22 r=%2238%22 fill=%22none%22 stroke=%22%235ee7ff%22 stroke-width=%226%22/><circle cx=%2250%22 cy=%2250%22 r=%2210%22 fill=%22%23ff5fd2%22/></svg>" />
-  <script type="module" crossorigin src="./assets/index-Bm2qweGB.js"></script>
-  <link rel="stylesheet" crossorigin href="./assets/index-CEli_JAj.css">
+  <script type="module" crossorigin src="./assets/index--dkPGWoO.js"></script>
+  <link rel="stylesheet" crossorigin href="./assets/index-Bic3kQ4W.css">
 </head>
 <body>
   <canvas id="scene"></canvas>
@@ -120,34 +120,64 @@
           <div class="track-picker" id="trackPicker" role="tablist" aria-label="Track selection">
             <div class="picker-head"><span>SELECT TRACK</span><em id="clearCount">0 / 6 CLEARED</em><b id="trackCount">06</b></div>
             <button class="track-card active" data-track="cryout" role="tab" aria-selected="true">
-              <span class="tc-num">01</span>
-              <span class="tc-copy"><b>CRYOUT</b><em>ORIGINAL TRACK</em></span>
-              <span class="tc-tags"><span>100 BPM</span><span>ADVANCED</span><span class="tc-best"></span></span>
+              <span class="tc-art">
+                <img src="./art/covers/cryout.svg" alt="" />
+                <span class="tc-num">01</span>
+              </span>
+              <span class="tc-main">
+                <span class="tc-copy"><b>CRYOUT</b><em>ORIGINAL TRACK</em></span>
+                <span class="tc-tags"><span>100 BPM</span><span>ADVANCED</span><span class="tc-best"></span></span>
+              </span>
             </button>
             <button class="track-card" data-track="world" role="tab" aria-selected="false">
-              <span class="tc-num">02</span>
-              <span class="tc-copy"><b>WORLD YEARNING</b><em>FOR AN END</em></span>
-              <span class="tc-tags"><span>120 BPM</span><span>HARD</span><span class="thumb">THUMB</span><span class="tc-best"></span></span>
+              <span class="tc-art">
+                <img src="./art/covers/world.svg" alt="" />
+                <span class="tc-num">02</span>
+              </span>
+              <span class="tc-main">
+                <span class="tc-copy"><b>WORLD YEARNING</b><em>FOR AN END</em></span>
+                <span class="tc-tags"><span>120 BPM</span><span>HARD</span><span class="tc-best"></span></span>
+              </span>
             </button>
             <button class="track-card" data-track="chronostasis" role="tab" aria-selected="false">
-              <span class="tc-num">03</span>
-              <span class="tc-copy"><b>CHRONOSTASIS</b><em>ORIGINAL TRACK</em></span>
-              <span class="tc-tags"><span>99 BPM</span><span>EXPERT</span><span class="thumb">CLOCK</span><span class="tc-best"></span></span>
+              <span class="tc-art">
+                <img src="./art/covers/chronostasis.svg" alt="" />
+                <span class="tc-num">03</span>
+              </span>
+              <span class="tc-main">
+                <span class="tc-copy"><b>CHRONOSTASIS</b><em>ORIGINAL TRACK</em></span>
+                <span class="tc-tags"><span>99 BPM</span><span>EXPERT</span><span class="tc-best"></span></span>
+              </span>
             </button>
             <button class="track-card boss" data-track="untouchable" role="tab" aria-selected="false">
-              <span class="tc-num">04</span>
-              <span class="tc-copy"><b>THE UNTOUCHABLE</b><em>OF f RA IA'S LAND</em></span>
-              <span class="tc-tags"><span>111 BPM</span><span>BOSS</span><span class="thumb">NAVE</span><span class="tc-best"></span></span>
+              <span class="tc-art">
+                <img src="./art/covers/untouchable.svg" alt="" />
+                <span class="tc-num">04</span>
+              </span>
+              <span class="tc-main">
+                <span class="tc-copy"><b>THE UNTOUCHABLE</b><em>OF f RA IA'S LAND</em></span>
+                <span class="tc-tags"><span>111 BPM</span><span>BOSS</span><span class="tc-best"></span></span>
+              </span>
             </button>
             <button class="track-card boss" data-track="intention" role="tab" aria-selected="false">
-              <span class="tc-num">05</span>
-              <span class="tc-copy"><b>INTENTION</b><em>THE OCEAN REMEMBERS</em></span>
-              <span class="tc-tags"><span>180 BPM</span><span>BOSS</span><span class="thumb">TIDE</span><span class="tc-best"></span></span>
+              <span class="tc-art">
+                <img src="./art/covers/intention.svg" alt="" />
+                <span class="tc-num">05</span>
+              </span>
+              <span class="tc-main">
+                <span class="tc-copy"><b>INTENTION</b><em>THE OCEAN REMEMBERS</em></span>
+                <span class="tc-tags"><span>180 BPM</span><span>BOSS</span><span class="tc-best"></span></span>
+              </span>
             </button>
             <button class="track-card sleeve" data-track="sleeve" role="tab" aria-selected="false">
-              <span class="tc-num">06</span>
-              <span class="tc-copy"><b>ONE TRICK LEFT</b><em>UP MY SLEEVE</em></span>
-              <span class="tc-tags"><span>120 BPM</span><span>EXPERT</span><span class="thumb">GLASS</span><span class="tc-best"></span></span>
+              <span class="tc-art">
+                <img src="./art/covers/sleeve.svg" alt="" />
+                <span class="tc-num">06</span>
+              </span>
+              <span class="tc-main">
+                <span class="tc-copy"><b>ONE TRICK LEFT</b><em>UP MY SLEEVE</em></span>
+                <span class="tc-tags"><span>120 BPM</span><span>EXPERT</span><span class="tc-best"></span></span>
+              </span>
             </button>
             <div class="mode-row" id="modeRow">
               <span class="mode-label">MODE</span>
