@@ -1,0 +1,80 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 180" width="320" height="180" role="img" aria-label="THE UNTOUCHABLE OF f RA IA'S LAND cover art">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#0d0712"/>
+      <stop offset="0.55" stop-color="#241019"/>
+      <stop offset="1" stop-color="#050308"/>
+    </linearGradient>
+    <radialGradient id="rose" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#fff0c2"/>
+      <stop offset="0.25" stop-color="#ffd166"/>
+      <stop offset="0.5" stop-color="#ff3b5c"/>
+      <stop offset="0.78" stop-color="#5d1530"/>
+      <stop offset="1" stop-color="#120913"/>
+    </radialGradient>
+    <linearGradient id="aisle" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#2a1220"/>
+      <stop offset="1" stop-color="#06040a"/>
+    </linearGradient>
+    <linearGradient id="title" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#fff6e4"/>
+      <stop offset="1" stop-color="#ffb0b8"/>
+    </linearGradient>
+    <filter id="glow" x="-50%" y="-50%" width="200%" height="200%">
+      <feGaussianBlur stdDeviation="2.8" result="b"/>
+      <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+  </defs>
+  <rect width="320" height="180" fill="url(#bg)"/>
+  <!-- cathedral arches -->
+  <g fill="#0b0610" stroke="#3a1a29" stroke-width="1">
+    <path d="M0 180 V62 Q22 24 44 62 V180 Z"/>
+    <path d="M276 180 V62 Q298 24 320 62 V180 Z"/>
+    <path d="M44 180 V54 Q70 14 96 54 V180 Z"/>
+    <path d="M224 180 V54 Q250 14 276 54 V180 Z"/>
+  </g>
+  <g fill="#150a18" stroke="#522437" stroke-width="0.8">
+    <path d="M96 180 V66 Q122 28 148 66 V180 Z" opacity="0.6"/>
+    <path d="M172 180 V66 Q198 28 224 66 V180 Z" opacity="0.6"/>
+  </g>
+  <!-- rose window -->
+  <g transform="translate(160 64)">
+    <circle r="46" fill="none" stroke="#ff3b5c" stroke-opacity="0.22" stroke-width="1"/>
+    <circle r="38" fill="url(#rose)" stroke="#ffd166" stroke-width="1.8" filter="url(#glow)"/>
+    <g stroke="#2a0a16" stroke-width="1.6" fill="none">
+      <circle r="27"/>
+      <circle r="15"/>
+      <path d="M0 -38 V-27 M27 -27 L19 -19 M38 0 H27 M27 27 L19 19 M0 38 V27 M-27 27 L-19 19 M-38 0 H-27 M-27 -27 L-19 -19"/>
+      <path d="M0 -15 L8 0 L0 15 L-8 0 Z"/>
+    </g>
+    <circle r="4" fill="#fff6dc" filter="url(#glow)"/>
+  </g>
+  <!-- light beams -->
+  <g opacity="0.16" fill="#ffd166">
+    <path d="M142 86 L120 180 H150 L158 88 Z"/>
+    <path d="M178 86 L200 180 H170 L162 88 Z"/>
+  </g>
+  <!-- aisle floor -->
+  <path d="M108 180 L146 106 H174 L212 180 Z" fill="url(#aisle)"/>
+  <g stroke="#ff3b5c" stroke-opacity="0.42" stroke-width="1">
+    <path d="M108 180 L146 106"/>
+    <path d="M212 180 L174 106"/>
+    <path d="M132 180 L151 106"/>
+    <path d="M188 180 L169 106"/>
+  </g>
+  <!-- lane rings -->
+  <g transform="translate(160 148)" stroke-linecap="round">
+    <ellipse cx="-34" cy="8" rx="15" ry="5" fill="none" stroke="#ff3b5c" stroke-width="1.6" opacity="0.75"/>
+    <ellipse cx="0" cy="0" rx="17" ry="6" fill="none" stroke="#ffd166" stroke-width="1.8" filter="url(#glow)"/>
+    <ellipse cx="34" cy="8" rx="15" ry="5" fill="none" stroke="#4ff2ff" stroke-width="1.4" opacity="0.65"/>
+  </g>
+  <!-- frame corners -->
+  <path d="M18 15 H46 M18 15 V31" stroke="#ff3b5c" stroke-width="1.4" fill="none" opacity="0.8"/>
+  <path d="M302 165 H274 M302 165 V149" stroke="#ffd166" stroke-width="1.4" fill="none" opacity="0.7"/>
+  <!-- title -->
+  <text x="18" y="33" font-family="'Courier New', monospace" font-size="7" font-weight="700" letter-spacing="2.6" fill="#ffd166">THE</text>
+  <text x="18" y="53" font-family="Arial, Helvetica, sans-serif" font-size="24.5" font-weight="900" letter-spacing="0.1" fill="url(#title)" filter="url(#glow)">UNTOUCHABLE</text>
+  <text x="19" y="68" font-family="'Courier New', monospace" font-size="8" font-weight="700" letter-spacing="2" fill="#ff9eab">OF f RA IA'S LAND</text>
+  <rect x="19" y="74" width="62" height="1.6" fill="#ff3b5c" opacity="0.85"/>
+  <text x="19" y="88" font-family="'Courier New', monospace" font-size="6.5" letter-spacing="1.4" fill="#b894a3">CATHEDRAL NAVE // 111 BPM // BOSS</text>
+</svg>

@@ -1,0 +1,85 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 180" width="320" height="180" role="img" aria-label="CHRONOSTASIS cover art">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#0a0d1e"/>
+      <stop offset="0.58" stop-color="#141b38"/>
+      <stop offset="1" stop-color="#2a1d18"/>
+    </linearGradient>
+    <radialGradient id="halo" cx="0.68" cy="0.48" r="0.5">
+      <stop offset="0" stop-color="#ffd166" stop-opacity="0.34"/>
+      <stop offset="0.5" stop-color="#ffb347" stop-opacity="0.09"/>
+      <stop offset="1" stop-color="#0a0d1e" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="face" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#1d2545"/>
+      <stop offset="0.82" stop-color="#10162e"/>
+      <stop offset="1" stop-color="#0b1022"/>
+    </radialGradient>
+    <linearGradient id="title" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#fff8dd"/>
+      <stop offset="1" stop-color="#ffd166"/>
+    </linearGradient>
+    <filter id="glow" x="-50%" y="-50%" width="200%" height="200%">
+      <feGaussianBlur stdDeviation="2.2" result="b"/>
+      <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+  </defs>
+  <rect width="320" height="180" fill="url(#bg)"/>
+  <rect width="320" height="180" fill="url(#halo)"/>
+  <!-- skyline silhouette -->
+  <g fill="#080b19" opacity="0.85">
+    <path d="M0 180 V146 H16 V132 H28 V150 H44 V126 L50 118 L56 126 V142 H72 V134 H88 V152 H104 V140 H122 V156 H138 V144 H154 V162 H320 V180 Z"/>
+  </g>
+  <g fill="#ffd166" opacity="0.45">
+    <rect x="24" y="140" width="2" height="3"/><rect x="48" y="132" width="2" height="3"/>
+    <rect x="80" y="144" width="2" height="3"/><rect x="112" y="146" width="2" height="3"/>
+  </g>
+  <!-- clock -->
+  <g transform="translate(220 90)">
+    <circle r="70" fill="none" stroke="#ffd166" stroke-opacity="0.13" stroke-width="1"/>
+    <circle r="60" fill="url(#face)" stroke="#ffd166" stroke-opacity="0.7" stroke-width="2" filter="url(#glow)"/>
+    <circle r="52" fill="none" stroke="#ffd166" stroke-opacity="0.24" stroke-width="1"/>
+    <g stroke="#ffe4a3" stroke-opacity="0.78">
+      <path d="M0 -55 V-47" stroke-width="2.2"/>
+      <path d="M0 55 V47" stroke-width="2.2"/>
+      <path d="M-55 0 H-47" stroke-width="2.2"/>
+      <path d="M55 0 H47" stroke-width="2.2"/>
+      <path d="M27.5 -47.6 L23.5 -40.7" stroke-width="1.4"/>
+      <path d="M47.6 -27.5 L40.7 -23.5" stroke-width="1.4"/>
+      <path d="M47.6 27.5 L40.7 23.5" stroke-width="1.4"/>
+      <path d="M27.5 47.6 L23.5 40.7" stroke-width="1.4"/>
+      <path d="M-27.5 -47.6 L-23.5 -40.7" stroke-width="1.4"/>
+      <path d="M-47.6 -27.5 L-40.7 -23.5" stroke-width="1.4"/>
+      <path d="M-47.6 27.5 L-40.7 23.5" stroke-width="1.4"/>
+      <path d="M-27.5 47.6 L-23.5 40.7" stroke-width="1.4"/>
+    </g>
+    <!-- stopped / ticking hands -->
+    <g filter="url(#glow)">
+      <path d="M0 0 L0 -34" stroke="#fff4d6" stroke-width="3.4" stroke-linecap="round"/>
+      <path d="M0 0 L24 13" stroke="#ffb347" stroke-width="4" stroke-linecap="round"/>
+      <path d="M0 0 L-16 -14" stroke="#ffd166" stroke-width="1.4" stroke-linecap="round" opacity="0.75"/>
+      <circle r="5.4" fill="#fff4d6"/>
+      <circle r="2" fill="#ffb347"/>
+    </g>
+    <!-- frozen pendulum -->
+    <g>
+      <path d="M0 58 L-26 110" stroke="#ffd166" stroke-width="1.4" stroke-opacity="0.8"/>
+      <circle cx="-26" cy="113" r="8" fill="#ffd166" fill-opacity="0.22" stroke="#ffe5a6" stroke-width="1.8" filter="url(#glow)"/>
+      <circle cx="26" cy="113" r="5" fill="none" stroke="#ffd166" stroke-width="1" stroke-opacity="0.35"/>
+    </g>
+  </g>
+  <!-- tick marks / grid -->
+  <g stroke="#ffd166" stroke-opacity="0.2">
+    <path d="M0 160 H320"/>
+    <path d="M12 160 V168 M36 160 V164 M60 160 V168 M84 160 V164 M108 160 V168"/>
+  </g>
+  <!-- frame corners -->
+  <path d="M18 15 H46 M18 15 V31" stroke="#ffd166" stroke-width="1.4" fill="none" opacity="0.8"/>
+  <path d="M302 165 H274 M302 165 V149" stroke="#ffd166" stroke-width="1.4" fill="none" opacity="0.55"/>
+  <!-- title -->
+  <text x="18" y="46" font-family="Arial, Helvetica, sans-serif" font-size="25" font-weight="900" letter-spacing="0.2" fill="url(#title)" filter="url(#glow)">CHRONOSTASIS</text>
+  <rect x="19" y="55" width="70" height="1.6" fill="#ffd166" opacity="0.85"/>
+  <text x="19" y="69" font-family="'Courier New', monospace" font-size="7.5" font-weight="700" letter-spacing="1.9" fill="#e8d7aa">FROZEN TIME // 99 BPM // EXPERT</text>
+  <text x="19" y="88" font-family="'Courier New', monospace" font-size="6.5" letter-spacing="1.4" fill="#9aa8c9">STASIS BREAKDOWN</text>
+  <text x="19" y="98" font-family="'Courier New', monospace" font-size="6.5" letter-spacing="1.4" fill="#9aa8c9">TAP THE PENDULUM CENTRE</text>
+</svg>
