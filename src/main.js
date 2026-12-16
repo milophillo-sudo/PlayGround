@@ -54,6 +54,8 @@ const dom = {
   partnerButtons: [...document.querySelectorAll('.partner-chip')],
   partnerStory: $('partnerStory'), partnerName: $('partnerName'), partnerRole: $('partnerRole'),
   partnerQuote: $('partnerQuote'), partnerPortrait: $('partnerPortrait'),
+  partnerPortraitMobile: $('partnerPortraitMobile'), partnerNameMobile: $('partnerNameMobile'),
+  partnerRoleMobile: $('partnerRoleMobile'),
   partnerFile: $('partnerFile'), partnerAcc: $('partnerAccessories'),
   storyBtn: $('storyBtn'), storyScreen: $('storyScreen'), storyClose: $('storyClose'),
   storyCards: $('storyCards'), storyLore: $('storyLore'),
@@ -235,9 +237,21 @@ function renderPartner() {
   if (dom.partnerStory) {
     dom.partnerStory.innerHTML = partner.story.map((line) => `<p>${line}</p>`).join('');
   }
+  const hero = parsePortrait(partner.hero || partner.portrait);
   if (dom.partnerPortrait) {
-    dom.partnerPortrait.src = parsePortrait(partner.portrait);
-    dom.partnerPortrait.alt = `${partner.name} — ${partner.role}`;
+    dom.partnerPortrait.src = hero;
+    dom.partnerPortrait.alt = `${partner.name} — ${partner.role.toLowerCase()}, full body`;
+  }
+  if (dom.partnerPortraitMobile) {
+    dom.partnerPortraitMobile.src = hero;
+    dom.partnerPortraitMobile.alt = '';
+  }
+  if (dom.partnerNameMobile) dom.partnerNameMobile.textContent = partner.name;
+  if (dom.partnerRoleMobile) dom.partnerRoleMobile.textContent = partner.role;
+  for (const stage of document.querySelectorAll('.partner-panel, .partner-mobile')) {
+    stage.classList.remove('switching');
+    void stage.offsetWidth;
+    stage.classList.add('switching');
   }
   if (dom.startBtn && audio.loaded) {
     dom.startLabel.textContent = isChaos() ? 'ENTER CHAOS' : 'START SESSION';
@@ -1982,6 +1996,24 @@ addEventListener('blur', () => {
 dom.canvas.addEventListener('contextmenu', (e) => e.preventDefault());
 
 // ---------------------------------------------------------------- track select
+function revealTrackCard(card) {
+  const list = dom.trackList;
+  if (!list) return;
+  const listRect = list.getBoundingClientRect();
+  const cardRect = card.getBoundingClientRect();
+  const top = cardRect.top - listRect.top + list.scrollTop;
+  const bottom = top + cardRect.height;
+  const viewTop = list.scrollTop;
+  const viewBottom = viewTop + list.clientHeight;
+  const pad = 6;
+  let target = viewTop;
+  if (top - pad < viewTop) target = top - pad;
+  else if (bottom + pad > viewBottom) target = bottom + pad - list.clientHeight;
+  if (Math.abs(target - viewTop) < 1) return;
+  target = Math.max(0, Math.min(list.scrollHeight - list.clientHeight, target));
+  list.scrollTop = target;
+}
+
 function applyTrackUI() {
   const t = selectedTrack;
   const chaos = isChaos();
@@ -2026,9 +2058,7 @@ function applyTrackUI() {
     if (difficultyTag) difficultyTag.textContent = on && chaos ? 'CHAOS' : chartDifficulty(meta.chart);
     card.classList.toggle('active', on);
     card.setAttribute('aria-selected', String(on));
-    if (on) {
-      card.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'smooth' });
-    }
+    if (on) revealTrackCard(card);
   }
   document.documentElement.style.setProperty('--track-accent', chaos ? '#ff3b5c' : t.accent);
   renderBest();

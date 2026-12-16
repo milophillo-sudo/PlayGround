@@ -23,14 +23,16 @@ A browser rhythm game built around a flat, bold hit-circle language placed insid
 
 ### Tracks
 
-| Track | BPM | Difficulty | Lanes | Notes |
+| Track | BPM | Difficulty (density) | Lanes | Notes |
 | --- | --- | --- | --- | --- |
-| **CRYOUT** | 100 | Advanced | 4 · 6 · 8 | 390 notes · 12 holds |
-| **WORLD YEARNING FOR AN END** | 120 | Hard | 4 · 6 | 444 notes · 10 holds |
-| **CHRONOSTASIS** | 99.4 | Expert | 4 · 6 | 436 notes · 10 holds · 8 pendulum taps |
-| **THE UNTOUCHABLE OF f RA IA'S LAND** | 111.1 / 96 | Boss | 4 · 6 · 8 | 374 notes · 8 holds · 229 events |
-| **INTENTION** | 180 / 195 | Boss | 1 · 2 · 4 · 6 | 532 notes · 19 holds · 284 events |
-| **ONE TRICK LEFT UP MY SLEEVE** | 120 | Expert | 4 · 6 · 8 | 576 notes · 20 holds · 157 events |
+| **CRYOUT** | 100 | IN (28.2) | 4 · 6 · 8 | 390 notes · 12 holds |
+| **WORLD YEARNING FOR AN END** | 120 | IN (31.0) | 4 · 6 | 444 notes · 10 holds |
+| **CHRONOSTASIS** | 99.4 | IN (30.7) | 4 · 6 | 436 notes · 10 holds · 8 pendulum taps |
+| **THE UNTOUCHABLE OF f RA IA'S LAND** | 111.1 / 96 | IN (25.4) | 4 · 6 · 8 | 374 notes · 8 holds · 229 events |
+| **INTENTION** | 180 / 195 | IN (24.9) | 1 · 2 · 4 · 6 | 532 notes · 19 holds · 284 events |
+| **ONE TRICK LEFT UP MY SLEEVE** | 120 | IN (28.1) | 4 · 6 · 8 | 576 notes · 20 holds · 157 events |
+
+Difficulty is derived from live chart density (`notes / duration × 10`): EZ 0–9, NM 10–14, HD 15–20, and IN 20–100 (20 itself is IN). No track carries a static difficulty label anymore; the menu, results and CHAOS remix all compute it from the chart they are about to play.
 
 INTENTION also exposes a **CHAOS** mode that swaps in a 1200-note, 150-hold remix of the same record. It keeps the authored stage and audio, removes the overture, and gives the finale its own charted shape (see below).
 
