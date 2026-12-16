@@ -7,9 +7,6 @@
   <title>CRYOUT — Dynamic 3D Rhythm</title>
   <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><circle cx=%2250%22 cy=%2250%22 r=%2238%22 fill=%22none%22 stroke=%22%235ee7ff%22 stroke-width=%226%22/><circle cx=%2250%22 cy=%2250%22 r=%2210%22 fill=%22%23ff5fd2%22/></svg>" />
   <link rel="stylesheet" href="/src/style.css" />
-  <style>
-    @font-face{font-family:"SPINC";src:url("./fonts/SPINC___.TTF") format("truetype");font-weight:400 900;font-style:normal;font-display:swap}
-  </style>
 </head>
 <body>
   <canvas id="scene"></canvas>
@@ -92,7 +89,7 @@
 
     <!-- ======================= SONG END CELEBRATION ======================= -->
     <div id="clearCelebration" aria-hidden="true">
-      <div class="ce-stars" aria-hidden="true"></div>
+      <div class="ce-stars" id="ceStars" aria-hidden="true"></div>
       <div class="ce-core" aria-live="polite">
         <div class="ce-shape" aria-hidden="true">
           <i class="ce-pulse a"></i>
@@ -102,12 +99,12 @@
           <i class="ce-diamond inner"></i>
         </div>
         <div class="ce-copy">
-          <span class="ce-kicker">TRACK COMPLETE</span>
-          <b class="ce-title">CLEAR</b>
-          <em class="ce-sub">SIGNAL COMPLETE</em>
+          <span class="ce-kicker" id="ceKicker">TRACK COMPLETE</span>
+          <b class="ce-title" id="ceTitle">CLEAR</b>
+          <em class="ce-sub" id="ceSub">SIGNAL COMPLETE</em>
         </div>
       </div>
-      <div class="ce-banner" aria-hidden="true"><i></i><span>FULL COMBO</span><i></i></div>
+      <div class="ce-banner" id="ceBanner" aria-hidden="true"><i></i><span id="ceBannerText">FULL COMBO</span><i></i></div>
     </div>
 
     <!-- ======================= START ======================= -->
@@ -160,7 +157,7 @@
             <div class="picker-body">
               <article class="track-feature" aria-live="polite" aria-label="Selected track details">
                 <span class="feature-select-arrow" aria-hidden="true">
-                  <svg viewBox="0 0 44 72"><path d="M34 5 9 36l25 31" fill="none" stroke="currentColor" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><path d="M29 15 14 36l15 21" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" opacity=".8"/></svg>
+                  <svg viewBox="0 0 44 72"><path d="M10 5 35 36 10 67" fill="none" stroke="currentColor" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><path d="M15 15 30 36 15 57" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" opacity=".8"/></svg>
                 </span>
                 <div class="feature-cover"><img id="featureCover" src="./art/covers/cryout.svg" alt="CRYOUT cover" /></div>
                 <div class="feature-copy">

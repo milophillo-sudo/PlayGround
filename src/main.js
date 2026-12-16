@@ -3,6 +3,7 @@ import { PARTNERS, MISSING, BAND, getPartner, applyPartnerCss } from './partners
 import { createScene } from './scene.js';
 import { AudioEngine } from './audio.js';
 import { chartDifficulty, formatChartDifficulty } from './difficulty.js';
+import { rankGlyph } from './rank-glyphs.js';
 
 // ---------------------------------------------------------------- constants
 const KEYMAP = {
@@ -32,6 +33,9 @@ const dom = {
   progressGlow: $('progressGlow'), section: $('sectionName'), time: $('timeLabel'),
   keys: $('keysCount'), energy: $('energyFill'), comboHud: $('comboHud'), comboNum: $('comboNum'),
   judge: $('judge'), pauseBtn: $('pauseBtn'), pause: $('pauseScreen'), result: $('resultScreen'),
+  celebration: $('clearCelebration'), ceTitle: $('ceTitle'), ceSub: $('ceSub'),
+  ceKicker: $('ceKicker'), ceBanner: $('ceBanner'), ceBannerText: $('ceBannerText'),
+  ceStars: $('ceStars'),
   toast: $('toast'), rank: $('rank'), finalScore: $('finalScore'), finalAcc: $('finalAcc'),
   cPerfect: $('cPerfect'), cGreat: $('cGreat'), cGood: $('cGood'), cBad: $('cBad'),
   cMiss: $('cMiss'), fMaxCombo: $('fMaxCombo'), fcBadge: $('fcBadge'), resultTag: $('resultTag'),
@@ -91,6 +95,7 @@ let chartEnd = chart.song.chartEnd;
 let trackDuration = chart.song.duration;
 let loadToken = 0;
 let resultToken = 0;
+let celebrationTimer = 0;
 let lastPrefetch = null;
 let comboHistory = [];
 let comboClock = 0;
@@ -203,6 +208,51 @@ function readBestMap() {
 
 let bestMap = readBestMap();
 let personalBest = bestMap[selectedTrack.id] || null;
+
+// FC / AP / CLEAR progress is kept separately from personal bests. Challenge
+// runs (SUDDEN FAIL / ASTONISHING PLAY) are assisted for PB purposes, but a
+// full combo or all-perfect still has to be recorded so the player's progress
+// is never lost when they toggle FC-only or AP-only play.
+const PROGRESS_KEY = 'cryout-progress-v1';
+function readProgressMap() {
+  const map = {};
+  try {
+    const raw = JSON.parse(localStorage.getItem(PROGRESS_KEY) || '{}');
+    if (!raw || typeof raw !== 'object') return map;
+    for (const [id, entry] of Object.entries(raw)) {
+      if (!entry || typeof entry !== 'object') continue;
+      map[id] = {
+        cleared: !!entry.cleared,
+        fc: !!entry.fc,
+        ap: !!entry.ap,
+        bestAcc: Number.isFinite(entry.bestAcc) ? entry.bestAcc : 0,
+        at: Number.isFinite(entry.at) ? entry.at : 0,
+      };
+    }
+  } catch { /* storage unavailable */ }
+  return map;
+}
+let progressMap = readProgressMap();
+function saveProgressMap() {
+  try { localStorage.setItem(PROGRESS_KEY, JSON.stringify(progressMap)); } catch { /* storage unavailable */ }
+}
+function recordProgress(key, { cleared = false, fc = false, ap = false, acc = 0 }) {
+  if (!cleared && !fc && !ap) return progressMap[key] || null;
+  const prev = progressMap[key] || { cleared: false, fc: false, ap: false, bestAcc: 0, at: 0 };
+  const next = {
+    cleared: prev.cleared || cleared,
+    fc: prev.fc || fc,
+    ap: prev.ap || ap,
+    bestAcc: Math.max(prev.bestAcc || 0, Number.isFinite(acc) ? acc : 0),
+    at: Date.now(),
+  };
+  progressMap[key] = next;
+  saveProgressMap();
+  return next;
+}
+function progressFor(id) {
+  return progressMap[id] || null;
+}
 
 function bestIdFor() {
   return chaosMode && selectedTrack.id === 'intention' ? 'intention-chaos' : selectedTrack.id;
@@ -437,16 +487,31 @@ function renderBest() {
     const id = card.dataset.track;
     const best = bestMap[id]
       || (id === 'intention' && chaosMode ? bestMap['intention-chaos'] : null);
+    const prog = progressMap[id]
+      || (id === 'intention' ? progressMap['intention-chaos'] : null);
+    const marks = [];
+    if (prog?.ap) marks.push('AP');
+    else if (prog?.fc) marks.push('FC');
     const tag = card.querySelector('.tc-best');
     if (tag) {
-      tag.textContent = best ? `PB ${best.rank || '—'}` : '';
-      tag.title = best ? `Personal best ${best.score} · ${(best.acc || 0).toFixed(2)}%` : '';
+      tag.textContent = best
+        ? `PB ${best.rank || '—'}${marks.length ? ` · ${marks.join(' · ')}` : ''}`
+        : marks.join(' · ');
+      const bits = [];
+      if (best) bits.push(`Personal best ${best.score} · ${(best.acc || 0).toFixed(2)}%`);
+      if (prog?.ap) bits.push('All Perfect');
+      else if (prog?.fc) bits.push('Full Combo');
+      tag.title = bits.join(' · ');
     }
-    card.classList.toggle('cleared', isCleared(best));
+    card.classList.toggle('cleared', isCleared(best) || !!prog?.cleared);
+    card.classList.toggle('fc-mark', !!prog?.fc && !prog?.ap);
+    card.classList.toggle('ap-mark', !!prog?.ap);
   }
   if (dom.clearCount) {
     const cleared = TRACKS.filter((t) => isCleared(bestMap[t.id])
-      || (t.id === 'intention' && isCleared(bestMap['intention-chaos']))).length;
+      || !!progressMap[t.id]?.cleared
+      || (t.id === 'intention' && (isCleared(bestMap['intention-chaos'])
+        || !!progressMap['intention-chaos']?.cleared))).length;
     dom.clearCount.textContent = `${cleared} / ${TRACKS.length} CLEARED`;
     dom.clearCount.classList.toggle('all', cleared === TRACKS.length);
   }
@@ -1272,6 +1337,11 @@ function updateNotes(t) {
         // lane ring exactly at the hit line.
         const pose = scene.freeNotePose(n.lane, y, n.index);
         n.group.position.set(pose.x, pose.y, pose.z);
+      } else if (n.data.converge) {
+        // PLANET DROP mirrored doubles bow inward toward the centre lanes on
+        // approach while landing exactly on their own lane ring at y = 0.
+        const pose = scene.convergePose(n.lane, y, n.index);
+        n.group.position.set(pose.x, pose.y, pose.z);
       } else {
         // local lane space: the lane frame supplies the diagonal world position
         n.group.position.set(0, y, 0.24);
@@ -1375,6 +1445,7 @@ function updateNotes(t) {
 async function startGame() {
   if (!audio.loaded) return;
   resultToken++;
+  hideCelebration();
   dom.modScreen?.classList.remove('show');
   dom.modScreen?.setAttribute('aria-hidden', 'true');
   dom.modBtn?.setAttribute('aria-expanded', 'false');
@@ -1450,6 +1521,7 @@ async function resumeGame() {
 
 function quitToMenu() {
   resultToken++;
+  hideCelebration();
   gameState = 'menu';
   gameOver.active = false;
   gameOver.finished = false;
@@ -1543,7 +1615,7 @@ function animateNumber(el, to, duration, formatter) {
 
 function showResults(data) {
   const { rank, acc, full, isBest, prevBest, judgeTotals } = data;
-  dom.rank.textContent = rank;
+  dom.rank.innerHTML = rankGlyph(rank);
   dom.finalScore.textContent = '0000000';
   dom.finalAcc.textContent = '0.00%';
   animateNumber(dom.finalScore, data.score, 900, (n) => String(n).padStart(7, '0'));
@@ -1581,22 +1653,29 @@ function showResults(data) {
   dom.footTrack.textContent = selectedTrack.shortTitle;
   dom.footLanes.textContent = isChaos() ? '8 · 6 · 4' : selectedTrack.laneLabel;
   dom.resultTag.textContent = data.failed ? 'SIGNAL LOST // GAME OVER'
-    : data.assisted ? (full ? 'ASSISTED // FULL COMBO · PB NOT SAVED' : 'ASSISTED RUN // PB NOT SAVED')
+    : data.assisted ? (data.ap ? 'ASSISTED // ALL PERFECT · PROGRESS SAVED · PB NOT SAVED'
+      : full ? 'ASSISTED // FULL COMBO · PROGRESS SAVED · PB NOT SAVED'
+      : 'ASSISTED RUN // PROGRESS SAVED · PB NOT SAVED')
+    : data.ap ? 'ALL PERFECT // FIELD MASTERED'
     : full ? 'FULL COMBO // FIELD MASTERED'
     : !data.cleared ? 'SIGNAL LOST // TRY AGAIN'
     : isChaos() ? 'CHAOS // OCEAN BROKEN OPEN'
     : selectedTrack.boss ? (selectedTrack.clearTag || 'THE UNTOUCHABLE // FELLED')
     : 'CLEARED // SIGNAL COMPLETE';
   dom.fcBadge.classList.toggle('on', full);
+  dom.fcBadge.classList.toggle('ap', !!data.ap);
+  dom.fcBadge.textContent = data.ap ? 'ALL PERFECT' : 'FULL COMBO';
   dom.bestBadge.classList.toggle('on', isBest);
 
   const best = bestMap[bestIdFor()] || null;
+  const prog = progressMap[bestIdFor()] || null;
+  const marks = prog ? (prog.ap ? 'AP' : prog.fc ? 'FC' : '') : '';
   dom.bestNote.innerHTML = best
-    ? `${String(best.score).padStart(7, '0')} · ${best.rank || '—'}`
-    : 'FIRST RUN';
+    ? `${String(best.score).padStart(7, '0')} · ${best.rank || '—'}${marks ? ` · ${marks}` : ''}`
+    : (marks || 'FIRST RUN');
   const gap = Math.max(0, (best?.score || 0) - data.score);
   dom.scoreDelta.textContent = data.assisted
-    ? (full ? 'ASSISTED // FULL COMBO' : 'ASSISTED // NOT RECORDED')
+    ? (data.ap ? 'ASSISTED // ALL PERFECT' : full ? 'ASSISTED // FULL COMBO' : 'ASSISTED // NOT RECORDED')
     : isBest
     ? (prevBest ? `NEW BEST +${String(Math.max(0, data.score - prevBest.score)).padStart(5, '0')}`
       : data.cleared ? 'FIRST CLEAR' : 'FIRST SCORE')
@@ -1644,6 +1723,82 @@ function updateGameOver() {
   }
 }
 
+function hideCelebration() {
+  clearTimeout(celebrationTimer);
+  celebrationTimer = 0;
+  const c = dom.celebration;
+  if (!c) return;
+  c.classList.remove('show', 'is-clear', 'is-fc', 'is-ap');
+  c.setAttribute('aria-hidden', 'true');
+  if (dom.ceStars) dom.ceStars.innerHTML = '';
+}
+
+function showCelebration(data) {
+  const c = dom.celebration;
+  if (!c) return;
+  const ap = !!data.ap;
+  const fc = !!data.full;
+  const kind = ap ? 'ap' : fc ? 'fc' : 'clear';
+  c.classList.remove('show', 'is-clear', 'is-fc', 'is-ap');
+  c.classList.add('is-' + kind);
+  if (dom.ceKicker) dom.ceKicker.textContent = ap ? 'PERFECT SESSION' : fc ? 'COMBO SESSION' : 'TRACK COMPLETE';
+  if (dom.ceTitle) dom.ceTitle.textContent = ap ? 'ALL PERFECT' : fc ? 'FULL COMBO' : 'CLEAR';
+  if (dom.ceSub) dom.ceSub.textContent = `${isChaos() ? 'INTENTION // CHAOS' : selectedTrack.shortTitle} · ${data.acc.toFixed(2)}%`;
+  if (dom.ceBanner) dom.ceBanner.classList.toggle('on', fc || ap);
+  if (dom.ceBannerText) dom.ceBannerText.textContent = ap ? 'ALL PERFECT' : 'FULL COMBO';
+  // FC and AP zoom many stars out from the action; AP gets the larger gold
+  // galaxy while CLEAR stays a single white ring pulse.
+  const count = ap ? 54 : fc ? 36 : 0;
+  if (dom.ceStars) {
+    const stars = [];
+    for (let i = 0; i < count; i++) {
+      const a = (i / Math.max(1, count)) * Math.PI * 2 + (Math.random() - 0.5) * 0.62;
+      const spread = 24 + Math.random() * 58;
+      const dx = (Math.cos(a) * spread).toFixed(1);
+      const dy = (Math.sin(a) * spread).toFixed(1);
+      const x = (50 + Math.cos(a) * (3 + Math.random() * 7)).toFixed(1);
+      const y = (50 + Math.sin(a) * (3 + Math.random() * 5)).toFixed(1);
+      const size = (8 + Math.random() * (ap ? 19 : 14)).toFixed(1);
+      const dur = (0.9 + Math.random() * 1.15).toFixed(2);
+      const delay = (Math.random() * 0.7).toFixed(2);
+      const rot = Math.round(Math.random() * 360);
+      stars.push(`<span style="--x:${x}%;--y:${y}%;--dx:${dx}vmin;--dy:${dy}vmin;--s:${size}px;--d:${dur}s;--delay:${delay}s;--rot:${rot}deg"></span>`);
+    }
+    dom.ceStars.innerHTML = stars.join('');
+  }
+  c.setAttribute('aria-hidden', 'false');
+  void c.offsetWidth;
+  c.classList.add('show');
+}
+
+function startResultLoading(data, token) {
+  dom.result.classList.remove('show');
+  dom.resultLoading.classList.add('show');
+  dom.resultLoading.setAttribute('aria-hidden', 'false');
+  dom.loadTrack.textContent = `${selectedTrack.shortTitle} // ${isChaos() ? 'CHAOS' : formatChartDifficulty(chart)}`;
+  dom.loadRank.innerHTML = '';
+  dom.loadProgress.style.width = '0%';
+  dom.loadPct.textContent = '00%';
+
+  const start = performance.now();
+  const duration = 1650;
+  const tick = (now) => {
+    if (token !== resultToken) return;
+    const p = Math.min(1, (now - start) / duration);
+    const eased = 1 - Math.pow(1 - p, 3);
+    dom.loadProgress.style.width = (eased * 100).toFixed(1) + '%';
+    dom.loadPct.textContent = String(Math.round(eased * 100)).padStart(2, '0') + '%';
+    if (p < 1) requestAnimationFrame(tick);
+    else {
+      dom.loadRank.innerHTML = rankGlyph(data.rank);
+      setTimeout(() => {
+        if (token === resultToken) showResults(data);
+      }, 280);
+    }
+  };
+  requestAnimationFrame(tick);
+}
+
 function finishGame(failed = false) {
   if (gameState !== 'playing' && gameState !== 'paused' && gameState !== 'gameover') return;
   gameState = 'results';
@@ -1659,12 +1814,14 @@ function finishGame(failed = false) {
   document.body.classList.remove('chaos-mode');
   setIntentPresentation(false);
   setBossIntro(false);
+  hideCelebration();
 
   const acc = stats.judged ? (stats.weight / stats.judged) * 100 : 100;
   const rank = rankFor(acc, stats.judged);
   comboHistory.push(stats.combo);
   if (comboHistory.length > COMBO_CAP) comboHistory.shift();
   const full = !failed && stats.miss === 0 && stats.bad === 0 && stats.judged > 0;
+  const ap = full && stats.perfect === stats.judged;
   const runScore = stats.score;
   const scored = runScore > 0 && !failed;
   const cleared = scored && acc >= 50;
@@ -1673,51 +1830,44 @@ function finishGame(failed = false) {
   const prevBest = bestMap[bestKey] || null;
   // Skipping to the end (or never touching a lane) must not overwrite a real
   // personal best with a zero-score run. A failed run is not a clear either,
-  // and an assisted run is practice, never a record.
+  // and an assisted run is practice, never a record. FC / AP / CLEAR progress
+  // is still saved independently so challenge runs are never lost.
   const isBest = !assisted && scored && (!prevBest
     || runScore > prevBest.score
     || (runScore === prevBest.score && acc > prevBest.acc));
   if (isBest) {
-    bestMap[bestKey] = { score: runScore, acc, rank, maxCombo: stats.maxCombo, full, at: Date.now() };
+    bestMap[bestKey] = { score: runScore, acc, rank, maxCombo: stats.maxCombo, full, ap, at: Date.now() };
     try { localStorage.setItem(BEST_KEY, JSON.stringify(bestMap)); } catch { /* storage unavailable */ }
   }
+  recordProgress(bestKey, { cleared, fc: full, ap, acc });
   renderBest();
 
   const data = {
-    score: runScore, acc, rank, full, isBest, prevBest, scored, cleared, failed,
+    score: runScore, acc, rank, full, ap, isBest, prevBest, scored, cleared, failed,
     assisted, maxCombo: stats.maxCombo, counts: { ...stats }, judgeTotals: stats.judged,
   };
 
   const token = ++resultToken;
-  dom.result.classList.remove('show');
-  dom.resultLoading.classList.add('show');
-  dom.resultLoading.setAttribute('aria-hidden', 'false');
-  dom.loadTrack.textContent = `${selectedTrack.shortTitle} // ${isChaos() ? 'CHAOS' : formatChartDifficulty(chart)}`;
-  dom.loadRank.textContent = '?';
-  dom.loadProgress.style.width = '0%';
-  dom.loadPct.textContent = '00%';
-
-  const start = performance.now();
-  const duration = 1650;
-  const tick = (now) => {
-    if (token !== resultToken) return;
-    const p = Math.min(1, (now - start) / duration);
-    const eased = 1 - Math.pow(1 - p, 3);
-    dom.loadProgress.style.width = (eased * 100).toFixed(1) + '%';
-    dom.loadPct.textContent = String(Math.round(eased * 100)).padStart(2, '0') + '%';
-    if (p < 1) requestAnimationFrame(tick);
-    else {
-      dom.loadRank.textContent = rank;
-      setTimeout(() => {
-        if (token === resultToken) showResults(data);
-      }, 280);
-    }
-  };
-  requestAnimationFrame(tick);
+  if (!failed && cleared) {
+    showCelebration(data);
+    // The celebration holds the frame for a full three seconds, then hands
+    // straight over to the results card so cleared runs land on results at
+    // the three-second mark. The compile screen remains for failed runs.
+    celebrationTimer = setTimeout(() => {
+      celebrationTimer = 0;
+      if (token !== resultToken) return;
+      hideCelebration();
+      dom.resultLoading.classList.remove('show');
+      dom.resultLoading.setAttribute('aria-hidden', 'true');
+      showResults(data);
+    }, 3000);
+  } else {
+    startResultLoading(data, token);
+  }
 }
-
 function retryGame() {
   resultToken++;
+  hideCelebration();
   dom.result.classList.remove('show');
   startGame();
 }
@@ -1784,6 +1934,9 @@ function updateChartEvents(t) {
         flashScreen(ev.power ?? 1);
         break;
       case 'motion': scene.motionEvent(ev.style, ev.amp, ev.speed, ev.pitch); break;
+      case 'planetDrop':
+        scene.planetDrop(ev.power ?? 1);
+        break;
       case 'clock':
         scene.setClock(ev.mode, ev.power ?? 1, ev.t);
         if (ev.mode !== 'freeze') endPendulum();
@@ -2186,7 +2339,9 @@ window.__cryout = {
   swingTap,
   get state() { return gameState; },
   get best() { return personalBest; },
+  get progress() { return progressMap; },
   get intent() { return intent; },
+  get lastResult() { return dom.result; },
 };
 
 requestAnimationFrame(frame);

@@ -29,6 +29,12 @@ const BOSS_LANE_COLORS = [
   '#ffd166', '#ff8a3d', '#ff5e78', '#ff2d55',
 ];
 
+// PLANET AND PLANTS: an orbital garden of gold, cyan and rose bands.
+const PLANET_LANE_COLORS = [
+  '#ffd166', '#ff8ad8', '#6fe8ff', '#b78cff',
+  '#b78cff', '#6fe8ff', '#ff8ad8', '#ffd166',
+];
+
 const SPACING = 1.75;
 const ARC = 0.015;
 
@@ -294,19 +300,99 @@ function holdTexture() {
   x.fillStyle = v; x.fillRect(0, 0, 128, 512);
   return tex(c);
 }
-function hitLineTexture() {
-  const [c, x] = canvas(1024, 128);
-  const g = x.createLinearGradient(0, 0, 1024, 0);
-  g.addColorStop(0, 'rgba(255,255,255,0)');
-  g.addColorStop(0.06, 'rgba(255,255,255,.4)');
-  g.addColorStop(0.5, 'rgba(255,255,255,1)');
-  g.addColorStop(0.94, 'rgba(255,255,255,.4)');
-  g.addColorStop(1, 'rgba(255,255,255,0)');
-  x.strokeStyle = g; x.lineWidth = 7;
-  x.shadowColor = '#fff'; x.shadowBlur = 26;
-  x.beginPath(); x.moveTo(0, 64); x.lineTo(1024, 64); x.stroke();
-  x.lineWidth = 2; x.shadowBlur = 6;
-  x.beginPath(); x.moveTo(0, 64); x.lineTo(1024, 64); x.stroke();
+// Hard-edged luminous circle used for tap splash particles and judgement rings.
+function circleTexture() {
+  const [c, x] = canvas(128, 128);
+  x.translate(64, 64);
+  x.strokeStyle = 'rgba(255,255,255,.98)';
+  x.lineWidth = 11;
+  x.shadowColor = '#fff'; x.shadowBlur = 18;
+  x.beginPath(); x.arc(0, 0, 36, 0, Math.PI * 2); x.stroke();
+  x.shadowBlur = 8;
+  x.lineWidth = 3;
+  x.strokeStyle = 'rgba(255,255,255,.62)';
+  x.beginPath(); x.arc(0, 0, 52, 0, Math.PI * 2); x.stroke();
+  x.fillStyle = 'rgba(255,255,255,.92)';
+  x.beginPath(); x.arc(0, 0, 7, 0, Math.PI * 2); x.fill();
+  return tex(c);
+}
+// Faceted hollow diamond for the pulse that leaves every hit ring.
+function diamondTexture() {
+  const [c, x] = canvas(256, 256);
+  x.translate(128, 128);
+  x.rotate(Math.PI / 4);
+  x.shadowColor = '#fff'; x.shadowBlur = 22;
+  x.strokeStyle = 'rgba(255,255,255,.98)';
+  x.lineWidth = 13;
+  x.strokeRect(-66, -66, 132, 132);
+  x.shadowBlur = 9;
+  x.strokeStyle = 'rgba(255,255,255,.55)';
+  x.lineWidth = 4;
+  x.strokeRect(-86, -86, 172, 172);
+  x.fillStyle = 'rgba(255,255,255,.13)';
+  x.fillRect(-58, -58, 116, 116);
+  x.fillStyle = 'rgba(255,255,255,.95)';
+  x.shadowBlur = 16;
+  x.beginPath(); x.arc(0, 0, 9, 0, Math.PI * 2); x.fill();
+  return tex(c);
+}
+// Four-point star used by the orbital stage, celebration zoom-outs, and drops.
+function starTexture() {
+  const [c, x] = canvas(128, 128);
+  x.translate(64, 64);
+  x.fillStyle = 'rgba(255,255,255,.98)';
+  x.shadowColor = '#fff'; x.shadowBlur = 18;
+  x.beginPath();
+  for (let i = 0; i < 8; i++) {
+    const r = i % 2 ? 13 : 54;
+    const a = (i * Math.PI) / 4 - Math.PI / 2;
+    const px = Math.cos(a) * r, py = Math.sin(a) * r;
+    if (i) x.lineTo(px, py); else x.moveTo(px, py);
+  }
+  x.closePath(); x.fill();
+  const core = x.createRadialGradient(0, 0, 0, 0, 0, 13);
+  core.addColorStop(0, 'rgba(255,255,255,1)');
+  core.addColorStop(1, 'rgba(255,255,255,0)');
+  x.fillStyle = core;
+  x.beginPath(); x.arc(0, 0, 13, 0, Math.PI * 2); x.fill();
+  return tex(c);
+}
+// Painted equirectangular planet band for the PLANET AND PLANTS stage.
+function planetTexture(seed, palette) {
+  const [c, x] = canvas(512, 256);
+  let s = seed >>> 0;
+  const rand = () => {
+    s = (s * 1664525 + 1013904223) >>> 0;
+    return s / 4294967296;
+  };
+  const base = x.createLinearGradient(0, 0, 0, 256);
+  base.addColorStop(0, palette[0]);
+  base.addColorStop(0.42, palette[1]);
+  base.addColorStop(0.72, palette[2]);
+  base.addColorStop(1, palette[3]);
+  x.fillStyle = base; x.fillRect(0, 0, 512, 256);
+  for (let i = 0; i < 16; i++) {
+    const y = rand() * 256;
+    const h = 3 + rand() * 18;
+    x.globalAlpha = 0.18 + rand() * 0.22;
+    x.fillStyle = palette[Math.floor(rand() * palette.length)];
+    x.beginPath();
+    x.ellipse(rand() * 512, y, 90 + rand() * 180, h, 0, 0, Math.PI * 2);
+    x.fill();
+  }
+  for (let i = 0; i < 7; i++) {
+    x.globalAlpha = 0.24 + rand() * 0.2;
+    x.fillStyle = i % 2 ? '#fff2c8' : palette[i % palette.length];
+    x.beginPath();
+    x.ellipse(rand() * 512, 34 + rand() * 188, 20 + rand() * 54, 8 + rand() * 16, (rand() - .5) * .4, 0, Math.PI * 2);
+    x.fill();
+  }
+  x.globalAlpha = 1;
+  const limb = x.createRadialGradient(256, 112, 24, 256, 128, 270);
+  limb.addColorStop(0, 'rgba(255,255,255,.16)');
+  limb.addColorStop(0.58, 'rgba(0,0,0,0)');
+  limb.addColorStop(1, 'rgba(2,4,16,.82)');
+  x.fillStyle = limb; x.fillRect(0, 0, 512, 256);
   return tex(c);
 }
 function cityTexture(seed, horizon) {
@@ -876,7 +962,9 @@ export function createScene(canvasEl) {
   const TEX = {
     glow: glowTexture(), ring: ringTexture(), line: laneLineTexture(),
     beam: beamTexture(), note: noteTexture(), noteOrbit: noteOrbitTexture(),
-    hold: holdTexture(), hitline: hitLineTexture(),
+    hold: holdTexture(), circle: circleTexture(), diamond: diamondTexture(), star: starTexture(),
+    planetA: planetTexture(0x51a7e2, ['#b7f5ff', '#5ee7ff', '#7d8bff', '#ff7ad9']),
+    planetB: planetTexture(0x8f31c4, ['#ffe3a8', '#ffd166', '#ff8f70', '#c46cff']),
     cityFar: cityTexture(0x1f3c5a, false), cityNear: cityTexture(0x6b2a44, true),
     clockFace: clockFaceTexture(), clockHand: clockHandTexture(), clockDial: clockDialTexture(),
     floatNote: floatNoteTexture(), pendulumRod: pendulumRodTexture(),
@@ -965,6 +1053,165 @@ export function createScene(canvasEl) {
     m.userData.spin = new THREE.Vector3((Math.random() - .5) * .3, (Math.random() - .5) * .4, (Math.random() - .5) * .2);
     bg.add(m); shards.push(m);
   }
+
+  // ------------------------------------------------------------ planet stage
+  // PLANET AND PLANTS swaps the empty neon void for a small orbital garden:
+  // a banded ringed planet, a gold moon, spinning rings and stars that orbit
+  // and twinkle in time with the 200 BPM chart. Beat drops kick the whole
+  // system outward and fire a bright ring from the main planet.
+  const planetRoot = new THREE.Group();
+  planetRoot.name = 'planetStage';
+  planetRoot.visible = false;
+  bg.add(planetRoot);
+  const planetMats = [];
+  const planetOrbiters = [];
+  const planetMakeMat = (mat, base) => {
+    mat.transparent = true;
+    mat.opacity = base;
+    mat.fog = false;
+    planetMats.push({ mat, base });
+    return mat;
+  };
+  function buildPlanet(spec) {
+    const group = new THREE.Group();
+    group.position.set(spec.x, spec.y, spec.z);
+    planetRoot.add(group);
+
+    const glowMat = new THREE.SpriteMaterial({
+      map: TEX.glow, color: spec.glow, transparent: true, opacity: 0.28,
+      depthWrite: false, depthTest: false, blending: THREE.AdditiveBlending, fog: false,
+    });
+    planetMats.push({ mat: glowMat, base: 0.28 });
+    const glow = new THREE.Sprite(glowMat);
+    glow.scale.set(spec.radius * 5.2, spec.radius * 5.2, 1);
+    glow.position.z = -0.2;
+    group.add(glow);
+
+    const bodyMat = planetMakeMat(new THREE.MeshBasicMaterial({
+      map: spec.map, color: 0xffffff, transparent: true, opacity: 1, fog: false,
+    }), 1);
+    const body = new THREE.Mesh(new THREE.SphereGeometry(spec.radius, 48, 32), bodyMat);
+    body.rotation.z = spec.tilt ?? 0.24;
+    body.rotation.x = 0.12;
+    group.add(body);
+
+    // Saucer-like rings are flattened tori around the planet's equator.
+    const ringPivot = new THREE.Group();
+    ringPivot.rotation.set(1.08, spec.ringYaw ?? 0.26, spec.ringRoll ?? -0.18);
+    group.add(ringPivot);
+    const ringDefs = [
+      [spec.radius * 1.55, 0.065, spec.ringA, 0.82],
+      [spec.radius * 1.95, 0.034, spec.ringB, 0.62],
+      [spec.radius * 1.25, 0.027, spec.ringC, 0.68],
+    ];
+    for (const [r, tube, color, op] of ringDefs) {
+      const mat = new THREE.MeshBasicMaterial({
+        color, transparent: true, opacity: op, fog: false,
+        blending: THREE.AdditiveBlending, depthWrite: false,
+      });
+      planetMats.push({ mat, base: op });
+      const ring = new THREE.Mesh(new THREE.TorusGeometry(r, tube, 6, 140), mat);
+      ringPivot.add(ring);
+    }
+    const discMat = new THREE.MeshBasicMaterial({
+      color: spec.ringA, transparent: true, opacity: 0.075, side: THREE.DoubleSide,
+      blending: THREE.AdditiveBlending, depthWrite: false, fog: false,
+    });
+    planetMats.push({ mat: discMat, base: 0.075 });
+    const disc = new THREE.Mesh(
+      new THREE.RingGeometry(spec.radius * 1.24, spec.radius * 1.94, 120),
+      discMat,
+    );
+    disc.rotation.x = Math.PI / 2;
+    ringPivot.add(disc);
+
+    const orbit = new THREE.Group();
+    orbit.rotation.x = spec.orbitTilt ?? 0.3;
+    group.add(orbit);
+    const palette = spec.stars;
+    for (let i = 0; i < spec.starCount; i++) {
+      const mat = new THREE.SpriteMaterial({
+        map: TEX.star, color: palette[i % palette.length], transparent: true,
+        opacity: 0.9, depthWrite: false, depthTest: false,
+        blending: THREE.AdditiveBlending, fog: false,
+      });
+      planetMats.push({ mat, base: 0.9 });
+      const sprite = new THREE.Sprite(mat);
+      const a = (i / spec.starCount) * Math.PI * 2 + spec.phase;
+      const r = spec.radius * (2.15 + (i % 4) * 0.24);
+      sprite.position.set(Math.cos(a) * r, Math.sin(a) * r, (i % 3 - 1) * 0.6);
+      const sc = spec.radius * (0.16 + (i % 5) * 0.025);
+      sprite.scale.set(sc, sc, 1);
+      orbit.add(sprite);
+      planetOrbiters.push({ sprite, base: sc, phase: i * 1.71 + spec.phase, mat });
+    }
+    return { group, body, ringPivot, orbit, glow, glowMat };
+  }
+  const planetMain = buildPlanet({
+    x: -12.4, y: 10.1, z: -33, radius: 4.1, map: TEX.planetA,
+    glow: 0x5ee7ff, ringA: 0xffd166, ringB: 0xff7ad9, ringC: 0x6fe8ff,
+    ringYaw: 0.34, ringRoll: -0.24, orbitTilt: 0.34, phase: 0.18,
+    starCount: 16, stars: [0xffd166, 0x8ff6ff, 0xff9be3, 0xffffff],
+  });
+  const planetMoon = buildPlanet({
+    x: 12.6, y: 12.6, z: -38, radius: 1.75, map: TEX.planetB,
+    glow: 0xffd166, ringA: 0xfff0b8, ringB: 0x6fe8ff, ringC: 0xff8ad8,
+    ringYaw: -0.3, ringRoll: 0.36, orbitTilt: -0.28, phase: 1.37, tilt: -0.3,
+    starCount: 7, stars: [0xffd166, 0xfff3c4, 0xff8ad8],
+  });
+  const planetDropMat = new THREE.SpriteMaterial({
+    map: TEX.ring, color: 0xffd166, transparent: true, opacity: 0,
+    depthWrite: false, depthTest: false, blending: THREE.AdditiveBlending, fog: false,
+  });
+  const planetDropRing = new THREE.Sprite(planetDropMat);
+  planetDropRing.position.set(-12.4, 10.1, -31.4);
+  planetDropRing.renderOrder = -1;
+  planetRoot.add(planetDropRing);
+
+  // Centre-field star ring: pops at the playfield centre whenever the chart
+  // fires a planetDrop. A luminous ring is orbited by zooming star sprites.
+  const planetCenterGroup = new THREE.Group();
+  planetCenterGroup.position.set(0, 4.2, -1.2);
+  planetCenterGroup.visible = false;
+  scene.add(planetCenterGroup);
+  const planetCenterRingMat = new THREE.SpriteMaterial({
+    map: TEX.ring, color: 0xffe9a6, transparent: true, opacity: 0,
+    depthWrite: false, depthTest: false, blending: THREE.AdditiveBlending, fog: false,
+  });
+  const planetCenterRing = new THREE.Sprite(planetCenterRingMat);
+  planetCenterRing.renderOrder = 9;
+  planetCenterGroup.add(planetCenterRing);
+  const planetCenterGlowMat = new THREE.SpriteMaterial({
+    map: TEX.glow, color: 0xfff0b8, transparent: true, opacity: 0,
+    depthWrite: false, depthTest: false, blending: THREE.AdditiveBlending, fog: false,
+  });
+  const planetCenterGlow = new THREE.Sprite(planetCenterGlowMat);
+  planetCenterGlow.renderOrder = 8;
+  planetCenterGroup.add(planetCenterGlow);
+  const planetCenterStars = [];
+  for (let i = 0; i < 22; i++) {
+    const starColor = [0xffd166, 0xffffff, 0x6fe8ff, 0xff8ad8][i % 4];
+    const mat = new THREE.SpriteMaterial({
+      map: TEX.star, color: starColor, transparent: true, opacity: 0,
+      depthWrite: false, depthTest: false, blending: THREE.AdditiveBlending, fog: false,
+    });
+    const sprite = new THREE.Sprite(mat);
+    sprite.renderOrder = 10;
+    planetCenterGroup.add(sprite);
+    planetCenterStars.push({
+      sprite, mat,
+      angle: (i / 22) * Math.PI * 2 + (i % 5) * 0.19,
+      radius: 0.58 + (i % 4) * 0.1,
+      size: 0.28 + (i % 3) * 0.09,
+      phase: i * 1.37,
+    });
+  }
+  const planetState = {
+    dropLife: 0,
+    dropPower: 1,
+    centerLife: 0,
+    centerPower: 1,
+  };
 
   // ------------------------------------------------------------ city skyline
   // A pair of parallax skyline planes. They are procedural textures, so the
@@ -1191,17 +1438,6 @@ export function createScene(canvasEl) {
   const noteRoot = new THREE.Group();
   noteRoot.renderOrder = 5;
   stage.add(noteRoot);
-
-  // horizontal hit line
-  const hitLineMat = new THREE.SpriteMaterial({
-    map: TEX.hitline, color: 0x9ff5ff, transparent: true, opacity: 0.8,
-    depthWrite: false, depthTest: false, blending: THREE.AdditiveBlending, fog: false,
-  });
-  const hitLine = new THREE.Sprite(hitLineMat);
-  hitLine.position.set(0, 0.02, 0.25);
-  hitLine.scale.set(13.2, 0.9, 1);
-  hitLine.renderOrder = 2;
-  stage.add(hitLine);
 
   const lanes = [];
   const baseX = [];
@@ -1655,9 +1891,7 @@ export function createScene(canvasEl) {
 
   // ------------------------------------------------------------ notes
   function makeNote(lane, type, free = false) {
-    const palette = boss.active
-      ? (boss.theme === 'intention' ? INTENTION_LANE_COLORS : BOSS_LANE_COLORS)
-      : LANE_COLORS;
+    const palette = lanePalette();
     const color = new THREE.Color(palette[lane]);
     const group = new THREE.Group();
     group.renderOrder = 5;
@@ -1738,6 +1972,21 @@ export function createScene(canvasEl) {
       z: g.position.z + 0.24 + depth * curve,
       sway: sway * curve,
     };
+  }
+
+  // PLANET DROP doubles converge from the sides toward the centre of the
+  // field. Notes live inside their lane frame, so the pose is a local offset
+  // that is zero at the hit ring and bows inward (toward the centre lanes) as
+  // the note falls. Mirrored pairs read as one closing gesture while still
+  // landing exactly on their own lane ring at y = 0.
+  function convergePose(lane, y, seed = 0) {
+    const base = lanes[lane].baseX;
+    const f = Math.max(0, y);
+    const curve = Math.pow(Math.min(1, f / 11.5), 0.92);
+    const spread = 0.62 + 0.08 * Math.sin(seed * 1.7);
+    const x = -base * spread * curve;
+    const z = 0.24 + Math.cos(seed * 0.9 + y * 0.22) * 0.38 * Math.min(1, f / 10);
+    return { x, y, z };
   }
 
   // ------------------------------------------------------------ fx
@@ -1825,6 +2074,45 @@ export function createScene(canvasEl) {
   }
   let echoCursor = 0;
 
+  // Judgement and tap accents share one tiny sprite pool. Each entry can show
+  // a hard-edged circle ripple, a faceted diamond pulse or a four-point star,
+  // tweening its scale and drifting outward when a splash is needed.
+  const shapeFxs = [];
+  for (let i = 0; i < 48; i++) {
+    const mat = new THREE.SpriteMaterial({
+      map: TEX.ring, color: 0xffffff, transparent: true, opacity: 0,
+      depthWrite: false, depthTest: false, blending: THREE.AdditiveBlending, fog: false,
+    });
+    const s = new THREE.Sprite(mat);
+    s.renderOrder = 8;
+    s.visible = false;
+    scene.add(s);
+    shapeFxs.push({
+      sprite: s, life: 0, max: 1, from: 0.5, to: 2.5, alpha: 1,
+      spin: 0, vx: 0, vy: 0, vz: 0,
+    });
+  }
+  let shapeCursor = 0;
+  function spawnShape(pos, color, map, opts = {}) {
+    const fx = shapeFxs[shapeCursor = (shapeCursor + 1) % shapeFxs.length];
+    fx.sprite.material.map = map || TEX.ring;
+    fx.sprite.material.color.set(color);
+    fx.sprite.position.copy(pos);
+    fx.sprite.material.rotation = opts.rot ?? Math.random() * Math.PI * 2;
+    fx.life = fx.max = opts.dur ?? 0.42;
+    fx.from = opts.from ?? 0.55;
+    fx.to = opts.to ?? 2.8;
+    fx.alpha = opts.alpha ?? 0.95;
+    fx.spin = opts.spin ?? 0;
+    fx.vx = opts.vx ?? 0;
+    fx.vy = opts.vy ?? 0;
+    fx.vz = opts.vz ?? 0;
+    fx.sprite.scale.set(fx.from, fx.from, 1);
+    fx.sprite.material.opacity = fx.alpha;
+    fx.sprite.visible = true;
+    return fx;
+  }
+
   // ------------------------------------------------------------ state
   const state = {
     view: {
@@ -1890,26 +2178,34 @@ export function createScene(canvasEl) {
     fov: 46, targetFov: 46, roll: 0, targetRoll: 0, rate: 3,
   };
 
-  function applyBossPalette(on) {
-    const palette = on
-      ? (boss.theme === 'intention' ? INTENTION_LANE_COLORS : BOSS_LANE_COLORS)
-      : LANE_COLORS;
-    boss.palette = on ? 'boss' : 'normal';
+  function lanePalette() {
+    if (boss.active) return boss.theme === 'intention' ? INTENTION_LANE_COLORS : BOSS_LANE_COLORS;
+    if (boss.theme === 'sleeve') return SLEEVE_LANE_COLORS;
+    if (boss.theme === 'planet') return PLANET_LANE_COLORS;
+    return LANE_COLORS;
+  }
+
+  function applyBossPalette() {
+    const palette = lanePalette();
+    if (boss.active) boss.palette = 'boss';
+    else if (boss.theme === 'sleeve') boss.palette = 'sleeve';
+    else if (boss.theme === 'planet') boss.palette = 'planet';
+    else boss.palette = 'normal';
+    const pure = boss.palette === 'sleeve' || boss.palette === 'planet'
+      || (boss.active && boss.theme === 'intention');
     const secColor = state.section?.color;
     for (let i = 0; i < 8; i++) {
       lanes[i].color.set(palette[i]);
       lanes[i].targetColor.copy(lanes[i].color);
-      // INTENTION keeps its lanes pure white; the cathedral still tints its
-      // field with the current section colour.
-      if (secColor && boss.theme !== 'intention') {
-        lanes[i].targetColor.lerp(new THREE.Color(secColor), 0.24);
-      }
+      if (!pure && secColor) lanes[i].targetColor.lerp(new THREE.Color(secColor), 0.24);
     }
   }
 
   function setBoss(mode = 'off', theme = boss.theme) {
     const next = mode || 'off';
-    const nextTheme = theme === 'intention' ? 'intention' : 'untouchable';
+    const nextTheme = theme === 'intention' ? 'intention'
+      : theme === 'planet' ? 'planet'
+      : theme === 'sleeve' ? 'sleeve' : 'untouchable';
     const themeChanged = boss.theme !== nextTheme;
     boss.theme = nextTheme;
     const isIntent = nextTheme === 'intention';
@@ -1978,7 +2274,7 @@ export function createScene(canvasEl) {
       boss.fieldHidden = false;
       noteRoot.visible = true;
     }
-    applyBossPalette(boss.active);
+    applyBossPalette();
   }
 
   // INTENTION's dawn is note-less. The lane field stays visible so the ocean
@@ -2448,7 +2744,6 @@ export function createScene(canvasEl) {
       lanes[i].glow.scale.set(state.view.ring * 1.35, state.view.ring * 1.35, 1);
       state.laneXNow[i] = x;
     }
-    hitLine.scale.set((state.keyCount - 1) * state.spacing + state.ring * 1.5, 0.9, 1);
     camera.aspect = aspect;
     camera.fov = state.portrait ? 52 : 46;
     camera.updateProjectionMatrix();
@@ -2475,12 +2770,7 @@ export function createScene(canvasEl) {
     state.energy = sec.energy;
     state.keyCount = sec.keys;
     if (sec.bpm) setTempo(sec.bpm, sec.beatOffset ?? 0);
-    if (boss.active) applyBossPalette(true);
-    else if (boss.palette === 'sleeve') {
-      for (let i = 0; i < 8; i++) {
-        lanes[i].targetColor.set(SLEEVE_LANE_COLORS[i]);
-      }
-    }
+    applyBossPalette();
     rememberFrame(sec.keys);
     state.target.rotY = sec.rotY;
     state.target.rotZ = sec.rotZ;
@@ -2510,19 +2800,21 @@ export function createScene(canvasEl) {
     };
     state.active = new Set(sets[sec.keys] || sets[8]);
     state.live = new Set(state.active);
+    const pureTheme = boss.active
+      ? boss.theme === 'intention'
+      : boss.theme === 'sleeve' || boss.theme === 'planet';
     for (let i = 0; i < 8; i++) {
       const live = state.active.has(i);
       lanes[i].active = live ? 1 : 0;
       if (!live) lanes[i].ghostFx = null;
-      lanes[i].targetColor.copy(lanes[i].color).lerp(new THREE.Color(sec.color), 0.24);
-      if (boss.theme === 'intention') lanes[i].targetColor.copy(lanes[i].color);
+      lanes[i].targetColor.copy(lanes[i].color);
+      if (!pureTheme) lanes[i].targetColor.lerp(new THREE.Color(sec.color), 0.24);
       if (live) lanes[i].flash = Math.max(lanes[i].flash, 0.22);
     }
     // The clock hands inherit the current colors of the two unused outer
     // lanes, keeping the background event tied to the lane field.
     clock.slowColor.copy(lanes[0].targetColor);
     clock.fastColor.copy(lanes[7].targetColor);
-    hitLineMat.color.set(sec.accent);
   }
 
   // Lanes with a note arriving soon are live even before their section starts,
@@ -2538,6 +2830,108 @@ export function createScene(canvasEl) {
       if (!state.active.has(lane)) {
         lanes[lane].flash = Math.max(lanes[lane].flash, 0.34);
         lanes[lane].ghostFx = null;
+      }
+    }
+  }
+
+  function planetDrop(power = 1) {
+    const p = Math.max(0.5, power);
+    planetState.dropLife = 1.25;
+    planetState.dropPower = p;
+    planetState.centerLife = 1.85;
+    planetState.centerPower = p;
+    state.shake = Math.min(0.22, state.shake + 0.018 * p);
+    state.zoomKick = Math.min(1.5, state.zoomKick + 0.2 * p);
+    const center = new THREE.Vector3(0, 4.2, -1.2);
+    spawnShock(center, 0xffd166, 4.6 * p);
+    const starCount = 14;
+    for (let i = 0; i < starCount; i++) {
+      const a = (i / starCount) * Math.PI * 2 + 0.2;
+      const color = [0xffd166, 0xffffff, 0x6fe8ff, 0xff8ad8][i % 4];
+      spawnShape(
+        new THREE.Vector3(center.x + Math.cos(a) * 0.7, center.y + Math.sin(a) * 0.7, center.z + 0.1),
+        color, TEX.star,
+        {
+          from: 0.16, to: 1.5 + p * 0.55, dur: 0.95 + (i % 3) * 0.12,
+          alpha: 0.92, spin: (i % 2 ? 1 : -1) * 1.7,
+          vx: Math.cos(a) * 2.8 * p, vy: Math.sin(a) * 2.8 * p,
+        },
+      );
+    }
+  }
+
+  function updatePlanet(dt, t, pulse, beatPhase) {
+    const active = !boss.active && boss.theme === 'planet';
+    planetRoot.visible = active;
+    if (!active) {
+      planetCenterGroup.visible = false;
+      planetDropRing.visible = false;
+      return;
+    }
+    const p = planetState;
+    p.dropLife = Math.max(0, p.dropLife - dt);
+    p.centerLife = Math.max(0, p.centerLife - dt);
+    const lateBeat = Math.exp(-(Math.pow(beatPhase, 1.25) * 5.2));
+    const dropF = p.dropLife > 0 ? 1 - p.dropLife / 1.25 : 1;
+    const dropE = 1 - Math.pow(Math.max(0, 1 - dropF), 2.3);
+    const dropKick = p.dropLife > 0 ? (1 - dropF) * p.dropPower : 0;
+    const orbitScale = 1 + pulse * 0.045 + dropKick * 0.1;
+
+    planetMain.group.scale.setScalar(orbitScale);
+    planetMain.group.position.y = 10.1 + Math.sin(t * 0.7) * 0.18 + pulse * 0.22 - dropKick * 0.24;
+    planetMain.group.position.x = -12.4 + Math.sin(t * 0.31) * 0.15;
+    planetMain.body.rotation.y += dt * (0.1 + pulse * 0.2);
+    planetMain.ringPivot.rotation.y += dt * (0.22 + pulse * 0.8 + dropKick * 1.8);
+    planetMain.ringPivot.rotation.z += dt * 0.055;
+    planetMain.orbit.rotation.y -= dt * (0.22 + pulse * 0.22);
+
+    const moonScale = 1 + lateBeat * 0.095 + dropKick * 0.12;
+    planetMoon.group.scale.setScalar(moonScale);
+    planetMoon.group.position.y = 12.6 + Math.sin(t * 0.88 + 1.5) * 0.24 + lateBeat * 0.28;
+    planetMoon.group.position.x = 12.6 + Math.cos(t * 0.27) * 0.18;
+    planetMoon.body.rotation.y -= dt * (0.16 + lateBeat * 0.22);
+    planetMoon.ringPivot.rotation.y -= dt * (0.32 + lateBeat * 0.72 + dropKick * 1.4);
+    planetMoon.ringPivot.rotation.z += dt * 0.07;
+    planetMoon.orbit.rotation.y += dt * 0.28;
+
+    planetMain.glowMat.opacity = 0.22 + pulse * 0.16 + dropKick * 0.18;
+    planetMoon.glowMat.opacity = 0.2 + lateBeat * 0.16 + dropKick * 0.1;
+    for (const o of planetOrbiters) {
+      o.mat.opacity = 0.58 + 0.34 * Math.max(0, Math.sin(t * 3.1 + o.phase))
+        + pulse * 0.1 + dropKick * 0.08;
+      const s = o.base * (1 + pulse * 0.14 + Math.sin(t * 4.4 + o.phase) * 0.09 + dropKick * 0.25);
+      o.sprite.scale.set(s, s, 1);
+      o.sprite.material.rotation = Math.sin(t * 0.9 + o.phase) * 0.4;
+    }
+
+    // Drop ring bursts outward from the main planet.
+    planetDropRing.visible = p.dropLife > 0;
+    if (planetDropRing.visible) {
+      const s = (1.6 + dropE * (10 + p.dropPower * 4.4)) * orbitScale;
+      planetDropRing.scale.set(s, s, 1);
+      planetDropMat.opacity = Math.max(0, 1 - dropF) * 0.92;
+    }
+
+    // Starry ring at the centre of the field on every planetDrop.
+    planetCenterGroup.visible = p.centerLife > 0;
+    if (planetCenterGroup.visible) {
+      const cf = 1 - p.centerLife / 1.85;
+      const ce = 1 - Math.pow(Math.max(0, 1 - cf), 2.1);
+      const s = 0.85 + ce * (3.1 + p.centerPower * 1.7);
+      planetCenterRing.scale.set(s, s, 1);
+      planetCenterGlow.scale.set(s * 0.95, s * 0.95, 1);
+      planetCenterRing.material.rotation = t * 0.55;
+      planetCenterRingMat.opacity = Math.max(0, 1 - cf) * 0.95;
+      planetCenterGlowMat.opacity = Math.max(0, 1 - cf) * 0.42;
+      for (const star of planetCenterStars) {
+        const twinkle = 0.65 + 0.35 * Math.sin(t * 7 + star.phase);
+        const a = star.angle + t * 1.15;
+        const radius = s * star.radius * (0.78 + 0.22 * ce);
+        star.sprite.position.set(Math.cos(a) * radius, Math.sin(a) * radius, 0.08);
+        const ss = star.size * (0.6 + ce * 1.2) * twinkle;
+        star.sprite.scale.set(ss, ss, 1);
+        star.sprite.material.rotation = t * 1.8 + star.phase;
+        star.mat.opacity = Math.max(0, 1 - cf) * twinkle;
       }
     }
   }
@@ -2657,6 +3051,19 @@ export function createScene(canvasEl) {
     const l = lanes[lane];
     l.flash = Math.max(l.flash, 0.55);
     l.ring.scale.setScalar(state.view.ring * 1.1);
+    // Every tap blooms a hard circle splash plus a facet diamond pulse,
+    // even on an empty lane, so the hit ring always answers the finger.
+    const pos = worldPoint(lane, 0.05);
+    const sleeve = boss.palette === 'sleeve';
+    const color = sleeve ? 0xff7188 : l.color.getHex();
+    spawnBurst(pos, color, 9, sleeve ? 3.0 : 2.6);
+    spawnBurst(pos, 0xffffff, 4, 3.1);
+    spawnShape(pos, 0xffffff, TEX.ring, {
+      from: 0.34, to: 2.0, dur: 0.3, alpha: 0.86,
+    });
+    spawnShape(pos, color, TEX.diamond, {
+      from: 0.36, to: 1.42, dur: 0.38, alpha: 0.74, spin: 1.15,
+    });
   }
 
   // Visual-only flourishes for lanes that are not part of the current section.
@@ -2751,19 +3158,71 @@ export function createScene(canvasEl) {
     const l = lanes[lane];
     l.flash = 1;
     const perfect = quality === 'perfect';
-    state.shake = Math.min(0.16, state.shake + (perfect ? 0.025 : 0.016));
+    const great = quality === 'great';
+    const good = quality === 'good';
+    const bad = quality === 'bad';
+    state.shake = Math.min(0.16, state.shake + (perfect ? 0.03 : great ? 0.02 : good ? 0.014 : 0.01));
     const pos = worldPoint(lane, 0.05);
     const sleeve = boss.palette === 'sleeve';
     const primary = sleeve ? 0xff7188 : l.color;
-    spawnBurst(pos, primary, perfect ? 26 : 16, sleeve ? 4.8 : 3.5);
-    spawnBurst(pos, 0xffffff, perfect ? 10 : 5, perfect ? 5.2 : 3.6);
-    spawnShock(pos, sleeve ? 0xff335f : l.color.getHex(), sleeve ? 3.8 : (perfect ? 3.6 : 2.9));
-    spawnShock(pos, 0xffffff, perfect ? 2.5 : 1.8);
+    const primaryHex = sleeve ? 0xff7188 : l.color.getHex();
+    if (perfect) {
+      // PERFECT — wide double circle splash, white ring bloom and a strong
+      // faceted diamond pulse that spins as it expands.
+      spawnBurst(pos, primary, 26, sleeve ? 5.0 : 4.1);
+      spawnBurst(pos, 0xffffff, 12, 5.3);
+      spawnShock(pos, primaryHex, sleeve ? 4.0 : 3.8);
+      spawnShock(pos, 0xffffff, 2.5);
+      spawnShape(pos, 0xffffff, TEX.ring, {
+        from: 0.42, to: 4.4, dur: 0.44, alpha: 0.98,
+      });
+      spawnShape(pos, primaryHex, TEX.ring, {
+        from: 0.32, to: 3.25, dur: 0.52, alpha: 0.66,
+      });
+      spawnShape(pos, 0xffffff, TEX.diamond, {
+        from: 0.62, to: 3.45, dur: 0.52, alpha: 0.95, spin: 1.65,
+      });
+      spawnShape(pos, primaryHex, TEX.star, {
+        from: 0.18, to: 2.3, dur: 0.48, alpha: 0.8, spin: -1.2,
+      });
+    } else if (great) {
+      // GREAT — single crisp circle splash with a counter-spinning diamond.
+      spawnBurst(pos, primary, 16, sleeve ? 4.0 : 3.4);
+      spawnBurst(pos, 0xffffff, 6, 3.9);
+      spawnShock(pos, primaryHex, sleeve ? 3.2 : 2.8);
+      spawnShock(pos, 0xffffff, 1.7);
+      spawnShape(pos, 0xffffff, TEX.ring, {
+        from: 0.36, to: 3.0, dur: 0.36, alpha: 0.9,
+      });
+      spawnShape(pos, primaryHex, TEX.diamond, {
+        from: 0.48, to: 2.35, dur: 0.42, alpha: 0.86, spin: -1.3,
+      });
+    } else if (good) {
+      // GOOD — compact soft-violet ring with a small diamond tick.
+      spawnBurst(pos, 0xb7a6ff, 9, 2.7);
+      spawnShock(pos, 0xa8a5ff, 2.1);
+      spawnShape(pos, 0xd3ccff, TEX.ring, {
+        from: 0.3, to: 2.25, dur: 0.32, alpha: 0.8,
+      });
+      spawnShape(pos, 0xa8a5ff, TEX.diamond, {
+        from: 0.36, to: 1.55, dur: 0.36, alpha: 0.7, spin: 0.9,
+      });
+    } else if (bad) {
+      // BAD — orange fractured diamond with a tiny falling ring.
+      spawnBurst(pos, 0xff9b6a, 7, 2.0);
+      spawnShock(pos, 0xff7a5c, 1.55);
+      spawnShape(pos, 0xffb48a, TEX.diamond, {
+        from: 0.42, to: 1.65, dur: 0.3, alpha: 0.78, spin: 2.2, vy: -0.5,
+      });
+      spawnShape(pos, 0xff7a5c, TEX.ring, {
+        from: 1.8, to: 0.45, dur: 0.34, alpha: 0.6,
+      });
+    }
     if (sleeve) {
       // Shards leave the hit point as pale scarlet glass; their velocity and
       // brief ember memory distinguish Sleeve from the normal lane bursts.
-      spawnBurst(pos, 0xfff0e8, quality === 'perfect' ? 12 : 8, 5.6);
-      state.zoomKick = Math.min(1, state.zoomKick + (quality === 'perfect' ? 0.22 : 0.13));
+      spawnBurst(pos, 0xfff0e8, perfect ? 12 : 8, 5.6);
+      state.zoomKick = Math.min(1, state.zoomKick + (perfect ? 0.22 : 0.13));
       state.energyPulse = Math.min(1.5, state.energyPulse + 0.42);
     }
     // In INTENTION's libra/halo shots the lens leans toward the lane that just
@@ -2777,10 +3236,16 @@ export function createScene(canvasEl) {
   }
   function missFx(lane) {
     state.shake = Math.min(0.25, state.shake + 0.13);
-    const l = lanes[lane];
     const pos = worldPoint(lane, 0.05);
-    spawnBurst(pos, 0xff335f, 9, 1.4);
+    // MISS — a red ring snaps inward and collapses instead of blooming.
+    spawnBurst(pos, 0xff335f, 8, 1.3);
     spawnShock(pos, 0xff335f, 2.0);
+    spawnShape(pos, 0xff5577, TEX.ring, {
+      from: 2.4, to: 0.22, dur: 0.36, alpha: 0.85,
+    });
+    spawnShape(pos, 0x8a1834, TEX.diamond, {
+      from: 1.15, to: 0.25, dur: 0.4, alpha: 0.7, spin: -1.8, vy: -0.8,
+    });
   }
 
   // ------------------------------------------------------------ update
@@ -2832,6 +3297,7 @@ export function createScene(canvasEl) {
         : (boss.intro ? 0.5 : 0.38));
     }
     updateBoss(dt, t);
+    updatePlanet(dt, t, pulse, beatPhase);
 
     // stage motion
     stage.position.y = v.y + Math.sin(t * 0.65) * 0.035 + pulse * (boss.palette === 'sleeve' ? 0.16 : 0.03);
@@ -2942,16 +3408,12 @@ export function createScene(canvasEl) {
     }
     const showField = (!boss.active || boss.fieldFade > 0.03) && !boss.fieldHidden;
     laneRoot.visible = showField;
-    hitLine.visible = showField;
     updateLaneScreen();
     for (let i = 0; i < 8; i++) {
       const l = lanes[i];
       l.line.material.rotation = -l.screenAngle;
       l.beam.material.rotation = -l.screenAngle;
     }
-    hitLine.scale.x = (v.spacing * (state.keyCount - 1) + v.ring * 1.5) * v.spread;
-    hitLine.material.opacity = (0.45 + pulse * 0.3 + state.energy * 0.15 + clickPulse * 0.16)
-      * (boss.active ? boss.fieldFade : 1);
 
     // camera
     if (boss.active && boss.cameraLock) {
@@ -3140,6 +3602,27 @@ export function createScene(canvasEl) {
       if (s.life <= 0) s.sprite.visible = false;
     }
 
+    // Tweened shape sprites: circle ripples, diamond pulses and star bursts
+    // used by tap splashes, per-judgement hits and the planet drop.
+    for (const fx of shapeFxs) {
+      if (fx.life <= 0) continue;
+      fx.life -= dt;
+      if (fx.life <= 0) {
+        fx.sprite.visible = false;
+        continue;
+      }
+      const p = 1 - fx.life / fx.max;
+      const e = 1 - Math.pow(1 - p, 2.2);
+      const sc = fx.from + (fx.to - fx.from) * e;
+      fx.sprite.scale.set(sc, sc, 1);
+      fx.sprite.position.x += fx.vx * dt;
+      fx.sprite.position.y += fx.vy * dt;
+      fx.sprite.position.z += fx.vz * dt;
+      fx.sprite.material.rotation += fx.spin * dt;
+      fx.sprite.material.opacity = fx.alpha * Math.pow(Math.max(0, 1 - p), 1.45);
+      fx.sprite.visible = true;
+    }
+
     // beat echoes
     for (const e of echoes) {
       if (e.delay > 0) {
@@ -3193,18 +3676,13 @@ export function createScene(canvasEl) {
     laneScreenXs, laneScreenPoints, laneScreenGeometry, laneScreenAngle,
     setPreviewLanes, setCity, setTempo,
     setTheme(theme) {
-      boss.theme = theme === 'intention' ? 'intention' : 'untouchable';
-      if (theme === 'sleeve') {
-        boss.palette = 'sleeve';
-        for (let i = 0; i < 8; i++) {
-          lanes[i].color.set(SLEEVE_LANE_COLORS[i]);
-          lanes[i].targetColor.copy(lanes[i].color);
-        }
-        hitLineMat.color.set('#ff1744');
-      }
+      boss.theme = theme === 'intention' ? 'intention'
+        : theme === 'planet' ? 'planet'
+        : theme === 'sleeve' ? 'sleeve' : 'untouchable';
+      applyBossPalette();
     },
     setClock, clockTick, clockReset,
-    setBoss, bossCameraEvent, bossGlitch, bossTick, windFx, freeNotePose,
+    setBoss, bossCameraEvent, bossGlitch, bossTick, windFx, freeNotePose, convergePose,
     startGameOver, resetGameOver,
     setIntentionPhase: (phase) => intention.setPhase(phase),
     intentionPulse: (power) => intention.beat(power),
@@ -3215,6 +3693,7 @@ export function createScene(canvasEl) {
     startPendulum, stopPendulum, swingResolve, swingWhiff, pendulumReset, pendulumTargetScreen,
     pendulum,
     pressFx, hitFx, missFx, ghostFx, echoFx, pulseFx, burstFx, vibeFx, motionEvent,
+    planetDrop,
     clearGhosts, layout, dispose,
     get noteSpeed() { return state.noteSpeed; },
     set noteSpeed(v) { state.noteSpeed = v; },
