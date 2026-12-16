@@ -5,6 +5,7 @@ import { CHART as untouchable } from './charts/untouchable.js';
 import { CHART as intention } from './charts/intention.js';
 import { CHART as intentionChaos } from './charts/intention-chaos.js';
 import { CHART as sleeve } from './charts/sleeve.js';
+import { CHART as planet } from './charts/planet.js';
 
 // Track metadata is intentionally separate from the generated chart: the menu
 // can show a track before its audio has been decoded.
@@ -107,6 +108,22 @@ export const TRACKS = [
     theme: 'sleeve',
     fadeStart: 198.7,
     fadeEnd: 201.9,
+  },
+  {
+    id: 'planet',
+    title: 'PLANET AND PLANTS',
+    shortTitle: 'PLANET AND PLANTS',
+    artist: 'Nakunaru',
+    bpm: 200,
+    duration: 152.21,
+    audio: './audio/planet-and-plants.mp3',
+    laneLabel: '4 · 6 · 8',
+    blurb: 'Orbital garden • ring pulse • beat-drop doubles',
+    accent: '#ffd166',
+    chart: planet,
+    theme: 'planet',
+    fadeStart: 144.6,
+    fadeEnd: 148.4,
   },
 ];
 

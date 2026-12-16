@@ -1,0 +1,155 @@
+// Designed vector rank emblems. Every tier is drawn as geometric tech
+// lettering (paths/facets/circuit details), never as a font glyph.
+let seq = 0;
+
+const TIERS = {
+  'S+': {
+    a: '#fff6c8', b: '#ffd166', c: '#ff7ad9', d: '#65e5ff', glow: '#ffd166', accent: '#fff6c8',
+  },
+  S: {
+    a: '#fff7d6', b: '#ffd166', c: '#ff9a5c', d: '#ffd166', glow: '#ffc24d', accent: '#fff3c2',
+  },
+  A: {
+    a: '#ffd0f0', b: '#ff6bcb', c: '#b78cff', d: '#ff5fd2', glow: '#ff5fd2', accent: '#ffd6f2',
+  },
+  B: {
+    a: '#d9fbff', b: '#5ee7ff', c: '#4f7cff', d: '#5ee7ff', glow: '#5ee7ff', accent: '#e3fcff',
+  },
+  C: {
+    a: '#fff0c2', b: '#ffc45c', c: '#ff7a59', d: '#ffb347', glow: '#ffb347', accent: '#ffe9bd',
+  },
+  D: {
+    a: '#e8edff', b: '#98abff', c: '#5b6cff', d: '#8fa7ff', glow: '#8fa7ff', accent: '#eef1ff',
+  },
+  F: {
+    a: '#ffd0d8', b: '#ff5c82', c: '#b3123d', d: '#ff4e75', glow: '#ff4e75', accent: '#ffe0e6',
+  },
+};
+
+function frame(id) {
+  return `
+    <g class="rg-frame" fill="none" stroke="url(#${id}-acc)" stroke-width="1.4" opacity=".62">
+      <path d="M10 30V12h18M212 30V12h-18M10 140v18h18M212 140v18h-18"/>
+      <circle cx="24" cy="24" r="2" fill="url(#${id}-acc)" stroke="none"/>
+      <circle cx="198" cy="146" r="2" fill="url(#${id}-acc)" stroke="none"/>
+      <path d="M38 152h20M176 18h16" stroke-dasharray="2 4"/>
+    </g>`;
+}
+
+const GLYPHS = {
+  S: (id, t) => `
+    ${frame(id)}
+    <g class="rg-main">
+      <path d="M176 42 L72 26 L43 46 V72 L63 88 H158 L177 106 V136 L148 154 L48 144"
+        fill="none" stroke="url(#${id}-main)" stroke-width="27" stroke-linejoin="miter" stroke-linecap="butt"/>
+      <path d="M176 42 L72 26 L43 46 V72 L63 88 H158 L177 106 V136 L148 154 L48 144"
+        fill="none" stroke="url(#${id}-main)" stroke-width="11" stroke-linejoin="miter" opacity=".78" filter="url(#${id}-blur)"/>
+      <path d="M170 40 L70 25 L50 42" fill="none" stroke="${t.accent}" stroke-width="3.2" opacity=".82"/>
+      <path d="M170 140 L148 148 L58 140" fill="none" stroke="${t.accent}" stroke-width="3.2" opacity=".62"/>
+      <path d="M54 62h16M156 112h12" stroke="#050712" stroke-width="4" opacity=".55"/>
+      <circle cx="48" cy="128" r="3.4" fill="${t.accent}"/>
+      <circle cx="166" cy="130" r="2.8" fill="${t.accent}" opacity=".8"/>
+    </g>`,
+  'S+': (id, t) => `
+    ${frame(id)}
+    <g class="rg-main" transform="translate(-4 0) scale(.82 1)">
+      <path d="M176 42 L72 26 L43 46 V72 L63 88 H158 L177 106 V136 L148 154 L48 144"
+        fill="none" stroke="url(#${id}-main)" stroke-width="28" stroke-linejoin="miter"/>
+      <path d="M170 40 L70 25 L50 42" fill="none" stroke="${t.accent}" stroke-width="3.4" opacity=".85"/>
+      <path d="M54 62h17M155 112h13" stroke="#050712" stroke-width="4" opacity=".5"/>
+    </g>
+    <g class="rg-plus" transform="translate(194 82)">
+      <path d="M0 -34V34M-27 0H27" stroke="url(#${id}-plus)" stroke-width="16" stroke-linecap="square"/>
+      <path d="M0 -34V34M-27 0H27" stroke="#fff" stroke-width="3" opacity=".65"/>
+      <circle cx="0" cy="0" r="7" fill="#070b1f" stroke="${t.accent}" stroke-width="2"/>
+    </g>`,
+  A: (id, t) => `
+    ${frame(id)}
+    <g class="rg-main">
+      <path fill-rule="evenodd" d="M110 18 L30 152 H72 L84 124 H136 L148 152 H190 Z
+        M110 64 L90 100 H130 Z"
+        fill="url(#${id}-main)" stroke="url(#${id}-acc)" stroke-width="2.5" stroke-linejoin="miter"/>
+      <path d="M110 18 L30 152 H52 L104 52 Z" fill="${t.accent}" opacity=".28"/>
+      <path d="M84 124 H136" stroke="#050712" stroke-width="5" opacity=".42"/>
+      <path d="M58 144 H78 M146 144 H172" stroke="${t.accent}" stroke-width="2.4" opacity=".85"/>
+      <circle cx="110" cy="48" r="3" fill="${t.accent}"/>
+    </g>`,
+  B: (id, t) => `
+    ${frame(id)}
+    <g class="rg-main">
+      <path fill-rule="evenodd" d="M44 24 H128 L170 48 V72 L146 88 L176 108 V138 L136 154 H44 Z
+        M84 50 V74 H122 L136 64 V58 L122 50 Z
+        M84 104 V130 H128 L142 120 V114 L128 104 Z"
+        fill="url(#${id}-main)" stroke="url(#${id}-acc)" stroke-width="2.5" stroke-linejoin="miter"/>
+      <path d="M44 24 H66 V154 H44 Z" fill="${t.accent}" opacity=".25"/>
+      <path d="M98 28 V150" stroke="#050712" stroke-width="3.4" opacity=".28"/>
+      <path d="M60 34 H70 M60 124 H70" stroke="${t.accent}" stroke-width="2.4" opacity=".9"/>
+      <circle cx="158" cy="84" r="3.2" fill="${t.accent}"/>
+    </g>`,
+  C: (id, t) => `
+    ${frame(id)}
+    <g class="rg-main">
+      <path d="M180 42 L142 24 H76 L42 54 V116 L76 148 H142 L180 130"
+        fill="none" stroke="url(#${id}-main)" stroke-width="27" stroke-linejoin="miter"/>
+      <path d="M180 42 L142 24 H76 L42 54 V116 L76 148 L180 130"
+        fill="none" stroke="${t.accent}" stroke-width="3" opacity=".55"/>
+      <path d="M170 48 H146 M170 124 H146" stroke="#050712" stroke-width="5" opacity=".4"/>
+      <rect x="166" y="78" width="20" height="12" fill="${t.accent}" opacity=".82"/>
+      <circle cx="58" cy="84" r="3.2" fill="${t.accent}"/>
+    </g>`,
+  D: (id, t) => `
+    ${frame(id)}
+    <g class="rg-main">
+      <path fill-rule="evenodd" d="M42 26 H112 L176 58 V112 L112 148 H42 Z
+        M86 54 V120 H110 L140 102 V70 L110 54 Z"
+        fill="url(#${id}-main)" stroke="url(#${id}-acc)" stroke-width="2.5" stroke-linejoin="miter"/>
+      <path d="M42 26 H64 V148 H42 Z" fill="${t.accent}" opacity=".24"/>
+      <path d="M154 62 V108" stroke="${t.accent}" stroke-width="2.5" opacity=".85"/>
+      <path d="M56 36 H68 M56 136 H68" stroke="${t.accent}" stroke-width="2.2"/>
+      <circle cx="162" cy="58" r="2.8" fill="${t.accent}"/>
+    </g>`,
+  F: (id, t) => `
+    ${frame(id)}
+    <g class="rg-main">
+      <path d="M48 24 H174 V54 H92 V76 H156 V104 H92 V150 H48 Z"
+        fill="url(#${id}-main)" stroke="url(#${id}-acc)" stroke-width="2.5" stroke-linejoin="miter"/>
+      <path d="M48 24 H72 V150 H48 Z" fill="${t.accent}" opacity=".25"/>
+      <path d="M158 30 L108 146" stroke="#050712" stroke-width="5" opacity=".28"/>
+      <path d="M150 36 H164 M150 128 H164" stroke="${t.accent}" stroke-width="2.4" opacity=".85"/>
+      <circle cx="170" cy="130" r="3" fill="${t.accent}"/>
+    </g>`,
+};
+
+export function rankGlyph(rank) {
+  const key = TIERS[rank] ? rank : 'S';
+  const t = TIERS[key];
+  const id = `rg${++seq}`;
+  const cls = key === 'S+' ? 'splus' : key.toLowerCase();
+  return `<svg class="rank-glyph rg-${cls}" viewBox="0 0 222 170" role="img" aria-label="Rank ${key}" xmlns="http://www.w3.org/2000/svg">
+    <defs>
+      <linearGradient id="${id}-main" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0" stop-color="${t.a}"/>
+        <stop offset=".42" stop-color="${t.b}"/>
+        <stop offset=".78" stop-color="${t.c}"/>
+        <stop offset="1" stop-color="${t.d}"/>
+      </linearGradient>
+      <linearGradient id="${id}-acc" x1="0" y1="0" x2="1" y2="0">
+        <stop offset="0" stop-color="${t.a}"/>
+        <stop offset=".5" stop-color="${t.glow}"/>
+        <stop offset="1" stop-color="${t.c}"/>
+      </linearGradient>
+      <linearGradient id="${id}-plus" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0" stop-color="#fff6c8"/>
+        <stop offset=".45" stop-color="#ffd166"/>
+        <stop offset=".75" stop-color="#ff7ad9"/>
+        <stop offset="1" stop-color="#65e5ff"/>
+      </linearGradient>
+      <filter id="${id}-blur" x="-30%" y="-30%" width="160%" height="160%">
+        <feGaussianBlur stdDeviation="7"/>
+      </filter>
+    </defs>
+    <g filter="drop-shadow(0 0 10px ${t.glow}AA) drop-shadow(0 0 24px ${t.glow}55)">
+      ${GLYPHS[key](id, t)}
+    </g>
+  </svg>`;
+}

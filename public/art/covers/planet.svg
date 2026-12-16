@@ -1,0 +1,89 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 180" width="320" height="180" role="img" aria-label="PLANET AND PLANTS cover art">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#070b1f"/>
+      <stop offset="0.48" stop-color="#17123d"/>
+      <stop offset="1" stop-color="#07352f"/>
+    </linearGradient>
+    <radialGradient id="planet" cx="0.34" cy="0.3" r="0.76">
+      <stop offset="0" stop-color="#fff4b8"/>
+      <stop offset="0.34" stop-color="#ffd166"/>
+      <stop offset="0.7" stop-color="#ff8a5c"/>
+      <stop offset="1" stop-color="#8a2f7d"/>
+    </radialGradient>
+    <radialGradient id="planet2" cx="0.36" cy="0.3" r="0.75">
+      <stop offset="0" stop-color="#d6fbff"/>
+      <stop offset="0.46" stop-color="#65e5ff"/>
+      <stop offset="1" stop-color="#3e3ea8"/>
+    </radialGradient>
+    <linearGradient id="leaf" x1="0" y1="1" x2="1" y2="0">
+      <stop offset="0" stop-color="#37c99b"/>
+      <stop offset="0.55" stop-color="#9cffb0"/>
+      <stop offset="1" stop-color="#ffe9a8"/>
+    </linearGradient>
+    <linearGradient id="ring" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#fff6cf"/>
+      <stop offset="0.4" stop-color="#ffd166"/>
+      <stop offset="0.76" stop-color="#ff7ad9"/>
+      <stop offset="1" stop-color="#65e5ff"/>
+    </linearGradient>
+    <linearGradient id="title" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#fff9df"/>
+      <stop offset="0.55" stop-color="#ffd166"/>
+      <stop offset="1" stop-color="#7cf0c4"/>
+    </linearGradient>
+    <filter id="glow" x="-60%" y="-60%" width="220%" height="220%">
+      <feGaussianBlur stdDeviation="3" result="b"/>
+      <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+  </defs>
+  <rect width="320" height="180" fill="url(#bg)"/>
+  <g fill="#fff">
+    <circle cx="24" cy="24" r="1.2" opacity="0.8"/>
+    <circle cx="58" cy="42" r="0.8" opacity="0.55"/>
+    <circle cx="148" cy="20" r="1" opacity="0.8"/>
+    <circle cx="236" cy="30" r="1.4" opacity="0.65"/>
+    <circle cx="292" cy="52" r="0.9" opacity="0.6"/>
+    <circle cx="270" cy="160" r="1.1" opacity="0.65"/>
+    <circle cx="30" cy="154" r="1" opacity="0.55"/>
+    <circle cx="104" cy="164" r="0.8" opacity="0.5"/>
+  </g>
+  <!-- orbit rings -->
+  <g fill="none" stroke="url(#ring)" filter="url(#glow)">
+    <ellipse cx="178" cy="86" rx="112" ry="43" transform="rotate(-18 178 86)" stroke-width="1.5" opacity="0.72"/>
+    <ellipse cx="178" cy="86" rx="82" ry="29" transform="rotate(14 178 86)" stroke-width="1" opacity="0.45"/>
+    <ellipse cx="178" cy="86" rx="136" ry="56" transform="rotate(-7 178 86)" stroke-width="0.7" opacity="0.3" stroke-dasharray="3 7"/>
+  </g>
+  <!-- central golden planet -->
+  <g transform="translate(180 86)" filter="url(#glow)">
+    <circle r="44" fill="url(#planet)"/>
+    <path d="M-39 -12 Q-9 -25 39 -10" fill="none" stroke="#fff7d6" stroke-width="3" opacity="0.38"/>
+    <path d="M-38 10 Q-5 0 39 14" fill="none" stroke="#8f2d73" stroke-width="5" opacity="0.28"/>
+    <ellipse rx="62" ry="17" transform="rotate(-21)" fill="none" stroke="url(#ring)" stroke-width="5" opacity="0.86"/>
+    <ellipse rx="62" ry="17" transform="rotate(-21)" fill="none" stroke="#fff8de" stroke-width="1.2" opacity="0.7"/>
+  </g>
+  <!-- cyan moon -->
+  <g transform="translate(78 54)" filter="url(#glow)">
+    <circle r="21" fill="url(#planet2)"/>
+    <ellipse rx="31" ry="8" transform="rotate(28)" fill="none" stroke="#b6f7ff" stroke-width="2.3" opacity="0.7"/>
+  </g>
+  <!-- growing plants from the floating garden -->
+  <g transform="translate(38 178)" filter="url(#glow)">
+    <path d="M48 0 C44 -38 35 -68 12 -94" fill="none" stroke="#6ee7b7" stroke-width="2.4" stroke-linecap="round"/>
+    <path d="M34 -42 C10 -46 -6 -37 -13 -22 C5 -18 25 -27 34 -42Z" fill="url(#leaf)"/>
+    <path d="M31 -60 C48 -78 67 -79 82 -70 C69 -53 48 -50 31 -60Z" fill="url(#leaf)" opacity="0.92"/>
+    <path d="M18 -79 C7 -100 14 -117 30 -127 C37 -108 31 -89 18 -79Z" fill="url(#leaf)" opacity="0.86"/>
+    <circle cx="11" cy="-96" r="4" fill="#fff4b8" filter="url(#glow)"/>
+  </g>
+  <g transform="translate(274 178)" filter="url(#glow)" opacity="0.85">
+    <path d="M-4 0 C-8 -30 -19 -55 -32 -74" fill="none" stroke="#65e5ff" stroke-width="2" stroke-linecap="round"/>
+    <path d="M-20 -41 C-40 -43 -54 -33 -59 -20 C-42 -18 -27 -27 -20 -41Z" fill="#65e5ff" opacity="0.78"/>
+    <path d="M-26 -58 C-15 -73 -1 -75 10 -67 C0 -52 -14 -49 -26 -58Z" fill="#9cffb0" opacity="0.8"/>
+  </g>
+  <!-- wordmark -->
+  <g filter="url(#glow)">
+    <text x="16" y="30" font-family="Arial, Helvetica, sans-serif" font-size="9" letter-spacing="3.4" fill="#9cffb0" opacity="0.92">NAKUNARU</text>
+    <text x="15" y="156" font-family="Arial, Helvetica, sans-serif" font-size="23" font-weight="900" letter-spacing="1.2" fill="url(#title)">PLANET</text>
+    <text x="16" y="174" font-family="Arial, Helvetica, sans-serif" font-size="11" letter-spacing="4.4" fill="#b9f6e4">AND PLANTS</text>
+  </g>
+</svg>
