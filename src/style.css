@@ -278,7 +278,7 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
 /* ---------------- overlays ---------------- */
 .overlay{
   position:absolute;inset:0;z-index:10;display:flex;align-items:center;justify-content:center;
-  opacity:0;visibility:hidden;transition:opacity .4s ease, visibility .4s;
+  opacity:0;visibility:hidden;transition:opacity .4s ease, visibility 0s linear .4s;
   padding:clamp(18px,4vw,60px);
   background:
     radial-gradient(ellipse at 68% 42%, rgba(15,24,54,.42), transparent 60%),
@@ -286,7 +286,7 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
   backdrop-filter:blur(2px);
   overflow:auto;
 }
-.overlay.show{opacity:1;visibility:visible}
+.overlay.show{opacity:1;visibility:visible;transition:opacity .4s ease, visibility 0s linear 0s}
 .overlay::before{
   content:"";position:absolute;inset:0;pointer-events:none;
   background-image:
@@ -1685,9 +1685,9 @@ body.chaos-mode .start-copy,body.chaos-mode .start-side{position:relative;z-inde
 .story-screen{
   position:fixed;inset:0;z-index:44;display:flex;align-items:center;justify-content:center;
   padding:clamp(16px,4vw,54px);background:rgba(2,3,10,.88);backdrop-filter:blur(16px);
-  opacity:0;visibility:hidden;transition:opacity .36s ease,visibility .36s;overflow:auto;
+  opacity:0;visibility:hidden;transition:opacity .36s ease,visibility 0s linear .36s;overflow:auto;
 }
-.story-screen.show{opacity:1;visibility:visible}
+.story-screen.show{opacity:1;visibility:visible;transition:opacity .36s ease,visibility 0s linear 0s}
 .story-screen::before{
   content:"";position:fixed;inset:0;pointer-events:none;
   background:

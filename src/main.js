@@ -382,14 +382,25 @@ function setMod(id, on) {
   applyModsUI();
 }
 
+// Move keyboard focus into a dialog once its fade-in makes the target
+// focusable. Child transitions can keep computed visibility hidden for a beat,
+// so retry briefly instead of dropping focus on the floor.
+function focusWhenVisible(getTarget, tries = 0) {
+  const el = getTarget();
+  if (!el || !el.isConnected) return;
+  if (getComputedStyle(el).visibility !== 'hidden') {
+    el.focus({ preventScroll: true });
+    if (document.activeElement === el) return;
+  }
+  if (tries < 24) setTimeout(() => focusWhenVisible(getTarget, tries + 1), 50);
+}
+
 function openMods() {
   if (gameState !== 'menu' && gameState !== 'boot') return;
   dom.modScreen?.classList.add('show');
   dom.modScreen?.setAttribute('aria-hidden', 'false');
   dom.modBtn?.setAttribute('aria-expanded', 'true');
-  setTimeout(() => {
-    if (dom.modScreen?.classList.contains('show')) dom.modItems[0]?.focus({ preventScroll: true });
-  }, 40);
+  focusWhenVisible(() => (dom.modScreen?.classList.contains('show') ? dom.modItems[0] : null));
 }
 
 function closeMods() {
@@ -431,9 +442,7 @@ function openSettings() {
   dom.settingsScreen?.classList.add('show');
   dom.settingsScreen?.setAttribute('aria-hidden', 'false');
   dom.settingsBtn?.setAttribute('aria-expanded', 'true');
-  setTimeout(() => {
-    if (dom.settingsScreen?.classList.contains('show')) dom.autoplayToggle?.focus({ preventScroll: true });
-  }, 40);
+  focusWhenVisible(() => (dom.settingsScreen?.classList.contains('show') ? dom.autoplayToggle : null));
 }
 function closeSettings() {
   dom.settingsScreen?.classList.remove('show');
@@ -479,10 +488,18 @@ function renderStoryScreen() {
   }
 }
 
+function storyFocusables() {
+  if (!dom.storyScreen) return [];
+  return [...dom.storyScreen.querySelectorAll('button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])')]
+    .filter((el) => !el.disabled && el.getClientRects().length > 0);
+}
 function openStory() {
   renderStoryScreen();
   dom.storyScreen?.classList.add('show');
   dom.storyScreen?.setAttribute('aria-hidden', 'false');
+  focusWhenVisible(() => (
+    dom.storyScreen?.classList.contains('show') ? (dom.storyClose || storyFocusables()[0]) : null
+  ));
 }
 function closeStory() {
   const wasOpen = !!dom.storyScreen?.classList.contains('show');
@@ -2189,6 +2206,16 @@ function keyDown(e) {
     if (e.code === 'Escape') {
       e.preventDefault();
       closeStory();
+    } else if (e.code === 'Tab') {
+      const items = storyFocusables();
+      if (items.length) {
+        e.preventDefault();
+        const at = items.indexOf(document.activeElement);
+        const next = e.shiftKey
+          ? (at <= 0 ? items.length - 1 : at - 1)
+          : (at < 0 || at === items.length - 1 ? 0 : at + 1);
+        items[next].focus({ preventScroll: true });
+      }
     }
     return;
   }
