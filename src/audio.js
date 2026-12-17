@@ -79,6 +79,26 @@ export class AudioEngine {
     }
   }
 
+  // Must be called from a user gesture. Decodes happen on load, but mobile
+  // browsers only let the context run after resume() and a silent source.
+  async unlock() {
+    if (!this.ctx) {
+      try {
+        this.ctx = new (window.AudioContext || window.webkitAudioContext)({ latencyHint: 'interactive' });
+      } catch { return; }
+    }
+    if (this.ctx.state !== 'running') {
+      try { await this.ctx.resume(); } catch { /* noop */ }
+    }
+    try {
+      const silent = this.ctx.createBuffer(1, 1, 22050);
+      const src = this.ctx.createBufferSource();
+      src.buffer = silent;
+      src.connect(this.ctx.destination);
+      src.start(0);
+    } catch { /* noop */ }
+  }
+
   // One-shot celebration audio (Full Recall) on its own gain, independent of
   // the chart transport and the lane hit clicks.
   playStinger(url, volume = 0.8) {

@@ -22,6 +22,12 @@ const SLEEVE_LANE_COLORS = [
 ];
 
 
+// SECULO SECULORUM bathes the field in temple gold, rose and candle cream.
+const SECULO_LANE_COLORS = [
+  '#ffe6a0', '#ffd166', '#ffb347', '#ff9b6a',
+  '#ff8fb8', '#ffd166', '#ffe6a0', '#fff2c4',
+];
+
 // The boss field trades the neon palette for candlelight: mirror-symmetric
 // crimson edges, gold inner lanes, and bone-white centres.
 const BOSS_LANE_COLORS = [
@@ -933,6 +939,131 @@ function bossFloorTexture() {
   return t;
 }
 
+// Warm blossom texture for SECULO SECULORUM's flower storm. Petals stay white
+// so individual sprites can be tinted pink, cream or gold.
+function seculoFlowerTexture() {
+  const [c, x] = canvas(128, 128);
+  x.translate(64, 64);
+  const halo = x.createRadialGradient(0, 0, 4, 0, 0, 62);
+  halo.addColorStop(0, 'rgba(255,255,255,.34)');
+  halo.addColorStop(1, 'rgba(255,255,255,0)');
+  x.fillStyle = halo; x.beginPath(); x.arc(0, 0, 62, 0, Math.PI * 2); x.fill();
+  for (let i = 0; i < 5; i++) {
+    x.save(); x.rotate((i / 5) * Math.PI * 2);
+    const g = x.createRadialGradient(0, -18, 2, 0, -20, 25);
+    g.addColorStop(0, 'rgba(255,255,255,.98)');
+    g.addColorStop(0.68, 'rgba(255,246,236,.9)');
+    g.addColorStop(1, 'rgba(255,220,235,0)');
+    x.fillStyle = g;
+    x.beginPath(); x.ellipse(0, -22, 14, 24, 0, 0, Math.PI * 2); x.fill();
+    x.restore();
+  }
+  const core = x.createRadialGradient(0, 0, 0, 0, 0, 13);
+  core.addColorStop(0, '#fffbe8');
+  core.addColorStop(0.5, '#ffd166');
+  core.addColorStop(1, 'rgba(255,170,50,0)');
+  x.fillStyle = core; x.beginPath(); x.arc(0, 0, 13, 0, Math.PI * 2); x.fill();
+  return tex(c);
+}
+
+// Polished honey-marble temple floor with gold inlay lines and a bright aisle.
+function seculoFloorTexture() {
+  const [c, x] = canvas(512, 1024);
+  const base = x.createLinearGradient(0, 0, 0, 1024);
+  base.addColorStop(0, '#6b3a0c');
+  base.addColorStop(0.42, '#3a1d06');
+  base.addColorStop(1, '#1c0c03');
+  x.fillStyle = base; x.fillRect(0, 0, 512, 1024);
+  // luminous centre aisle
+  const aisle = x.createLinearGradient(0, 0, 512, 0);
+  aisle.addColorStop(0, 'rgba(255,210,120,0)');
+  aisle.addColorStop(0.36, 'rgba(255,210,120,.12)');
+  aisle.addColorStop(0.5, 'rgba(255,240,190,.32)');
+  aisle.addColorStop(0.64, 'rgba(255,210,120,.12)');
+  aisle.addColorStop(1, 'rgba(255,210,120,0)');
+  x.fillStyle = aisle; x.fillRect(0, 0, 512, 1024);
+  // tile grid
+  x.strokeStyle = 'rgba(255,220,150,.18)'; x.lineWidth = 2;
+  for (let i = 0; i <= 8; i++) {
+    x.beginPath(); x.moveTo(i * 64, 0); x.lineTo(i * 64, 1024); x.stroke();
+  }
+  for (let i = 0; i <= 16; i++) {
+    x.beginPath(); x.moveTo(0, i * 64); x.lineTo(512, i * 64); x.stroke();
+  }
+  // diamond inlays
+  x.strokeStyle = 'rgba(255,238,190,.34)'; x.lineWidth = 3;
+  for (let row = 0; row < 8; row++) {
+    for (let col = 0; col < 4; col++) {
+      const cx = 64 + col * 128 + (row % 2 ? 64 : 0);
+      const cy = 64 + row * 128;
+      x.beginPath();
+      x.moveTo(cx, cy - 38); x.lineTo(cx + 38, cy); x.lineTo(cx, cy + 38); x.lineTo(cx - 38, cy);
+      x.closePath(); x.stroke();
+    }
+  }
+  // soft gold dust
+  for (let i = 0; i < 90; i++) {
+    x.fillStyle = `rgba(255,225,160,${0.02 + Math.random() * 0.05})`;
+    x.fillRect(Math.random() * 512, Math.random() * 1024, 1 + Math.random() * 3, 1 + Math.random() * 3);
+  }
+  const t = tex(c);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.repeat.set(4, 9);
+  return t;
+}
+
+// Sanctuary monstrance / rose window: concentric gold rings, petals and rays.
+function seculoRoseTexture() {
+  const [c, x] = canvas(512, 512);
+  x.translate(256, 256);
+  const halo = x.createRadialGradient(0, 0, 18, 0, 0, 250);
+  halo.addColorStop(0, 'rgba(255,250,230,.95)');
+  halo.addColorStop(0.16, 'rgba(255,224,150,.8)');
+  halo.addColorStop(0.42, 'rgba(255,170,70,.34)');
+  halo.addColorStop(0.72, 'rgba(255,140,90,.08)');
+  halo.addColorStop(1, 'rgba(255,140,90,0)');
+  x.fillStyle = halo; x.beginPath(); x.arc(0, 0, 250, 0, Math.PI * 2); x.fill();
+  // long rays
+  x.save(); x.shadowColor = '#ffe6a8'; x.shadowBlur = 18;
+  for (let i = 0; i < 24; i++) {
+    x.save(); x.rotate((i / 24) * Math.PI * 2);
+    x.fillStyle = i % 3 ? 'rgba(255,224,150,.34)' : 'rgba(255,250,230,.55)';
+    x.beginPath();
+    x.moveTo(-5, -68); x.lineTo(0, i % 2 ? -236 : -204); x.lineTo(5, -68);
+    x.closePath(); x.fill();
+    x.restore();
+  }
+  x.restore();
+  // concentric rings
+  x.save();
+  x.strokeStyle = 'rgba(255,240,200,.5)'; x.lineWidth = 2;
+  x.beginPath(); x.arc(0, 0, 152, 0, Math.PI * 2); x.stroke();
+  x.strokeStyle = 'rgba(255,209,102,.8)'; x.lineWidth = 5;
+  x.setLineDash([18, 12]);
+  x.beginPath(); x.arc(0, 0, 118, 0, Math.PI * 2); x.stroke();
+  x.restore();
+  // petal rose
+  x.save(); x.shadowColor = '#ffd166'; x.shadowBlur = 20;
+  for (let i = 0; i < 12; i++) {
+    x.save(); x.rotate((i / 12) * Math.PI * 2);
+    const g = x.createRadialGradient(0, -50, 2, 0, -54, 42);
+    g.addColorStop(0, 'rgba(255,252,236,.96)');
+    g.addColorStop(0.55, 'rgba(255,196,120,.82)');
+    g.addColorStop(1, 'rgba(255,140,120,.2)');
+    x.fillStyle = g;
+    x.beginPath(); x.ellipse(0, -58, 20, 42, 0, 0, Math.PI * 2); x.fill();
+    x.restore();
+  }
+  x.restore();
+  const core = x.createRadialGradient(0, 0, 0, 0, 0, 46);
+  core.addColorStop(0, '#ffffff');
+  core.addColorStop(0.42, '#fff6d4');
+  core.addColorStop(0.8, '#ffd166');
+  core.addColorStop(1, 'rgba(255,180,80,0)');
+  x.fillStyle = core; x.beginPath(); x.arc(0, 0, 46, 0, Math.PI * 2); x.fill();
+  return tex(c);
+}
+
 // ---------------------------------------------------------------- scene
 export function createScene(canvasEl) {
   const isMobile = matchMedia('(pointer: coarse)').matches;
@@ -968,6 +1099,8 @@ export function createScene(canvasEl) {
     cityFar: cityTexture(0x1f3c5a, false), cityNear: cityTexture(0x6b2a44, true),
     clockFace: clockFaceTexture(), clockHand: clockHandTexture(), clockDial: clockDialTexture(),
     floatNote: floatNoteTexture(), pendulumRod: pendulumRodTexture(),
+    seculoFlower: seculoFlowerTexture(), seculoFloor: seculoFloorTexture(),
+    seculoRose: seculoRoseTexture(),
     gothicA: gothicWindowTexture(1), gothicB: gothicWindowTexture(2),
     rose: roseWindowTexture(), bossClock: bossClockTexture(), bossBack: bossClockBackTexture(),
     bossFloor: bossFloorTexture(), naveSide: naveWallTexture(3), naveEnd: naveWallTexture(7),
@@ -1212,6 +1345,335 @@ export function createScene(canvasEl) {
     centerLife: 0,
     centerPower: 1,
   };
+
+  // ------------------------------------------------------------ seculo stage
+  // SECULO SECULORUM's golden temple hall: a warm marble floor, two rows of
+  // instanced gold columns under a run of arches, a glowing sanctuary rose,
+  // drifting blossoms, floating musical notes and beat-driven tweens. The
+  // whole set fades in only for its theme so every other track stays untouched.
+  const seculoRoot = new THREE.Group();
+  seculoRoot.name = 'seculoStage';
+  seculoRoot.visible = false;
+  bg.add(seculoRoot);
+
+  const seculoMats = [];
+  const seculoGlowMats = [];
+  function seculoMat(mat, base = 1) {
+    mat.transparent = true;
+    mat.opacity = 0;
+    mat.depthWrite = false;
+    mat.fog = false;
+    seculoMats.push({ mat, base });
+    return mat;
+  }
+  function seculoGlowMat(mat, base, phase = 0) {
+    mat.transparent = true;
+    mat.opacity = 0;
+    mat.depthWrite = false;
+    mat.fog = false;
+    seculoMats.push({ mat, base });
+    seculoGlowMats.push({ mat, base, phase });
+    return mat;
+  }
+
+  const secFloorMat = seculoMat(new THREE.MeshBasicMaterial({
+    map: TEX.seculoFloor, color: 0x7a4f1e,
+  }), 0.86);
+  const secFloor = new THREE.Mesh(new THREE.PlaneGeometry(64, 132), secFloorMat);
+  secFloor.rotation.x = -Math.PI / 2;
+  secFloor.position.set(0, -3.66, -34);
+  secFloor.renderOrder = -11;
+  seculoRoot.add(secFloor);
+
+  // deep warm apse behind the sanctuary so the far end never drops to black
+  const secBackMat = seculoMat(new THREE.MeshBasicMaterial({
+    color: 0x1a0c04, side: THREE.DoubleSide,
+  }), 0.9);
+  const secBack = new THREE.Mesh(new THREE.PlaneGeometry(64, 44), secBackMat);
+  secBack.position.set(0, 12, -66);
+  secBack.renderOrder = -12;
+  seculoRoot.add(secBack);
+
+  const SECULO_BAYS = 9;
+  const secColumnX = 9.4;
+  const secDummy = new THREE.Object3D();
+  const secShaftMat = seculoMat(new THREE.MeshBasicMaterial({ color: 0x6a461c }), 0.9);
+  const secTrimMat = seculoMat(new THREE.MeshBasicMaterial({ color: 0x9e7530 }), 0.82);
+  const secShaftGeo = new THREE.CylinderGeometry(0.44, 0.58, 14.6, 10);
+  const secShafts = new THREE.InstancedMesh(secShaftGeo, secShaftMat, SECULO_BAYS * 2);
+  const secCaps = new THREE.InstancedMesh(new THREE.BoxGeometry(1.7, 0.5, 1.7), secTrimMat, SECULO_BAYS * 2);
+  const secBases = new THREE.InstancedMesh(new THREE.BoxGeometry(1.8, 0.44, 1.8), secShaftMat, SECULO_BAYS * 2);
+  let secColIdx = 0;
+  for (let bay = 0; bay < SECULO_BAYS; bay++) {
+    const z = 1 - bay * 7;
+    for (const side of [-1, 1]) {
+      const x = side * secColumnX;
+      secDummy.position.set(x, 3.7, z);
+      secDummy.rotation.set(0, 0, 0);
+      secDummy.scale.set(1, 1, 1);
+      secDummy.updateMatrix();
+      secShafts.setMatrixAt(secColIdx, secDummy.matrix);
+      secDummy.position.set(x, 11.3, z); secDummy.updateMatrix();
+      secCaps.setMatrixAt(secColIdx, secDummy.matrix);
+      secDummy.position.set(x, -3.4, z); secDummy.updateMatrix();
+      secBases.setMatrixAt(secColIdx, secDummy.matrix);
+      secColIdx++;
+    }
+  }
+  secShafts.instanceMatrix.needsUpdate = true;
+  secCaps.instanceMatrix.needsUpdate = true;
+  secBases.instanceMatrix.needsUpdate = true;
+  for (const mesh of [secShafts, secCaps, secBases]) {
+    mesh.renderOrder = -8;
+    mesh.frustumCulled = false;
+    seculoRoot.add(mesh);
+  }
+
+  // entablature beams along both colonnades
+  const secBeamGeo = new THREE.BoxGeometry(1.9, 0.8, 66);
+  for (const side of [-1, 1]) {
+    const beam = new THREE.Mesh(secBeamGeo, secTrimMat);
+    beam.position.set(side * secColumnX, 11.72, -28);
+    beam.renderOrder = -8;
+    seculoRoot.add(beam);
+  }
+  // transverse golden arches spanning the nave between column pairs
+  const secArchGeo = new THREE.TorusGeometry(secColumnX, 0.2, 5, 30, Math.PI);
+  const secArchMat = seculoMat(new THREE.MeshBasicMaterial({ color: 0x7d5924 }), 0.62);
+  for (let bay = 0; bay < SECULO_BAYS; bay++) {
+    const arch = new THREE.Mesh(secArchGeo, secArchMat);
+    arch.position.set(0, 2.42, 1 - bay * 7);
+    arch.renderOrder = -7;
+    seculoRoot.add(arch);
+  }
+
+  // sanctuary: stepped altar and a radiant rose/monstrance in the apse
+  const secAltarGold = seculoMat(new THREE.MeshBasicMaterial({ color: 0xa67a32 }), 0.82);
+  const secAltarDark = seculoMat(new THREE.MeshBasicMaterial({ color: 0x35200c }), 0.94);
+  const secAltarSteps = [
+    [11.5, 0.5, 4.6, -3.14, -52.5, secAltarDark],
+    [8.6, 0.56, 3.6, -2.74, -53.0, secAltarGold],
+    [5.8, 0.62, 2.7, -2.3, -53.6, secAltarGold],
+  ];
+  for (const [w, h, d, y, z, mat] of secAltarSteps) {
+    const step = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
+    step.position.set(0, y, z);
+    step.renderOrder = -6;
+    seculoRoot.add(step);
+  }
+  const secRoseMat = seculoMat(new THREE.SpriteMaterial({
+    map: TEX.seculoRose, color: 0xffd58a,
+    transparent: true, depthWrite: false, depthTest: false,
+    blending: THREE.AdditiveBlending, fog: false,
+  }), 0.58);
+  const secRose = new THREE.Sprite(secRoseMat);
+  secRose.position.set(0, 8.2, -63.5);
+  secRose.scale.set(24, 24, 1);
+  secRose.renderOrder = -4;
+  seculoRoot.add(secRose);
+
+  const secAuraMat = seculoGlowMat(new THREE.SpriteMaterial({
+    map: TEX.glow, color: 0xff9a3d,
+    transparent: true, depthWrite: false, depthTest: false,
+    blending: THREE.AdditiveBlending, fog: false,
+  }), 0.1, 0.6);
+  const secAura = new THREE.Sprite(secAuraMat);
+  secAura.position.set(0, 8.2, -64.5);
+  secAura.scale.set(48, 44, 1);
+  secAura.renderOrder = -5;
+  seculoRoot.add(secAura);
+
+  const secRaysMat = seculoMat(new THREE.SpriteMaterial({
+    map: TEX.star, color: 0xffd27a,
+    transparent: true, depthWrite: false, depthTest: false,
+    blending: THREE.AdditiveBlending, fog: false,
+  }), 0.2);
+  const secRays = new THREE.Sprite(secRaysMat);
+  secRays.position.set(0, 8.2, -62.6);
+  secRays.scale.set(36, 36, 1);
+  secRays.renderOrder = -3.5;
+  seculoRoot.add(secRays);
+
+  // hanging warm lanterns along the aisles
+  for (let bay = 0; bay < SECULO_BAYS; bay++) {
+    const z = -0.6 - bay * 7;
+    for (const side of [-1, 1]) {
+      const phase = bay * 1.37 + (side > 0 ? 2.1 : 0);
+      const lmat = seculoGlowMat(new THREE.SpriteMaterial({
+        map: TEX.glow, color: 0xffc46a,
+        transparent: true, depthWrite: false, depthTest: false,
+        blending: THREE.AdditiveBlending, fog: false,
+      }), 0.09, phase);
+      const lamp = new THREE.Sprite(lmat);
+      lamp.position.set(side * 8.1, 3.4 + (bay % 2) * 1.1, z);
+      lamp.scale.set(1.7, 1.7, 1);
+      lamp.renderOrder = -3;
+      seculoRoot.add(lamp);
+    }
+  }
+
+  // drifting blossoms: a Points field along the aisles and floor
+  const SECULO_FLOWERS = 240;
+  const secFlowerPos = new Float32Array(SECULO_FLOWERS * 3);
+  const secFlowerBase = new Float32Array(SECULO_FLOWERS * 3);
+  const secFlowerCol = new Float32Array(SECULO_FLOWERS * 3);
+  const secFlowerPhase = new Float32Array(SECULO_FLOWERS);
+  const secFlowerPalette = [
+    new THREE.Color(0xffd166), new THREE.Color(0xff9ecb),
+    new THREE.Color(0xffb347), new THREE.Color(0xff7ab8),
+    new THREE.Color(0xffe2a0),
+  ];
+  for (let i = 0; i < SECULO_FLOWERS; i++) {
+    const side = i % 2 ? 1 : -1;
+    let bx, by;
+    if (i % 4 === 0) {
+      bx = side * (3.6 + Math.random() * 3.0);
+      by = -3.25 + Math.random() * 0.9;
+    } else if (i % 4 === 3) {
+      bx = side * (5.4 + Math.random() * 6.4);
+      by = -3.25 + Math.random() * 0.5;
+    } else {
+      bx = side * (5.0 + Math.random() * 7.2);
+      by = -2.4 + Math.random() * 4.6;
+    }
+    const bz = 1 - Math.random() * 60;
+    const o = i * 3;
+    secFlowerBase[o] = bx; secFlowerBase[o + 1] = by; secFlowerBase[o + 2] = bz;
+    secFlowerPos[o] = bx; secFlowerPos[o + 1] = by; secFlowerPos[o + 2] = bz;
+    const col = secFlowerPalette[i % secFlowerPalette.length];
+    secFlowerCol[o] = col.r; secFlowerCol[o + 1] = col.g; secFlowerCol[o + 2] = col.b;
+    secFlowerPhase[i] = Math.random() * Math.PI * 2;
+  }
+  const secFlowerGeo = new THREE.BufferGeometry();
+  secFlowerGeo.setAttribute('position', new THREE.BufferAttribute(secFlowerPos, 3));
+  secFlowerGeo.setAttribute('color', new THREE.BufferAttribute(secFlowerCol, 3));
+  const secFlowerMat = new THREE.PointsMaterial({
+    size: 0.86, map: TEX.seculoFlower, vertexColors: true, transparent: true,
+    opacity: 0, depthWrite: false, blending: THREE.NormalBlending,
+    sizeAttenuation: true, fog: false,
+  });
+  const secFlowers = new THREE.Points(secFlowerGeo, secFlowerMat);
+  secFlowers.renderOrder = -10;
+  seculoRoot.add(secFlowers);
+
+  // floating musical notes tweening through the hall, plus a pooled burst
+  // layer for hits and chart pulses.
+  const seculoFloaters = [];
+  const secNoteColors = [0xffcf66, 0xffb347, 0xffe2a0, 0xff9ecb];
+  for (let i = 0; i < 12; i++) {
+    const side = i % 2 ? 1 : -1;
+    const mat = new THREE.SpriteMaterial({
+      map: TEX.floatNote, color: secNoteColors[i % secNoteColors.length],
+      transparent: true, opacity: 0, depthWrite: false, depthTest: false,
+      blending: THREE.AdditiveBlending, fog: false,
+    });
+    const sprite = new THREE.Sprite(mat);
+    sprite.position.set(
+      side * (5.6 + Math.random() * 6.2),
+      0.8 + Math.random() * 7.4,
+      -4 - Math.random() * 46,
+    );
+    const baseScale = 0.55 + Math.random() * 0.5;
+    sprite.scale.set(baseScale, baseScale, 1);
+    sprite.renderOrder = -2;
+    seculoRoot.add(sprite);
+    seculoFloaters.push({
+      sprite, mat, bx: sprite.position.x, by: sprite.position.y, bz: sprite.position.z,
+      phase: Math.random() * Math.PI * 2, speed: 0.55 + Math.random() * 0.6,
+      scale: baseScale, alpha: 0.15 + Math.random() * 0.13,
+    });
+  }
+
+  const seculoTweens = [];
+  for (let i = 0; i < 32; i++) {
+    const mat = new THREE.SpriteMaterial({
+      map: TEX.seculoFlower, color: 0xffffff,
+      transparent: true, opacity: 0, depthWrite: false, depthTest: false,
+      blending: THREE.AdditiveBlending, fog: false,
+    });
+    const sprite = new THREE.Sprite(mat);
+    sprite.renderOrder = 8;
+    sprite.visible = false;
+    scene.add(sprite);
+    seculoTweens.push({
+      sprite, mat, life: 0, max: 1, from: 0.2, to: 0.7, alpha: 0.9,
+      vx: 0, vy: 0, vz: 0, spin: 0,
+    });
+  }
+  let seculoTweenCursor = 0;
+
+  const seculo = {
+    root: seculoRoot, mats: seculoMats, glowMats: seculoGlowMats,
+    rose: secRose, aura: secAura, rays: secRays,
+    flowerGeo: secFlowerGeo, flowerPos: secFlowerPos, flowerBase: secFlowerBase,
+    flowerPhase: secFlowerPhase, flowerMat: secFlowerMat,
+    floaters: seculoFloaters, tweens: seculoTweens,
+    hitBop: new Float32Array(8),
+    fade: 0, target: 0, kick: 0, bop: 0, prevBeatPhase: 0,
+    bgBase: new THREE.Color(0x03030b), bgWarm: new THREE.Color(0x1b0f04),
+    fogBase: new THREE.Color(0x03030b), fogWarm: new THREE.Color(0x241306),
+    fogDensity: 0.0115,
+  };
+
+  function spawnSeculoTween(pos, map, color, opts = {}) {
+    const fx = seculoTweens[seculoTweenCursor = (seculoTweenCursor + 1) % seculoTweens.length];
+    fx.mat.map = map;
+    fx.mat.color.set(color);
+    fx.mat.rotation = opts.rot ?? Math.random() * Math.PI * 2;
+    fx.sprite.position.copy(pos);
+    fx.life = fx.max = opts.dur ?? 1;
+    fx.from = opts.from ?? 0.24;
+    fx.to = opts.to ?? 0.7;
+    fx.alpha = opts.alpha ?? 0.9;
+    fx.spin = opts.spin ?? 0;
+    fx.vx = opts.vx ?? 0;
+    fx.vy = opts.vy ?? 0;
+    fx.vz = opts.vz ?? 0;
+    fx.sprite.scale.set(fx.from, fx.from, 1);
+    fx.mat.opacity = fx.alpha;
+    fx.sprite.visible = true;
+    return fx;
+  }
+
+  const SECULO_FLOWER_COLORS = [0xffd166, 0xff9ecb, 0xffb347, 0xff7ab8];
+  const SECULO_NOTE_COLORS = [0xffcf66, 0xffe2a0, 0xff9ecb, 0x8fe9ff];
+  function seculoCue(kind, pos, power = 1) {
+    if (boss.palette !== 'seculo' && seculo.fade < 0.03) return;
+    const isNote = kind === 'note';
+    const palette = isNote ? SECULO_NOTE_COLORS : SECULO_FLOWER_COLORS;
+    const color = palette[Math.floor(Math.random() * palette.length)];
+    const a = Math.random() * Math.PI * 2;
+    const r = 0.18 + Math.random() * 0.46;
+    spawnSeculoTween(pos, isNote ? TEX.floatNote : TEX.seculoFlower, color, {
+      from: isNote ? 0.24 : 0.14,
+      to: isNote ? 0.5 + Math.random() * 0.2 : 0.38 + Math.random() * 0.22,
+      dur: isNote ? 1.05 + Math.random() * 0.55 : 0.7 + Math.random() * 0.45,
+      alpha: isNote ? 0.72 : 0.62,
+      spin: isNote ? (Math.random() - 0.5) * 1.5 : (Math.random() - 0.5) * 2.6,
+      vx: Math.cos(a) * r * (1 + power * 0.55),
+      vy: (isNote ? 1.45 : 0.65) + Math.random() * 0.7 + power * 0.42,
+      vz: (Math.random() - 0.5) * 0.34,
+    });
+  }
+  function seculoHallNote(power = 1) {
+    const side = Math.random() < 0.5 ? -1 : 1;
+    const pos = new THREE.Vector3(
+      side * (6.4 + Math.random() * 4.6),
+      2.0 + Math.random() * 5.2,
+      -4.5 - Math.random() * 11,
+    );
+    seculoCue('note', pos, power);
+  }
+  function seculoHallFlowers(center, count = 4, power = 1) {
+    for (let i = 0; i < count; i++) {
+      const a = (i / Math.max(1, count)) * Math.PI * 2 + Math.random() * 0.6;
+      const r = 0.35 + Math.random() * 0.75;
+      const pos = center.clone();
+      pos.x += Math.cos(a) * r;
+      pos.y += Math.sin(a) * r * 0.65;
+      seculoCue('flower', pos, power);
+    }
+  }
 
   // ------------------------------------------------------------ city skyline
   // A pair of parallax skyline planes. They are procedural textures, so the
@@ -2182,6 +2644,7 @@ export function createScene(canvasEl) {
     if (boss.active) return boss.theme === 'intention' ? INTENTION_LANE_COLORS : BOSS_LANE_COLORS;
     if (boss.theme === 'sleeve') return SLEEVE_LANE_COLORS;
     if (boss.theme === 'planet') return PLANET_LANE_COLORS;
+    if (boss.theme === 'seculo') return SECULO_LANE_COLORS;
     return LANE_COLORS;
   }
 
@@ -2190,8 +2653,10 @@ export function createScene(canvasEl) {
     if (boss.active) boss.palette = 'boss';
     else if (boss.theme === 'sleeve') boss.palette = 'sleeve';
     else if (boss.theme === 'planet') boss.palette = 'planet';
+    else if (boss.theme === 'seculo') boss.palette = 'seculo';
     else boss.palette = 'normal';
     const pure = boss.palette === 'sleeve' || boss.palette === 'planet'
+      || boss.palette === 'seculo'
       || (boss.active && boss.theme === 'intention');
     const secColor = state.section?.color;
     for (let i = 0; i < 8; i++) {
@@ -2205,7 +2670,8 @@ export function createScene(canvasEl) {
     const next = mode || 'off';
     const nextTheme = theme === 'intention' ? 'intention'
       : theme === 'planet' ? 'planet'
-      : theme === 'sleeve' ? 'sleeve' : 'untouchable';
+      : theme === 'sleeve' ? 'sleeve'
+      : theme === 'seculo' ? 'seculo' : 'untouchable';
     const themeChanged = boss.theme !== nextTheme;
     boss.theme = nextTheme;
     const isIntent = nextTheme === 'intention';
@@ -2802,7 +3268,7 @@ export function createScene(canvasEl) {
     state.live = new Set(state.active);
     const pureTheme = boss.active
       ? boss.theme === 'intention'
-      : boss.theme === 'sleeve' || boss.theme === 'planet';
+      : boss.theme === 'sleeve' || boss.theme === 'planet' || boss.theme === 'seculo';
     for (let i = 0; i < 8; i++) {
       const live = state.active.has(i);
       lanes[i].active = live ? 1 : 0;
@@ -2936,6 +3402,104 @@ export function createScene(canvasEl) {
     }
   }
 
+  function updateSeculo(dt, t, pulse, beatPhase) {
+    const active = !boss.active && boss.theme === 'seculo';
+    seculo.target = active ? 1 : 0;
+    seculo.fade += (seculo.target - seculo.fade) * (1 - Math.exp(-dt * 2.2));
+    const f = seculo.fade;
+    seculoRoot.visible = f > 0.008;
+    seculo.kick *= Math.exp(-dt * 4.2);
+    let bop = 0;
+    for (let i = 0; i < 8; i++) {
+      const b = seculo.hitBop[i] *= Math.exp(-dt * 8.5);
+      if (lanes[i]) {
+        // Hit-position bop: the landing ring and its glow jump on each hit.
+        lanes[i].ring.position.y = 0.02 + b * 0.34;
+        lanes[i].glow.position.y = -0.02 + b * 0.22;
+      }
+      if (b > bop) bop = b;
+    }
+    seculo.bop = bop;
+
+    // Warm the sky and fog towards sanctuary gold only while the hall is up.
+    scene.background.copy(seculo.bgBase).lerp(seculo.bgWarm, f);
+    scene.fog.color.copy(seculo.fogBase).lerp(seculo.fogWarm, f);
+    scene.fog.density = seculo.fogDensity - f * 0.0018;
+    if (f > 0.03) {
+      for (const obj of [neb1, neb2, neb3, grid, ...bgRings, ...shards]) obj.visible = false;
+    }
+    if (f > 0.008) {
+      for (const entry of seculoMats) entry.mat.opacity = entry.base * f;
+      for (const g of seculoGlowMats) {
+        const breathe = 0.7 + 0.3 * Math.sin(t * 1.9 + g.phase) + seculo.kick * 0.4 + pulse * 0.16;
+        g.mat.opacity = Math.min(1, g.base * f * breathe);
+      }
+
+      // Rose window breathes and the rays turn slowly against it.
+      const rp = 1 + pulse * 0.04 + seculo.kick * 0.06;
+      secRose.scale.set(24 * rp, 24 * rp, 1);
+      secRoseMat.rotation = t * 0.06;
+      secRoseMat.opacity = f * (0.52 + pulse * 0.1 + seculo.kick * 0.07);
+      secAura.scale.set(44 * (0.96 + seculo.kick * 0.12), 40 * (0.96 + seculo.kick * 0.12), 1);
+      secRays.scale.set(32 * rp, 32 * rp, 1);
+      secRaysMat.rotation = -t * 0.12;
+      secRaysMat.opacity = f * (0.14 + pulse * 0.2 + seculo.kick * 0.18);
+      TEX.seculoFloor.offset.y = (t * 0.012) % 1;
+
+      // Flowers sway along the aisles and lift with beat kicks.
+      for (let i = 0; i < SECULO_FLOWERS; i++) {
+        const o = i * 3, ph = secFlowerPhase[i];
+        secFlowerPos[o] = secFlowerBase[o] + Math.sin(t * 0.35 + ph) * 0.55;
+        secFlowerPos[o + 1] = secFlowerBase[o + 1]
+          + Math.sin(t * 0.62 + ph * 1.7) * 0.36 + pulse * 0.16;
+        secFlowerPos[o + 2] = secFlowerBase[o + 2] + Math.cos(t * 0.27 + ph) * 0.4;
+      }
+      secFlowerGeo.attributes.position.needsUpdate = true;
+      secFlowerMat.opacity = f * (0.6 + pulse * 0.1 + seculo.kick * 0.06);
+
+      // Floating musical notes drift through the nave.
+      for (const n of seculoFloaters) {
+        n.sprite.position.y = n.by + Math.sin(t * n.speed + n.phase) * 0.7;
+        n.sprite.position.x = n.bx + Math.sin(t * 0.42 + n.phase * 1.3) * 0.8;
+        const sc = n.scale * (0.9 + 0.14 * Math.sin(t * 1.7 + n.phase) + seculo.kick * 0.14);
+        n.sprite.scale.set(sc, sc, 1);
+        n.mat.opacity = f * n.alpha * (0.72 + 0.28 * Math.sin(t * 1.2 + n.phase));
+        n.mat.rotation = Math.sin(t * 0.55 + n.phase) * 0.32;
+      }
+
+      // On each musical beat a note or blossom tweens up through the hall.
+      if (active && state.playing && beatPhase < seculo.prevBeatPhase) {
+        if (Math.random() < 0.4) seculoHallNote(0.6 + seculo.kick * 0.5);
+        if (Math.random() < 0.3) {
+          seculoHallFlowers(new THREE.Vector3(
+            (Math.random() - 0.5) * 7, -2.6 + Math.random() * 1.4, 0.4 + Math.random() * 2.4,
+          ), 1, 0.55 + seculo.kick * 0.4);
+        }
+      }
+    }
+    seculo.prevBeatPhase = beatPhase;
+
+    // Pooled musical/flower tweens always finish, even after the hall fades.
+    for (const fx of seculoTweens) {
+      if (fx.life <= 0) continue;
+      fx.life -= dt;
+      if (fx.life <= 0) {
+        fx.sprite.visible = false;
+        fx.mat.opacity = 0;
+        continue;
+      }
+      const p = 1 - fx.life / fx.max;
+      const s = fx.from + (fx.to - fx.from) * (1 - Math.pow(1 - p, 2));
+      fx.sprite.scale.set(s, s, 1);
+      fx.sprite.position.x += fx.vx * dt;
+      fx.sprite.position.y += fx.vy * dt;
+      fx.sprite.position.z += fx.vz * dt;
+      fx.mat.rotation += fx.spin * dt;
+      fx.mat.opacity = Math.sin(Math.min(1, p) * Math.PI) * fx.alpha * f;
+    }
+    return bop;
+  }
+
   function setCity(level) {
     state.cityTarget = Math.max(0, Math.min(1, level));
   }
@@ -3064,6 +3628,11 @@ export function createScene(canvasEl) {
     spawnShape(pos, color, TEX.diamond, {
       from: 0.36, to: 1.42, dur: 0.38, alpha: 0.74, spin: 1.15,
     });
+    if (boss.palette === 'seculo' && !boss.active) {
+      seculo.hitBop[lane] = Math.max(seculo.hitBop[lane], 0.6);
+      seculo.kick = Math.max(seculo.kick, 0.3);
+      seculoCue('flower', pos, 0.5);
+    }
   }
 
   // Visual-only flourishes for lanes that are not part of the current section.
@@ -3114,12 +3683,23 @@ export function createScene(canvasEl) {
       e.spin = (Math.random() - 0.5) * 1.2;
       e.sprite.visible = false;
     }
+    if (boss.palette === 'seculo' && !boss.active) {
+      seculoCue('flower', worldPoint(lane, 0.16), power);
+      if (power > 0.9) seculoCue('note', worldPoint(lane, 0.2), power * 0.8);
+    }
   }
 
   function pulseFx(power = 1) {
     state.energyPulse = Math.min(1.5, state.energyPulse + 0.35 * power);
     state.shake = Math.min(0.18, state.shake + 0.008 * power);
     if (boss.active && boss.theme === 'intention') intention.beat(power * 0.85);
+    if (boss.palette === 'seculo' && !boss.active) {
+      seculo.kick = Math.max(seculo.kick, 0.42 + power * 0.46);
+      seculoHallNote(power);
+      seculoHallFlowers(new THREE.Vector3(
+        (Math.random() - 0.5) * 4.5, -2.4 + Math.random() * 1.2, 0.8,
+      ), 2, power);
+    }
   }
 
   function burstFx(lane, power = 1) {
@@ -3134,6 +3714,15 @@ export function createScene(canvasEl) {
       spawnShock(pos, lanes[lane].targetColor.getHex(), 2.4 + power);
     }
     state.shake = Math.min(0.2, state.shake + 0.02 * power);
+    if (boss.palette === 'seculo' && !boss.active) {
+      seculo.kick = Math.max(seculo.kick, 0.4 + power * 0.4);
+      if (lane !== undefined && lane !== null) {
+        seculoHallFlowers(pos, 2, power);
+      } else {
+        seculoHallFlowers(new THREE.Vector3(0, 1.4, -0.6), 3, power);
+        seculoHallNote(power);
+      }
+    }
   }
 
   function vibeFx(power = 1) {
@@ -3157,6 +3746,11 @@ export function createScene(canvasEl) {
   function hitFx(lane, quality) {
     const l = lanes[lane];
     l.flash = 1;
+    const seculoHit = boss.palette === 'seculo' && !boss.active;
+    if (seculoHit) {
+      seculo.hitBop[lane] = 1;
+      seculo.kick = Math.max(seculo.kick, quality === 'perfect' ? 0.62 : 0.42);
+    }
     const perfect = quality === 'perfect';
     const great = quality === 'great';
     const good = quality === 'good';
@@ -3295,12 +3889,18 @@ export function createScene(canvasEl) {
       bloom.strength = Math.min(bloom.strength, boss.theme === 'intention'
         ? (boss.intro ? 0.56 : 0.72)
         : (boss.intro ? 0.5 : 0.38));
+    } else if (boss.theme === 'seculo') {
+      // Keep the gold hall luminous without clipping the lane field.
+      bloom.strength = Math.min(bloom.strength, 0.4);
     }
     updateBoss(dt, t);
     updatePlanet(dt, t, pulse, beatPhase);
+    updateSeculo(dt, t, pulse, beatPhase);
 
     // stage motion
-    stage.position.y = v.y + Math.sin(t * 0.65) * 0.035 + pulse * (boss.palette === 'sleeve' ? 0.16 : 0.03);
+    stage.position.y = v.y + Math.sin(t * 0.65) * 0.035
+      + pulse * (boss.palette === 'sleeve' ? 0.16 : 0.03)
+      + seculo.bop * 0.12;
     stage.rotation.y = v.rotY + Math.sin(t * 0.22) * 0.02 + Math.sin(t * 0.09) * v.spin
       + (boss.palette === 'sleeve' ? pulse * Math.sin(t * 1.4) * 0.012 : 0)
       + (boss.glitch > 0.01 ? (Math.random() - 0.5) * boss.glitch * 0.012 : 0);
@@ -3678,7 +4278,8 @@ export function createScene(canvasEl) {
     setTheme(theme) {
       boss.theme = theme === 'intention' ? 'intention'
         : theme === 'planet' ? 'planet'
-        : theme === 'sleeve' ? 'sleeve' : 'untouchable';
+        : theme === 'sleeve' ? 'sleeve'
+        : theme === 'seculo' ? 'seculo' : 'untouchable';
       applyBossPalette();
     },
     setClock, clockTick, clockReset,
@@ -3693,7 +4294,7 @@ export function createScene(canvasEl) {
     startPendulum, stopPendulum, swingResolve, swingWhiff, pendulumReset, pendulumTargetScreen,
     pendulum,
     pressFx, hitFx, missFx, ghostFx, echoFx, pulseFx, burstFx, vibeFx, motionEvent,
-    planetDrop,
+    planetDrop, seculo,
     clearGhosts, layout, dispose,
     get noteSpeed() { return state.noteSpeed; },
     set noteSpeed(v) { state.noteSpeed = v; },

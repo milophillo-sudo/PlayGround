@@ -71,6 +71,10 @@ const dom = {
   featureCover: $('featureCover'), featureTitle: $('featureTitle'), featureArtist: $('featureArtist'),
   featureBpm: $('featureBpm'), featureDifficulty: $('featureDifficulty'), featureBlurb: $('featureBlurb'),
   featureLanes: $('featureLanes'), trackList: $('trackList'), trackPrev: $('trackPrev'), trackNext: $('trackNext'),
+  ready: $('readyScreen'), energyPct: $('energyPct'), energyReflection: $('energyReflection'),
+  settingsBtn: $('settingsBtn'), settingsScreen: $('settingsScreen'), settingsClose: $('settingsClose'),
+  autoplayToggle: $('autoplayToggle'), noteSpeedRange: $('noteSpeedRange'), noteSpeedValue: $('noteSpeedValue'),
+  ceBloom: $('ceBloom'),
 };
 
 // ---------------------------------------------------------------- state
@@ -159,6 +163,31 @@ const mods = (() => {
 function modsActive() { return MOD_IDS.some((id) => mods[id]); }
 function saveMods() {
   try { localStorage.setItem(MODS_KEY, JSON.stringify(mods)); } catch { /* storage unavailable */ }
+}
+
+// Play settings are persisted independently from challenge modifiers.
+const SETTINGS_KEY = 'cryout-settings-v1';
+const settings = (() => {
+  const base = { autoplay: false, noteSpeed: 1 };
+  try {
+    const raw = JSON.parse(localStorage.getItem(SETTINGS_KEY) || '{}');
+    base.autoplay = !!raw.autoplay;
+    const speed = Number(raw.noteSpeed);
+    if (Number.isFinite(speed)) base.noteSpeed = Math.max(0.5, Math.min(2, speed));
+  } catch { /* storage unavailable */ }
+  return base;
+})();
+function saveSettings() {
+  try { localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings)); } catch { /* storage unavailable */ }
+}
+const FULL_RECALL_URL = './audio/full-recall.mp3';
+let readyToken = 0;
+let readyTimer = 0;
+function chartNoteTotal() {
+  return chart.notes.length + (chart.swings?.length || 0);
+}
+function scoreFor(maxCombo, total = chartNoteTotal()) {
+  return total > 0 ? Math.round((maxCombo / total) * 1000000) : 0;
 }
 
 const stats = {
@@ -365,6 +394,49 @@ function closeMods() {
   dom.modBtn?.focus({ preventScroll: true });
 }
 
+// ---------------------------------------------------------------- settings
+function applySettingsUI() {
+  if (dom.autoplayToggle) {
+    dom.autoplayToggle.classList.toggle('active', settings.autoplay);
+    dom.autoplayToggle.setAttribute('aria-checked', String(settings.autoplay));
+  }
+  if (dom.noteSpeedRange) dom.noteSpeedRange.value = String(settings.noteSpeed);
+  if (dom.noteSpeedValue) dom.noteSpeedValue.textContent = settings.noteSpeed.toFixed(2) + '×';
+  dom.settingsBtn?.classList.toggle('has-setting', settings.autoplay || Math.abs(settings.noteSpeed - 1) > 0.001);
+}
+function setAutoplay(on) {
+  settings.autoplay = !!on;
+  saveSettings();
+  applySettingsUI();
+}
+function setNoteSpeed(value) {
+  const speed = Number(value);
+  if (!Number.isFinite(speed)) return;
+  settings.noteSpeed = Math.max(0.5, Math.min(2, Math.round(speed * 20) / 20));
+  saveSettings();
+  applySettingsUI();
+  // Apply immediately to the live chart section as well.
+  noteSpeed = SPEED * settings.noteSpeed * ((currentSection && currentSection.noteSpeed) || 1);
+}
+function openSettings() {
+  if (gameState !== 'menu' && gameState !== 'boot') return;
+  dom.modScreen?.classList.remove('show');
+  dom.modScreen?.setAttribute('aria-hidden', 'true');
+  dom.modBtn?.setAttribute('aria-expanded', 'false');
+  dom.settingsScreen?.classList.add('show');
+  dom.settingsScreen?.setAttribute('aria-hidden', 'false');
+  dom.settingsBtn?.setAttribute('aria-expanded', 'true');
+  setTimeout(() => {
+    if (dom.settingsScreen?.classList.contains('show')) dom.autoplayToggle?.focus({ preventScroll: true });
+  }, 40);
+}
+function closeSettings() {
+  dom.settingsScreen?.classList.remove('show');
+  dom.settingsScreen?.setAttribute('aria-hidden', 'true');
+  dom.settingsBtn?.setAttribute('aria-expanded', 'false');
+  dom.settingsBtn?.focus({ preventScroll: true });
+}
+
 function renderStoryScreen() {
   if (!dom.storyCards) return;
   const cards = PARTNERS.map((p) => `
@@ -503,28 +575,46 @@ function renderBest() {
     const marks = [];
     if (prog?.ap) marks.push('AP');
     else if (prog?.fc) marks.push('FC');
+    const bits = [];
+    if (best) bits.push(`Personal best ${best.score} · ${(best.acc || 0).toFixed(2)}%`);
+    if (prog?.ap) bits.push('All Perfect');
+    else if (prog?.fc) bits.push('Full Combo');
     const tag = card.querySelector('.tc-best');
     if (tag) {
       tag.textContent = best
         ? `PB ${best.rank || '—'}${marks.length ? ` · ${marks.join(' · ')}` : ''}`
         : marks.join(' · ');
-      const bits = [];
-      if (best) bits.push(`Personal best ${best.score} · ${(best.acc || 0).toFixed(2)}%`);
-      if (prog?.ap) bits.push('All Perfect');
-      else if (prog?.fc) bits.push('Full Combo');
       tag.title = bits.join(' · ');
+    }
+    // Rank emblem and FC / AP chips sit to the right of every song row.
+    const rankEl = card.querySelector('.tc-rank');
+    if (rankEl) {
+      if (best) {
+        const ach = marks.length ? `<span class="tc-ach">${marks.join(' · ')}</span>` : '';
+        rankEl.innerHTML = `<span class="tc-rank-glyph">${rankGlyph(best.rank || '—')}</span>${ach}`;
+      } else if (marks.length) {
+        rankEl.innerHTML = `<span class="tc-ach">${marks.join(' · ')}</span>`;
+      } else {
+        rankEl.innerHTML = '';
+      }
+      rankEl.classList.toggle('has-rank', !!best);
+      rankEl.classList.toggle('has-ach', marks.length > 0);
+      rankEl.setAttribute('aria-label', bits.length ? bits.join(' · ') : 'No saved result');
     }
     card.classList.toggle('cleared', isCleared(best) || !!prog?.cleared);
     card.classList.toggle('fc-mark', !!prog?.fc && !prog?.ap);
     card.classList.toggle('ap-mark', !!prog?.ap);
   }
+  // The clear counter keeps the seven original clear categories. SECULO is
+  // exposed as an eighth selectable track without changing that denominator.
+  const clearTracks = TRACKS.filter((t) => t.id !== 'seculo');
   if (dom.clearCount) {
-    const cleared = TRACKS.filter((t) => isCleared(bestMap[t.id])
+    const cleared = clearTracks.filter((t) => isCleared(bestMap[t.id])
       || !!progressMap[t.id]?.cleared
       || (t.id === 'intention' && (isCleared(bestMap['intention-chaos'])
         || !!progressMap['intention-chaos']?.cleared))).length;
-    dom.clearCount.textContent = `${cleared} / ${TRACKS.length} CLEARED`;
-    dom.clearCount.classList.toggle('all', cleared === TRACKS.length);
+    dom.clearCount.textContent = `${cleared} / ${clearTracks.length} CLEARED`;
+    dom.clearCount.classList.toggle('all', cleared === clearTracks.length);
   }
 }
 
@@ -669,7 +759,10 @@ function updateHUD(t) {
   dom.progressGlow.style.left = (p * 100).toFixed(2) + '%';
   const secs = Math.max(0, Math.min(trackDuration, t));
   dom.time.textContent = `${fmtTime(secs)} / ${fmtTime(trackDuration)}`;
-  dom.energy.style.height = (intent.forceSync ? 100 : Math.max(0, Math.min(100, stats.health))).toFixed(1) + '%';
+  const gauge = intent.forceSync ? 100 : Math.max(0, Math.min(100, stats.health));
+  dom.energy.style.height = gauge.toFixed(1) + '%';
+  if (dom.energyReflection) dom.energyReflection.style.height = gauge.toFixed(1) + '%';
+  if (dom.energyPct) dom.energyPct.textContent = Math.round(gauge) + '%';
 }
 
 function showJudge(kind, text) {
@@ -684,6 +777,9 @@ function showJudge(kind, text) {
 function setCombo(value, bump = true) {
   stats.combo = value;
   if (value > stats.maxCombo) stats.maxCombo = value;
+  // Score is derived from the peak combo over every note in the chart. A full
+  // combo therefore lands on exactly 1,000,000.
+  stats.score = scoreFor(stats.maxCombo);
   dom.comboNum.textContent = value;
   dom.maxCombo.textContent = stats.maxCombo;
   if (value >= 2) {
@@ -1033,7 +1129,7 @@ function updateSection(sec, force = false) {
   currentSection = sec;
   scene.setSection(sec);
   if (sec.bpm) scene.setTempo(sec.bpm, sec.beatOffset ?? 0);
-  noteSpeed = SPEED * (sec.noteSpeed || 1);
+  noteSpeed = SPEED * settings.noteSpeed * (sec.noteSpeed || 1);
   dom.section.textContent = sec.name;
   dom.keys.textContent = sec.keys;
   if (dom.hudBpm && sec.bpm) dom.hudBpm.textContent = `${Number(sec.bpm).toFixed(1).replace(/\.0$/, '')} BPM`;
@@ -1075,7 +1171,6 @@ function judgeHit(note, offset) {
   stats[kind]++;
   stats.judged++;
   stats.weight += WEIGHT[kind];
-  stats.score += SCORE[kind];
   stats.health = Math.min(100, stats.health + (kind === 'perfect' ? 1.1 : kind === 'great' ? .8 : kind === 'good' ? .4 : -1.6));
   intentJudged(kind);
 
@@ -1144,7 +1239,6 @@ function completeHold(note) {
   note.state = 'done';
   note.group.visible = false;
   holdNote[note.lane] = null;
-  stats.score += 450;
   stats.health = Math.min(100, stats.health + 1.2);
   scene.pressFx(note.lane);
   scene.hitFx(note.lane, 'great');
@@ -1210,6 +1304,7 @@ function pressLane(lane) {
 }
 
 function releaseHolds() {
+  if (settings.autoplay) return;
   if (gameState !== 'playing' || inputHeld()) return;
   const active = holdNote.filter((n) => n && n.state === 'holding');
   for (const n of active) {
@@ -1281,7 +1376,6 @@ function judgeSwing(note, offset) {
   stats[kind]++;
   stats.judged++;
   stats.weight += WEIGHT[kind];
-  stats.score += SCORE[kind];
   stats.health = Math.min(100, stats.health + (kind === 'perfect' ? 1.2 : kind === 'great' ? .9 : kind === 'good' ? .5 : -1.4));
 
   if (kind === 'bad') setCombo(0, false);
@@ -1399,7 +1493,7 @@ function updateNotes(t) {
       }
       if (t > n.data.t + HIT_WINDOW && gameState === 'playing') missNote(n);
     } else if (n.state === 'holding') {
-      if (!held[n.lane] && !touching()) { dropHold(n); continue; }
+      if (!settings.autoplay && !held[n.lane] && !touching()) { dropHold(n); continue; }
       if (t >= n.endTime - 0.02) {
         completeHold(n);
         continue;
@@ -1443,7 +1537,6 @@ function updateNotes(t) {
       }
       if (t > n.tickAt) {
         n.tickAt = t + 0.12;
-        stats.score += 24;
         stats.health = Math.min(100, stats.health + 0.06);
       }
     } else {
@@ -1452,21 +1545,58 @@ function updateNotes(t) {
   }
 }
 
+// Autoplay performs the same hit path as the player, one frame before the
+// note passes the line, so it produces honest PERFECT judgements in demos.
+function autoPlayStep(t) {
+  if (!settings.autoplay) return;
+  if (gameState !== 'playing') return;
+  if (swingMode) {
+    for (const n of swingNotes) {
+      if (n.state === 'pending' && t >= n.t - 0.004) judgeSwing(n, 0);
+    }
+  }
+  for (const n of noteObjects) {
+    if (n.state === 'pending' && t >= n.data.t - 0.004) hitNote(n, n.data.t);
+  }
+}
+
 // ---------------------------------------------------------------- game flow
+function showReady() {
+  const el = dom.ready;
+  if (!el) return;
+  el.classList.remove('show');
+  void el.offsetWidth;
+  el.classList.add('show');
+  el.setAttribute('aria-hidden', 'false');
+}
+function hideReady() {
+  clearTimeout(readyTimer);
+  readyTimer = 0;
+  dom.ready?.classList.remove('show');
+  dom.ready?.setAttribute('aria-hidden', 'true');
+}
+
 async function startGame() {
   if (!audio.loaded) return;
+  if (gameState === 'ready') return;
+  const token = ++readyToken;
   resultToken++;
   hideCelebration();
+  hideReady();
   dom.modScreen?.classList.remove('show');
   dom.modScreen?.setAttribute('aria-hidden', 'true');
   dom.modBtn?.setAttribute('aria-expanded', 'false');
+  dom.settingsScreen?.classList.remove('show');
+  dom.settingsScreen?.setAttribute('aria-hidden', 'true');
+  dom.settingsBtn?.setAttribute('aria-expanded', 'false');
   dom.start.classList.remove('show');
   dom.result.classList.remove('show');
   dom.resultLoading.classList.remove('show');
   dom.pause.classList.remove('show');
-  dom.hud.classList.remove('hidden');
-  dom.hud.setAttribute('aria-hidden', 'false');
-  document.body.classList.add('playing');
+  // Resume the audio context inside the click gesture before the two-second
+  // READY lead-in, otherwise mobile browsers may keep it suspended afterwards.
+  try { await audio.unlock(); } catch { /* noop */ }
+  if (token !== readyToken) return;
   document.body.classList.toggle('chaos-mode', isChaos());
   hideCaption();
   hideStoryCard();
@@ -1500,13 +1630,27 @@ async function startGame() {
   } else {
     scene.setChaos?.(false);
   }
+  // READY: a full two-second animated lead-in before the chart transport starts.
+  gameState = 'ready';
+  document.body.classList.remove('playing');
+  dom.hud.classList.add('hidden');
+  dom.hud.setAttribute('aria-hidden', 'true');
+  showReady();
+  await new Promise((resolve) => { readyTimer = setTimeout(resolve, 2000); });
+  if (token !== readyToken || gameState !== 'ready') return;
+  hideReady();
   gameState = 'starting';
+  dom.hud.classList.remove('hidden');
+  dom.hud.setAttribute('aria-hidden', 'false');
+  document.body.classList.add('playing');
   try {
     await audio.start(0, { fadeStart: selectedTrack.fadeStart, fadeEnd: selectedTrack.fadeEnd });
+    if (token !== readyToken) return;
     gameState = 'playing';
     if (!selectedTrack.boss) toast(`LISTEN // ${chart.sections[0].keys} LANES`, 1500);
   } catch (err) {
     console.error(err);
+    if (token !== readyToken) return;
     gameState = 'menu';
     document.body.classList.remove('playing');
     dom.hud.classList.add('hidden');
@@ -1532,7 +1676,13 @@ async function resumeGame() {
 
 function quitToMenu() {
   resultToken++;
+  readyToken++;
+  hideReady();
   hideCelebration();
+  audio.stopStinger();
+  dom.settingsScreen?.classList.remove('show');
+  dom.settingsScreen?.setAttribute('aria-hidden', 'true');
+  dom.settingsBtn?.setAttribute('aria-expanded', 'false');
   gameState = 'menu';
   gameOver.active = false;
   gameOver.finished = false;
@@ -1577,7 +1727,8 @@ function quitToMenu() {
   document.documentElement.style.setProperty('--magenta', '#ff5fd2');
 }
 
-function rankFor(acc, judged) {
+function rankFor(acc, judged, full = false) {
+  if (full) return 'S+'; // a full combo is an instant S+ regardless of GREATs
   if (judged === 0) return 'F';
   if (acc >= 99.5) return 'S+';
   if (acc >= 98) return 'S';
@@ -1664,6 +1815,9 @@ function showResults(data) {
   dom.footTrack.textContent = selectedTrack.shortTitle;
   dom.footLanes.textContent = isChaos() ? '8 · 6 · 4' : selectedTrack.laneLabel;
   dom.resultTag.textContent = data.failed ? 'SIGNAL LOST // GAME OVER'
+    : data.autoplay ? (data.ap ? 'AUTOPLAY // ALL PERFECT · DEMO · NOT RECORDED'
+      : full ? 'AUTOPLAY // FULL COMBO · DEMO · NOT RECORDED'
+      : 'AUTOPLAY // DEMO RUN · NOT RECORDED')
     : data.assisted ? (data.ap ? 'ASSISTED // ALL PERFECT · PROGRESS SAVED · PB NOT SAVED'
       : full ? 'ASSISTED // FULL COMBO · PROGRESS SAVED · PB NOT SAVED'
       : 'ASSISTED RUN // PROGRESS SAVED · PB NOT SAVED')
@@ -1685,7 +1839,9 @@ function showResults(data) {
     ? `${String(best.score).padStart(7, '0')} · ${best.rank || '—'}${marks ? ` · ${marks}` : ''}`
     : (marks || 'FIRST RUN');
   const gap = Math.max(0, (best?.score || 0) - data.score);
-  dom.scoreDelta.textContent = data.assisted
+  dom.scoreDelta.textContent = data.autoplay
+    ? (data.ap ? 'AUTOPLAY // ALL PERFECT' : full ? 'AUTOPLAY // FULL COMBO' : 'AUTOPLAY // NOT RECORDED')
+    : data.assisted
     ? (data.ap ? 'ASSISTED // ALL PERFECT' : full ? 'ASSISTED // FULL COMBO' : 'ASSISTED // NOT RECORDED')
     : isBest
     ? (prevBest ? `NEW BEST +${String(Math.max(0, data.score - prevBest.score)).padStart(5, '0')}`
@@ -1737,6 +1893,7 @@ function updateGameOver() {
 function hideCelebration() {
   clearTimeout(celebrationTimer);
   celebrationTimer = 0;
+  audio.stopStinger();
   const c = dom.celebration;
   if (!c) return;
   c.classList.remove('show', 'is-clear', 'is-fc', 'is-ap');
@@ -1754,7 +1911,7 @@ function showCelebration(data) {
   const kind = ap ? 'ap' : fc ? 'fc' : 'clear';
   c.classList.remove('show', 'is-clear', 'is-fc', 'is-ap');
   c.classList.add('is-' + kind);
-  if (dom.ceKicker) dom.ceKicker.textContent = ap ? 'PERFECT SESSION' : fc ? 'COMBO SESSION' : 'TRACK COMPLETE';
+  if (dom.ceKicker) dom.ceKicker.textContent = ap ? 'FULL RECALL // PERFECT' : fc ? 'FULL RECALL' : 'TRACK COMPLETE';
   if (dom.ceTitle) dom.ceTitle.textContent = ap ? 'ALL PERFECT' : fc ? 'FULL COMBO' : 'CLEAR';
   if (dom.ceSub) dom.ceSub.textContent = `${isChaos() ? 'INTENTION // CHAOS' : selectedTrack.shortTitle} · ${data.acc.toFixed(2)}%`;
   if (dom.ceBanner) dom.ceBanner.classList.toggle('on', fc || ap);
@@ -1782,6 +1939,7 @@ function showCelebration(data) {
   c.setAttribute('aria-hidden', 'false');
   void c.offsetWidth;
   c.classList.add('show');
+  if (fc || ap) audio.playStinger(FULL_RECALL_URL, 0.82);
 }
 
 function startResultLoading(data, token) {
@@ -1830,21 +1988,22 @@ function finishGame(failed = false) {
   hideCelebration();
 
   const acc = stats.judged ? (stats.weight / stats.judged) * 100 : 100;
-  const rank = rankFor(acc, stats.judged);
   comboHistory.push(stats.combo);
   if (comboHistory.length > COMBO_CAP) comboHistory.shift();
   const full = !failed && stats.miss === 0 && stats.bad === 0 && stats.judged > 0;
   const ap = full && stats.perfect === stats.judged;
-  const runScore = stats.score;
+  const rank = rankFor(acc, stats.judged, full);
+  const runScore = scoreFor(stats.maxCombo);
   const scored = runScore > 0 && !failed;
-  const cleared = scored && acc >= 50;
-  const assisted = modsActive();
+  const cleared = scored && (full || acc >= 50);
+  const autoplayRun = settings.autoplay;
+  const assisted = modsActive() || autoplayRun;
   const bestKey = bestIdFor();
   const prevBest = bestMap[bestKey] || null;
   // Skipping to the end (or never touching a lane) must not overwrite a real
   // personal best with a zero-score run. A failed run is not a clear either,
-  // and an assisted run is practice, never a record. FC / AP / CLEAR progress
-  // is still saved independently so challenge runs are never lost.
+  // and an assisted/autoplay run is practice, never a record. FC / AP / CLEAR
+  // progress is saved independently for challenge runs.
   const isBest = !assisted && scored && (!prevBest
     || runScore > prevBest.score
     || (runScore === prevBest.score && acc > prevBest.acc));
@@ -1852,12 +2011,12 @@ function finishGame(failed = false) {
     bestMap[bestKey] = { score: runScore, acc, rank, maxCombo: stats.maxCombo, full, ap, at: Date.now() };
     try { localStorage.setItem(BEST_KEY, JSON.stringify(bestMap)); } catch { /* storage unavailable */ }
   }
-  recordProgress(bestKey, { cleared, fc: full, ap, acc });
+  if (!autoplayRun) recordProgress(bestKey, { cleared, fc: full, ap, acc });
   renderBest();
 
   const data = {
     score: runScore, acc, rank, full, ap, isBest, prevBest, scored, cleared, failed,
-    assisted, maxCombo: stats.maxCombo, counts: { ...stats }, judgeTotals: stats.judged,
+    assisted, autoplay: autoplayRun, maxCombo: stats.maxCombo, counts: { ...stats }, judgeTotals: stats.judged,
   };
 
   const token = ++resultToken;
@@ -2005,6 +2164,12 @@ function updateChartEvents(t) {
 // Lane keys are accepted as a convenience, but the destination lane is chosen
 // by the chart: the closest note to the hit line always answers first.
 function keyDown(e) {
+  if (e.code === 'Escape' && dom.settingsScreen?.classList.contains('show')) {
+    e.preventDefault();
+    closeSettings();
+    return;
+  }
+  if (dom.settingsScreen?.classList.contains('show')) return;
   if (e.code === 'Escape' && dom.modScreen?.classList.contains('show')) {
     e.preventDefault();
     closeMods();
@@ -2158,6 +2323,13 @@ dom.modScreen?.addEventListener('click', (e) => {
 for (const item of dom.modItems) {
   item.addEventListener('click', () => setMod(item.dataset.mod, !mods[item.dataset.mod]));
 }
+dom.settingsBtn?.addEventListener('click', openSettings);
+dom.settingsClose?.addEventListener('click', closeSettings);
+dom.settingsScreen?.addEventListener('click', (e) => {
+  if (e.target === dom.settingsScreen) closeSettings();
+});
+dom.autoplayToggle?.addEventListener('click', () => setAutoplay(!settings.autoplay));
+dom.noteSpeedRange?.addEventListener('input', () => setNoteSpeed(dom.noteSpeedRange.value));
 dom.pauseBtn.addEventListener('click', pauseGame);
 $('resumeBtn').addEventListener('click', resumeGame);
 $('restartBtn').addEventListener('click', () => { dom.pause.classList.remove('show'); startGame(); });
@@ -2285,6 +2457,8 @@ async function loadAudio(track = selectedTrack) {
     });
     if (token !== loadToken) return;
     audio.setBuffer(buffer);
+    // Warm the FC / AP Full Recall stinger so the celebration starts on time.
+    audio.preload(FULL_RECALL_URL);
     dom.loadFill.style.width = '100%';
     dom.startLabel.textContent = isChaos() ? 'ENTER CHAOS' : 'START SESSION';
     dom.startBtn.disabled = false;
@@ -2304,6 +2478,7 @@ gameState = 'boot';
 renderPartner();
 applyTrackUI();
 applyModsUI();
+applySettingsUI();
 loadAudio(selectedTrack);
 
 // ---------------------------------------------------------------- loop
@@ -2324,6 +2499,7 @@ function frame(now) {
     updateChartEvents(t);
     updateIntent(dt, t);
     updateSwing(t);
+    autoPlayStep(t);
     updateNotes(t);
     updateHUD(t);
     scene.animate(dt, t, true);
@@ -2353,7 +2529,9 @@ function frame(now) {
 // exposed for automated smoke tests / tinkering
 window.__cryout = {
   audio, stats, scene, pressLane, pressGlobal, releaseLane, selectTrack,
-  selectPartner, setChaosMode, showStoryCard,
+  selectPartner, setChaosMode, showStoryCard, startGame, retryGame,
+  settings, setAutoplay, setNoteSpeed, openSettings, closeSettings,
+  rankFor, scoreFor, chartNoteTotal,
   mods, setMod, modsActive, openMods, closeMods,
   get chart() { return chart; },
   get partner() { return partner; },
