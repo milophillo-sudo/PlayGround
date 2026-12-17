@@ -8,6 +8,7 @@ export const CHART = {
     "duration": 138.1,
     "chartEnd": 133.5,
     "beatOffset": 0.535,
+    "difficulty": "ADVANCED",
     "laneLabel": "4 · 6 · 8",
     "fadeStart": 131.4,
     "fadeEnd": 133.4

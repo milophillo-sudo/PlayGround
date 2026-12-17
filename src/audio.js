@@ -11,6 +11,8 @@ export class AudioEngine {
     this.loaded = false;
     this.muted = false;
     this.hitGain = null;
+    this.stinger = null;
+    this.stingerGain = null;
     this.cache = new Map();
   }
 
@@ -66,6 +68,64 @@ export class AudioEngine {
     this.buffer = buffer;
     this.duration = buffer.duration;
     this.loaded = true;
+  }
+
+  async preload(url) {
+    try {
+      await this.load(url);
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
+  // One-shot celebration audio (Full Recall) on its own gain, independent of
+  // the chart transport and the lane hit clicks.
+  playStinger(url, volume = 0.8) {
+    if (this.muted) return;
+    if (!this.ctx) {
+      this.ctx = new (window.AudioContext || window.webkitAudioContext)({ latencyHint: 'interactive' });
+    }
+    const buffer = this.cache.get(url);
+    if (!buffer) {
+      this.load(url)
+        .then(() => {
+          if (this.ctx?.state !== 'running') this.ctx?.resume?.().catch(() => {});
+          this.playStinger(url, volume);
+        })
+        .catch(() => {});
+      return;
+    }
+    this.stopStinger();
+    if (this.ctx.state !== 'running') this.ctx.resume().catch(() => {});
+    const src = this.ctx.createBufferSource();
+    src.buffer = buffer;
+    const gain = this.ctx.createGain();
+    gain.gain.value = Math.max(0, Math.min(1, volume));
+    src.connect(gain);
+    gain.connect(this.ctx.destination);
+    src.onended = () => {
+      if (this.stinger === src) {
+        this.stinger = null;
+        this.stingerGain = null;
+      }
+      try { gain.disconnect(); } catch { /* noop */ }
+    };
+    this.stinger = src;
+    this.stingerGain = gain;
+    src.start();
+  }
+
+  stopStinger() {
+    if (this.stinger) {
+      try { this.stinger.stop(); } catch { /* noop */ }
+      try { this.stinger.disconnect(); } catch { /* noop */ }
+      this.stinger = null;
+    }
+    if (this.stingerGain) {
+      try { this.stingerGain.disconnect(); } catch { /* noop */ }
+      this.stingerGain = null;
+    }
   }
 
   async start(at = 0, options = {}) {

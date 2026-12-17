@@ -87,8 +87,19 @@
       </div>
     </section>
 
+    <!-- ======================= READY ======================= -->
+    <div id="readyScreen" aria-hidden="true">
+      <div class="ready-ring" aria-hidden="true"><i></i><i></i></div>
+      <div class="ready-word" role="status" aria-label="Ready">
+        <span>R</span><span>E</span><span>A</span><span>D</span><span>Y</span>
+      </div>
+      <div class="ready-sub">FIELD CALIBRATING <em>·</em> 2.0 SEC</div>
+      <div class="ready-bar" aria-hidden="true"><i></i></div>
+    </div>
+
     <!-- ======================= SONG END CELEBRATION ======================= -->
     <div id="clearCelebration" aria-hidden="true">
+      <div class="ce-bloom" id="ceBloom" aria-hidden="true"></div>
       <div class="ce-stars" id="ceStars" aria-hidden="true"></div>
       <div class="ce-core" aria-live="polite">
         <div class="ce-shape" aria-hidden="true">
@@ -152,7 +163,7 @@
             <div class="picker-head">
               <span>SELECT TRACK</span>
               <em id="clearCount">0 / 7 CLEARED</em>
-              <b id="trackCount">06</b>
+              <b id="trackCount">08</b>
             </div>
             <div class="picker-body">
               <article class="track-feature" aria-live="polite" aria-label="Selected track details">
@@ -176,32 +187,44 @@
                 </div></div>
                 <div class="track-list" id="trackList" role="listbox" aria-label="Available tracks">
                   <button class="track-card active" data-track="cryout" role="option" aria-selected="true">
-                    <span class="tc-art"><img src="./art/covers/cryout.svg" alt="" /><span class="tc-num">01</span></span>
+                    <span class="tc-art"><img src="./art/covers/cryout.svg" alt="" /><span class="tc-num">01</span><span class="tc-mark" hidden></span></span>
                     <span class="tc-main"><span class="tc-copy"><b>CRYOUT</b><em>ORIGINAL TRACK</em></span><span class="tc-tags"><span>100 BPM</span><span class="tc-difficulty">IN</span><span class="tc-best"></span></span></span>
+                    <span class="tc-rank" aria-label="Best rank"></span>
                   </button>
                   <button class="track-card" data-track="world" role="option" aria-selected="false">
-                    <span class="tc-art"><img src="./art/covers/world.svg" alt="" /><span class="tc-num">02</span></span>
+                    <span class="tc-art"><img src="./art/covers/world.svg" alt="" /><span class="tc-num">02</span><span class="tc-mark" hidden></span></span>
                     <span class="tc-main"><span class="tc-copy"><b>WORLD YEARNING</b><em>FOR AN END</em></span><span class="tc-tags"><span>120 BPM</span><span class="tc-difficulty">IN</span><span class="tc-best"></span></span></span>
+                    <span class="tc-rank" aria-label="Best rank"></span>
                   </button>
                   <button class="track-card" data-track="chronostasis" role="option" aria-selected="false">
-                    <span class="tc-art"><img src="./art/covers/chronostasis.svg" alt="" /><span class="tc-num">03</span></span>
+                    <span class="tc-art"><img src="./art/covers/chronostasis.svg" alt="" /><span class="tc-num">03</span><span class="tc-mark" hidden></span></span>
                     <span class="tc-main"><span class="tc-copy"><b>CHRONOSTASIS</b><em>ORIGINAL TRACK</em></span><span class="tc-tags"><span>99 BPM</span><span class="tc-difficulty">IN</span><span class="tc-best"></span></span></span>
+                    <span class="tc-rank" aria-label="Best rank"></span>
                   </button>
                   <button class="track-card boss" data-track="untouchable" role="option" aria-selected="false">
-                    <span class="tc-art"><img src="./art/covers/untouchable.svg" alt="" /><span class="tc-num">04</span></span>
+                    <span class="tc-art"><img src="./art/covers/untouchable.svg" alt="" /><span class="tc-num">04</span><span class="tc-mark" hidden></span></span>
                     <span class="tc-main"><span class="tc-copy"><b>THE UNTOUCHABLE</b><em>OF f RA IA'S LAND</em></span><span class="tc-tags"><span>111 BPM</span><span class="tc-difficulty">IN</span><span class="tc-best"></span></span></span>
+                    <span class="tc-rank" aria-label="Best rank"></span>
                   </button>
                   <button class="track-card boss" data-track="intention" role="option" aria-selected="false">
-                    <span class="tc-art"><img src="./art/covers/intention.svg" alt="" /><span class="tc-num">05</span></span>
+                    <span class="tc-art"><img src="./art/covers/intention.svg" alt="" /><span class="tc-num">05</span><span class="tc-mark" hidden></span></span>
                     <span class="tc-main"><span class="tc-copy"><b>INTENTION</b><em>THE OCEAN REMEMBERS</em></span><span class="tc-tags"><span>180 BPM</span><span class="tc-difficulty">IN</span><span class="tc-best"></span></span></span>
+                    <span class="tc-rank" aria-label="Best rank"></span>
                   </button>
                   <button class="track-card sleeve" data-track="sleeve" role="option" aria-selected="false">
-                    <span class="tc-art"><img src="./art/covers/sleeve.svg" alt="" /><span class="tc-num">06</span></span>
+                    <span class="tc-art"><img src="./art/covers/sleeve.svg" alt="" /><span class="tc-num">06</span><span class="tc-mark" hidden></span></span>
                     <span class="tc-main"><span class="tc-copy"><b>ONE TRICK LEFT</b><em>UP MY SLEEVE</em></span><span class="tc-tags"><span>120 BPM</span><span class="tc-difficulty">IN</span><span class="tc-best"></span></span></span>
+                    <span class="tc-rank" aria-label="Best rank"></span>
                   </button>
                   <button class="track-card" data-track="planet" role="option" aria-selected="false">
-                    <span class="tc-art"><img src="./art/covers/planet.svg" alt="" /><span class="tc-num">07</span></span>
+                    <span class="tc-art"><img src="./art/covers/planet.svg" alt="" /><span class="tc-num">07</span><span class="tc-mark" hidden></span></span>
                     <span class="tc-main"><span class="tc-copy"><b>PLANET AND PLANTS</b><em>NAKUNARU</em></span><span class="tc-tags"><span>200 BPM</span><span class="tc-difficulty">IN</span><span class="tc-best"></span></span></span>
+                    <span class="tc-rank" aria-label="Best rank"></span>
+                  </button>
+                  <button class="track-card seculo" data-track="seculo" role="option" aria-selected="false">
+                    <span class="tc-art"><img src="./art/covers/seculo.svg" alt="" /><span class="tc-num">08</span><span class="tc-mark" hidden></span></span>
+                    <span class="tc-main"><span class="tc-copy"><b>SECULO SECULORUM</b><em>ORIGINAL TRACK</em></span><span class="tc-tags"><span>105 BPM</span><span class="tc-difficulty">IN</span><span class="tc-best"></span></span></span>
+                    <span class="tc-rank" aria-label="Best rank"></span>
                   </button>
                 </div>
               </div>

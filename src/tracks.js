@@ -6,6 +6,7 @@ import { CHART as intention } from './charts/intention.js';
 import { CHART as intentionChaos } from './charts/intention-chaos.js';
 import { CHART as sleeve } from './charts/sleeve.js';
 import { CHART as planet } from './charts/planet.js';
+import { CHART as seculo } from './charts/seculo.js';
 
 // Track metadata is intentionally separate from the generated chart: the menu
 // can show a track before its audio has been decoded.
@@ -124,6 +125,22 @@ export const TRACKS = [
     theme: 'planet',
     fadeStart: 144.6,
     fadeEnd: 148.4,
+  },
+  {
+    id: 'seculo',
+    title: 'SECULO SECULORUM',
+    shortTitle: 'SECULO SECULORUM',
+    artist: 'ORIGINAL TRACK',
+    bpm: 105,
+    duration: 140.497,
+    audio: './audio/seculo-seculorum.mp3',
+    laneLabel: '4 · 6 · 8',
+    blurb: 'Shining gold hall • temple bloom • flower storm',
+    accent: '#ffd166',
+    chart: seculo,
+    theme: 'seculo',
+    fadeStart: 133.8,
+    fadeEnd: 137.0,
   },
 ];
 

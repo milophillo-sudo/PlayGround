@@ -58,6 +58,11 @@ const TRACKS = {
     minFirstNote: 0.07,
     seed: 0x51ee11,
   },
+  seculo: {
+    analysis: 'seculo-analysis.json',
+    minFirstNote: 2.0,
+    seed: 0x5ec0105,
+  },
 };
 
 // ---------------------------------------------------------------- helpers
