@@ -408,8 +408,10 @@ function openStory() {
   dom.storyScreen?.setAttribute('aria-hidden', 'false');
 }
 function closeStory() {
+  const wasOpen = !!dom.storyScreen?.classList.contains('show');
   dom.storyScreen?.classList.remove('show');
   dom.storyScreen?.setAttribute('aria-hidden', 'true');
+  if (wasOpen) dom.storyBtn?.focus({ preventScroll: true });
 }
 
 function hideStoryCard() {
@@ -2009,6 +2011,15 @@ function keyDown(e) {
     return;
   }
   if (dom.modScreen?.classList.contains('show')) return;
+  // The Band File is a modal archive: while it is open, Escape closes it and
+  // menu hotkeys (P / C) must not switch partners or modes behind the overlay.
+  if (dom.storyScreen?.classList.contains('show')) {
+    if (e.code === 'Escape') {
+      e.preventDefault();
+      closeStory();
+    }
+    return;
+  }
   if (e.code === 'Escape') {
     if (gameState === 'playing') { e.preventDefault(); pauseGame(); }
     else if (gameState === 'paused') { e.preventDefault(); resumeGame(); }
