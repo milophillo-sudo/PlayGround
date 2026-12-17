@@ -231,6 +231,11 @@ function readBestMap() {
     best.score = Math.round(Number(best.score));
     best.acc = Number.isFinite(best.acc) ? best.acc : 0;
     best.maxCombo = Number.isFinite(best.maxCombo) ? best.maxCombo : 0;
+    // Keep older saved emblems in sync with the rank rules: P is a perfect
+    // 1,000,000 / 100% run, S+ is reserved for a full combo.
+    if (best.score >= 1000000 && best.acc >= 99.999) best.rank = 'P';
+    else if (best.full) best.rank = 'S+';
+    else if (best.rank === 'S+') best.rank = 'S';
   }
   return map;
 }
@@ -1727,10 +1732,12 @@ function quitToMenu() {
   document.documentElement.style.setProperty('--magenta', '#ff5fd2');
 }
 
-function rankFor(acc, judged, full = false) {
-  if (full) return 'S+'; // a full combo is an instant S+ regardless of GREATs
+function rankFor(acc, judged, full = false, score = 0) {
+  // P is the prismatic perfect rank: maximum score and 100% accuracy.
+  if (score >= 1000000 && acc >= 99.999) return 'P';
+  // S+ belongs only to a full combo, regardless of the accuracy of its hits.
+  if (full) return 'S+';
   if (judged === 0) return 'F';
-  if (acc >= 99.5) return 'S+';
   if (acc >= 98) return 'S';
   if (acc >= 93) return 'A';
   if (acc >= 86) return 'B';
@@ -1992,8 +1999,8 @@ function finishGame(failed = false) {
   if (comboHistory.length > COMBO_CAP) comboHistory.shift();
   const full = !failed && stats.miss === 0 && stats.bad === 0 && stats.judged > 0;
   const ap = full && stats.perfect === stats.judged;
-  const rank = rankFor(acc, stats.judged, full);
   const runScore = scoreFor(stats.maxCombo);
+  const rank = rankFor(acc, stats.judged, full, runScore);
   const scored = runScore > 0 && !failed;
   const cleared = scored && (full || acc >= 50);
   const autoplayRun = settings.autoplay;
@@ -2531,7 +2538,7 @@ window.__cryout = {
   audio, stats, scene, pressLane, pressGlobal, releaseLane, selectTrack,
   selectPartner, setChaosMode, showStoryCard, startGame, retryGame,
   settings, setAutoplay, setNoteSpeed, openSettings, closeSettings,
-  rankFor, scoreFor, chartNoteTotal,
+  rankFor, scoreFor, chartNoteTotal, rankGlyph,
   mods, setMod, modsActive, openMods, closeMods,
   get chart() { return chart; },
   get partner() { return partner; },

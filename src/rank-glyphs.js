@@ -3,6 +3,9 @@
 let seq = 0;
 
 const TIERS = {
+  P: {
+    a: '#ff5c7a', b: '#ffd166', c: '#5ee7ff', d: '#b388ff', glow: '#ff8ad8', accent: '#fffbe8',
+  },
   'S+': {
     a: '#fff6c8', b: '#ffd166', c: '#ff7ad9', d: '#65e5ff', glow: '#ffd166', accent: '#fff6c8',
   },
@@ -37,6 +40,36 @@ function frame(id) {
 }
 
 const GLYPHS = {
+  // P — the prismatic perfect rank: a faceted geometric P with a rainbow
+  // spectrum, a halo orbit and a spinning prism core in its bowl.
+  P: (id, t) => `
+    ${frame(id)}
+    <g class="rg-p-halo" fill="none" stroke="url(#${id}-acc)">
+      <circle cx="111" cy="85" r="77" stroke-width="1.3" stroke-dasharray="3 8" opacity=".55"/>
+      <path d="M111 6v10M111 154v10M32 85h10M180 85h10" stroke-width="1.8" opacity=".75"/>
+    </g>
+    <g class="rg-main">
+      <path fill-rule="evenodd"
+        d="M52 154 V22 H120 L176 46 V94 L126 120 H92 V154 Z
+           M94 50 H116 L138 62 V80 L116 92 H94 Z"
+        fill="url(#${id}-main)" stroke="url(#${id}-acc)" stroke-width="3" stroke-linejoin="miter"/>
+      <path d="M52 22 H72 V154 H52 Z" fill="#fff" opacity=".22"/>
+      <path d="M52 22 H120 L176 46" fill="none" stroke="#fff" stroke-width="3" opacity=".78"/>
+      <path d="M176 46 V94 L126 120" fill="none" stroke="${t.accent}" stroke-width="2.4" opacity=".82"/>
+      <path d="M74 40 V134" stroke="#fff" stroke-width="2.2" opacity=".48"/>
+      <path d="M62 112 H84 M62 125 H84" stroke="#050712" stroke-width="3" opacity=".42"/>
+      <g transform="translate(117 71)">
+        <g class="rg-p-prism">
+          <circle cx="0" cy="0" r="18" fill="none" stroke="url(#${id}-acc)" stroke-width="1.8" opacity=".86"/>
+          <path d="M0 -14 L12 0 L0 14 L-12 0 Z" fill="#fff" opacity=".94"/>
+          <path d="M0 -14 L12 0 L0 0 Z" fill="url(#${id}-main)" opacity=".9"/>
+          <path d="M0 0 L12 0 L0 14 Z" fill="${t.accent}" opacity=".45"/>
+          <path d="M0 -25 V-18 M0 18 V25 M-25 0 H-18 M18 0 H25" stroke="${t.accent}" stroke-width="1.8" opacity=".9"/>
+        </g>
+      </g>
+      <circle cx="68" cy="139" r="3.2" fill="#fff" opacity=".9"/>
+      <circle cx="158" cy="34" r="2.6" fill="${t.accent}" opacity=".88"/>
+    </g>`,
   S: (id, t) => `
     ${frame(id)}
     <g class="rg-main">
@@ -125,19 +158,19 @@ export function rankGlyph(rank) {
   const t = TIERS[key];
   const id = `rg${++seq}`;
   const cls = key === 'S+' ? 'splus' : key.toLowerCase();
+  const rainbow = key === 'P';
+  const mainStops = rainbow
+    ? ['#ff4d6d', '#ff9a4d', '#ffe66d', '#6dffb0', '#55e6ff', '#6b8dff', '#b07cff', '#ff6bd6']
+    : [t.a, t.b, t.c, t.d];
+  const accStops = rainbow
+    ? ['#ff6b8a', '#ffd166', '#6dffb0', '#5ee7ff', '#b388ff', '#ff8ad8']
+    : [t.a, t.glow, t.c];
+  const stopTags = (stops) => stops.map((color, i) =>
+    `<stop offset="${(i / (stops.length - 1)).toFixed(3)}" stop-color="${color}"/>`).join('');
   return `<svg class="rank-glyph rg-${cls}" viewBox="0 0 222 170" role="img" aria-label="Rank ${key}" xmlns="http://www.w3.org/2000/svg">
     <defs>
-      <linearGradient id="${id}-main" x1="0" y1="0" x2="1" y2="1">
-        <stop offset="0" stop-color="${t.a}"/>
-        <stop offset=".42" stop-color="${t.b}"/>
-        <stop offset=".78" stop-color="${t.c}"/>
-        <stop offset="1" stop-color="${t.d}"/>
-      </linearGradient>
-      <linearGradient id="${id}-acc" x1="0" y1="0" x2="1" y2="0">
-        <stop offset="0" stop-color="${t.a}"/>
-        <stop offset=".5" stop-color="${t.glow}"/>
-        <stop offset="1" stop-color="${t.c}"/>
-      </linearGradient>
+      <linearGradient id="${id}-main" x1="0" y1="0" x2="1" y2="1">${stopTags(mainStops)}</linearGradient>
+      <linearGradient id="${id}-acc" x1="0" y1="0" x2="1" y2="0">${stopTags(accStops)}</linearGradient>
       <linearGradient id="${id}-plus" x1="0" y1="0" x2="1" y2="1">
         <stop offset="0" stop-color="#fff6c8"/>
         <stop offset=".45" stop-color="#ffd166"/>

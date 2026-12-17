@@ -2117,6 +2117,26 @@ body.chaos-mode #pauseBtn{border-color:rgba(255,59,92,.4)}
   font-size:0;line-height:0;text-shadow:none;min-height:120px;
 }
 #rank .rank-glyph{width:clamp(138px,15vw,214px)}
+/* P — the prismatic perfect rank: rainbow spectrum with a live hue drift
+   and a slowly spinning prism core. */
+.rank-glyph.rg-p{
+  filter:drop-shadow(0 0 12px rgba(255,255,255,.42))
+    drop-shadow(0 0 30px rgba(255,122,217,.55))
+    drop-shadow(0 0 54px rgba(111,232,255,.34));
+}
+.rank-glyph.rg-p .rg-main{animation:pHue 5.5s linear infinite}
+.rank-glyph.rg-p .rg-p-prism{
+  animation:pSpin 6.5s linear infinite;
+  transform-box:fill-box;transform-origin:center;
+}
+@keyframes pHue{
+  from{filter:hue-rotate(0deg) saturate(1.18)}
+  to{filter:hue-rotate(360deg) saturate(1.18)}
+}
+@keyframes pSpin{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion: reduce){
+  .rank-glyph.rg-p .rg-main,.rank-glyph.rg-p .rg-p-prism{animation:none}
+}
 .rank-wrap .rank-orbit{right:50%;margin-right:-79px}
 @keyframes rankGlyphIn{
   0%{opacity:0;transform:translateY(16px) scale(.8) rotate(-4deg)}
@@ -2635,6 +2655,10 @@ body.chaos-mode #pauseBtn{border-color:rgba(255,59,92,.4)}
 .tc-rank:empty{display:none}
 .tc-rank-glyph{display:block;width:44px;pointer-events:none}
 .tc-rank-glyph .rank-glyph{width:100%;height:auto;animation:none;filter:none}
+.tc-rank-glyph .rank-glyph.rg-p{
+  filter:drop-shadow(0 0 5px rgba(255,255,255,.35))
+    drop-shadow(0 0 10px rgba(255,122,217,.65));
+}
 .track-card.fc-mark .tc-rank-glyph .rank-glyph,
 .track-card.ap-mark .tc-rank-glyph .rank-glyph{
   filter:drop-shadow(0 0 8px rgba(255,209,102,.6));
