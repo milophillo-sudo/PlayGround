@@ -452,7 +452,11 @@ kbd:hover{
 @keyframes featureDrift{from{transform:scale(1.02) translateY(0)}to{transform:scale(1.09) translateY(-2%)}}
 .feature-copy{position:relative;padding:10px 12px 9px;min-width:0}
 .feature-kicker{display:block;font-family:var(--mono);font-size:7px;letter-spacing:.24em;color:var(--track-accent,var(--cyan));margin-bottom:5px}
-.feature-copy h2{margin:0;font-size:clamp(18px,2vw,28px);line-height:.92;letter-spacing:-.035em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.feature-copy h2{
+  margin:0;font-size:clamp(16px,1.5vw,21px);line-height:1.02;letter-spacing:-.035em;
+  display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;
+  overflow-wrap:anywhere;
+}
 .feature-copy #featureArtist{margin:5px 0 7px;font-family:var(--mono);font-size:7px;letter-spacing:.18em;color:var(--muted)}
 .feature-tags{display:flex;align-items:center;gap:5px;margin-bottom:6px}
 .feature-tags span,.feature-tags b{font-family:var(--mono);font-size:7px;letter-spacing:.12em;border:1px solid rgba(148,190,255,.22);padding:4px 6px;color:#cde1f5}
@@ -1695,6 +1699,41 @@ body.chaos-mode .start-copy,body.chaos-mode .start-side{position:relative;z-inde
   max-width:78ch;margin:16px 0 22px;font-size:12.5px;line-height:1.7;color:#9fb1c8;
   border-left:2px solid rgba(94,231,255,.4);padding-left:14px;
 }
+.story-episodes{
+  display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-bottom:16px;
+}
+.story-ep{
+  position:relative;min-width:0;overflow:hidden;padding:11px 12px 14px;
+  border:1px solid color-mix(in srgb,var(--ep) 26%,rgba(148,190,255,.12));
+  background:linear-gradient(158deg,color-mix(in srgb,var(--ep) 8%,rgba(8,12,26,.6)),rgba(5,8,18,.72));
+  transition:transform .24s ease,border-color .24s ease,background .24s ease;
+  animation:epIn .45s cubic-bezier(.2,.7,.2,1) both;
+}
+.story-ep:nth-child(2){animation-delay:.05s}
+.story-ep:nth-child(3){animation-delay:.1s}
+.story-ep:nth-child(4){animation-delay:.15s}
+.story-ep:hover{transform:translateY(-3px);border-color:color-mix(in srgb,var(--ep) 56%,rgba(148,190,255,.18));background:linear-gradient(158deg,color-mix(in srgb,var(--ep) 13%,rgba(8,12,26,.62)),rgba(5,8,18,.78))}
+.story-ep-head{display:flex;align-items:center;justify-content:space-between;gap:6px;font-family:var(--mono);font-size:7px;letter-spacing:.18em}
+.story-ep-head span{color:var(--ep);font-weight:700}
+.story-ep-head em{
+  font-style:normal;font-size:6px;letter-spacing:.14em;color:#9fb2c9;white-space:nowrap;
+  padding:2px 6px;border:1px solid color-mix(in srgb,var(--ep) 30%,transparent);border-radius:999px;
+}
+.story-ep b{display:block;margin-top:8px;font-size:15px;line-height:1;letter-spacing:.015em;color:#f2f8ff}
+.story-ep p{margin:7px 0 0;font-size:9.8px;line-height:1.56;color:#93a6bf}
+.story-ep i{
+  position:absolute;left:0;bottom:0;height:2px;width:34%;background:var(--ep);
+  box-shadow:0 0 12px var(--ep);transition:width .35s cubic-bezier(.2,.7,.2,1);
+}
+.story-ep:hover i{width:100%}
+.story-ep.boss{
+  border-color:rgba(255,59,92,.42);
+  background:linear-gradient(158deg,rgba(255,59,92,.13),rgba(15,7,16,.78));
+}
+.story-ep.boss:hover{border-color:rgba(255,59,92,.72)}
+.story-ep.boss b{text-shadow:1.5px 0 rgba(94,231,255,.32),-1.5px 0 rgba(255,59,92,.5)}
+.story-ep.boss .story-ep-head em{color:#ffd5dc;border-color:rgba(255,59,92,.5);background:rgba(255,59,92,.1)}
+@keyframes epIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
 .story-cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:13px}
 .story-char{
   display:grid;grid-template-columns:126px 1fr;gap:13px;align-items:start;
@@ -1768,6 +1807,7 @@ body.chaos-mode.playing .sync .energy i{background:linear-gradient(90deg,#ff3b5c
 body.chaos-mode #pauseBtn{border-color:rgba(255,59,92,.4)}
 
 @media (max-width:900px){
+  .story-episodes{grid-template-columns:repeat(2,minmax(0,1fr))}
   .story-cards{grid-template-columns:1fr}
   .story-char{grid-template-columns:104px 1fr}
   .pp-story p:nth-child(2){display:none}
@@ -1786,6 +1826,10 @@ body.chaos-mode #pauseBtn{border-color:rgba(255,59,92,.4)}
   .story-shell{padding:16px}
   .story-head h2{font-size:38px}
   .story-lore{font-size:11px;margin:12px 0 14px}
+  .story-episodes{grid-template-columns:1fr;gap:8px;margin-bottom:12px}
+  .story-ep{padding:10px 11px 12px}
+  .story-ep b{font-size:15px}
+  .story-ep p{font-size:9.5px}
   .story-char{grid-template-columns:92px 1fr;padding:10px;gap:10px}
   .story-char-copy>b{font-size:24px}
   .story-foot{font-size:6px}

@@ -1175,7 +1175,7 @@ export function createScene(canvasEl) {
   planetCenterGroup.visible = false;
   scene.add(planetCenterGroup);
   const planetCenterRingMat = new THREE.SpriteMaterial({
-    map: TEX.ring, color: 0xffe9a6, transparent: true, opacity: 0,
+    map: TEX.ring, color: 0xffd166, transparent: true, opacity: 0,
     depthWrite: false, depthTest: false, blending: THREE.AdditiveBlending, fog: false,
   });
   const planetCenterRing = new THREE.Sprite(planetCenterRingMat);
@@ -2840,10 +2840,10 @@ export function createScene(canvasEl) {
     planetState.dropPower = p;
     planetState.centerLife = 1.85;
     planetState.centerPower = p;
-    state.shake = Math.min(0.22, state.shake + 0.018 * p);
-    state.zoomKick = Math.min(1.5, state.zoomKick + 0.2 * p);
+    state.shake = Math.min(0.22, state.shake + 0.015 * p);
+    state.zoomKick = Math.min(1.5, state.zoomKick + 0.16 * p);
     const center = new THREE.Vector3(0, 4.2, -1.2);
-    spawnShock(center, 0xffd166, 4.6 * p);
+    spawnShock(center, 0xffd166, 3.2 * p);
     const starCount = 14;
     for (let i = 0; i < starCount; i++) {
       const a = (i / starCount) * Math.PI * 2 + 0.2;
@@ -2852,9 +2852,9 @@ export function createScene(canvasEl) {
         new THREE.Vector3(center.x + Math.cos(a) * 0.7, center.y + Math.sin(a) * 0.7, center.z + 0.1),
         color, TEX.star,
         {
-          from: 0.16, to: 1.5 + p * 0.55, dur: 0.95 + (i % 3) * 0.12,
-          alpha: 0.92, spin: (i % 2 ? 1 : -1) * 1.7,
-          vx: Math.cos(a) * 2.8 * p, vy: Math.sin(a) * 2.8 * p,
+          from: 0.14, to: 1.15 + p * 0.42, dur: 0.95 + (i % 3) * 0.12,
+          alpha: 0.72, spin: (i % 2 ? 1 : -1) * 1.7,
+          vx: Math.cos(a) * 2.2 * p, vy: Math.sin(a) * 2.2 * p,
         },
       );
     }
@@ -2894,8 +2894,8 @@ export function createScene(canvasEl) {
     planetMoon.ringPivot.rotation.z += dt * 0.07;
     planetMoon.orbit.rotation.y += dt * 0.28;
 
-    planetMain.glowMat.opacity = 0.22 + pulse * 0.16 + dropKick * 0.18;
-    planetMoon.glowMat.opacity = 0.2 + lateBeat * 0.16 + dropKick * 0.1;
+    planetMain.glowMat.opacity = 0.2 + pulse * 0.14 + dropKick * 0.1;
+    planetMoon.glowMat.opacity = 0.2 + lateBeat * 0.14 + dropKick * 0.07;
     for (const o of planetOrbiters) {
       o.mat.opacity = 0.58 + 0.34 * Math.max(0, Math.sin(t * 3.1 + o.phase))
         + pulse * 0.1 + dropKick * 0.08;
@@ -2907,9 +2907,9 @@ export function createScene(canvasEl) {
     // Drop ring bursts outward from the main planet.
     planetDropRing.visible = p.dropLife > 0;
     if (planetDropRing.visible) {
-      const s = (1.6 + dropE * (10 + p.dropPower * 4.4)) * orbitScale;
+      const s = (1.4 + dropE * (5.2 + p.dropPower * 2.2)) * orbitScale;
       planetDropRing.scale.set(s, s, 1);
-      planetDropMat.opacity = Math.max(0, 1 - dropF) * 0.92;
+      planetDropMat.opacity = Math.max(0, 1 - dropF) * 0.55;
     }
 
     // Starry ring at the centre of the field on every planetDrop.
@@ -2917,12 +2917,12 @@ export function createScene(canvasEl) {
     if (planetCenterGroup.visible) {
       const cf = 1 - p.centerLife / 1.85;
       const ce = 1 - Math.pow(Math.max(0, 1 - cf), 2.1);
-      const s = 0.85 + ce * (3.1 + p.centerPower * 1.7);
+      const s = 0.9 + ce * (2.9 + p.centerPower * 1.45);
       planetCenterRing.scale.set(s, s, 1);
-      planetCenterGlow.scale.set(s * 0.95, s * 0.95, 1);
+      planetCenterGlow.scale.set(s * 0.62, s * 0.62, 1);
       planetCenterRing.material.rotation = t * 0.55;
-      planetCenterRingMat.opacity = Math.max(0, 1 - cf) * 0.95;
-      planetCenterGlowMat.opacity = Math.max(0, 1 - cf) * 0.42;
+      planetCenterRingMat.opacity = Math.max(0, 1 - cf) * 0.72;
+      planetCenterGlowMat.opacity = Math.max(0, 1 - cf) * 0.18;
       for (const star of planetCenterStars) {
         const twinkle = 0.65 + 0.35 * Math.sin(t * 7 + star.phase);
         const a = star.angle + t * 1.15;

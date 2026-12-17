@@ -64,6 +64,44 @@ export const BAND = {
     'KAI’s band CRYOUT is dying: the same twelve songs, smaller rooms, a van that needs a jump every morning. REI keeps her distance from everyone except the low end, because getting close means admitting that NOVA is not coming back. The ocean in INTENTION is the place where guilt becomes sound.',
 };
 
+// The menu's band file tells the road to the first boss: three episodes of
+// pressure and one cutscene-heavy boss chapter, C1 THE UNTOUCHABLE.
+export const STORY_EPISODES = [
+  {
+    ep: 'EP 01',
+    title: 'THE LAST FLYER',
+    tag: 'CRYOUT',
+    color: '#5ee7ff',
+    body:
+      'Twelve songs, smaller rooms, a borrowed amp. KAI keeps printing flyers for a city that stopped listening. Tonight someone finally answers the door — and the house lights die.',
+  },
+  {
+    ep: 'EP 02',
+    title: 'THE EMPTY CHAIR',
+    tag: 'NOVA / SIGNAL',
+    color: '#65e5ff',
+    body:
+      'REI will not move NOVA’s jacket from the third chair. Between basslines she listens for a voice gone from the mix, while KAI turns the monitors up so neither of them has to hear the silence.',
+  },
+  {
+    ep: 'EP 03',
+    title: 'THE OCEAN REMEMBERS',
+    tag: 'INTENTION',
+    color: '#ffd166',
+    body:
+      'Guilt spills out as sound. In the black-particle ocean the band plays the apology they never recorded: gold light, a failing heartbeat, and a dawn that arrives without a single note.',
+  },
+  {
+    ep: 'C1',
+    title: 'THE UNTOUCHABLE',
+    tag: 'FIRST BOSS',
+    color: '#ff3b5c',
+    boss: true,
+    body:
+      'At the end of the tour the cathedral clock wakes. Every saint has turned away, the hour hand is falling, and it must not strike. Break the nave, stop the clock, and fell the first boss.',
+  },
+];
+
 export function getPartner(id) {
   return PARTNERS.find((p) => p.id === id) || PARTNERS[0];
 }

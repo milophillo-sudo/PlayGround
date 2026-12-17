@@ -1,5 +1,5 @@
 import { TRACKS, DEFAULT_TRACK_ID, TRACK_BY_ID, CHAOS_CHARTS } from './tracks.js';
-import { PARTNERS, MISSING, BAND, getPartner, applyPartnerCss } from './partners.js';
+import { PARTNERS, MISSING, BAND, STORY_EPISODES, getPartner, applyPartnerCss } from './partners.js';
 import { createScene } from './scene.js';
 import { AudioEngine } from './audio.js';
 import { chartDifficulty, formatChartDifficulty } from './difficulty.js';
@@ -62,7 +62,7 @@ const dom = {
   partnerRoleMobile: $('partnerRoleMobile'),
   partnerFile: $('partnerFile'), partnerAcc: $('partnerAccessories'),
   storyBtn: $('storyBtn'), storyScreen: $('storyScreen'), storyClose: $('storyClose'),
-  storyCards: $('storyCards'), storyLore: $('storyLore'),
+  storyCards: $('storyCards'), storyLore: $('storyLore'), storyEpisodes: $('storyEpisodes'),
   modeRow: $('modeRow'), modeNormal: $('modeNormal'), modeChaos: $('modeChaos'),
   storyCard: $('storyCard'), scChapter: $('scChapter'), scTitle: $('scTitle'),
   scSub: $('scSub'), scName: $('scName'), scPortrait: $('scPortrait'),
@@ -391,6 +391,15 @@ function renderStoryScreen() {
     </article>`;
   dom.storyCards.innerHTML = cards + missing;
   if (dom.storyLore) dom.storyLore.textContent = BAND.lore;
+  if (dom.storyEpisodes) {
+    dom.storyEpisodes.innerHTML = STORY_EPISODES.map((e) => `
+      <article class="story-ep${e.boss ? ' boss' : ''}" style="--ep:${e.color}">
+        <div class="story-ep-head"><span>${e.ep}</span><em>${e.tag}</em></div>
+        <b>${e.title}</b>
+        <p>${e.body}</p>
+        <i aria-hidden="true"></i>
+      </article>`).join('');
+  }
 }
 
 function openStory() {
@@ -1591,8 +1600,8 @@ function comboGraphPath(history, peak) {
   return { line, fill };
 }
 
-function flashScreen(power = 1) {
-  dom.flash.style.opacity = String(Math.min(0.42, 0.16 + power * 0.18));
+function flashScreen(power = 1, amount = 1) {
+  dom.flash.style.opacity = String(Math.min(0.42 * amount, (0.16 + power * 0.18) * amount));
   dom.flash.classList.add('on');
   clearTimeout(vibeTimer);
   vibeTimer = setTimeout(() => {
@@ -1731,6 +1740,8 @@ function hideCelebration() {
   c.classList.remove('show', 'is-clear', 'is-fc', 'is-ap');
   c.setAttribute('aria-hidden', 'true');
   if (dom.ceStars) dom.ceStars.innerHTML = '';
+  if (dom.ceBanner) dom.ceBanner.classList.remove('on');
+  if (dom.ceBannerText) dom.ceBannerText.textContent = '';
 }
 
 function showCelebration(data) {
@@ -1745,7 +1756,7 @@ function showCelebration(data) {
   if (dom.ceTitle) dom.ceTitle.textContent = ap ? 'ALL PERFECT' : fc ? 'FULL COMBO' : 'CLEAR';
   if (dom.ceSub) dom.ceSub.textContent = `${isChaos() ? 'INTENTION // CHAOS' : selectedTrack.shortTitle} · ${data.acc.toFixed(2)}%`;
   if (dom.ceBanner) dom.ceBanner.classList.toggle('on', fc || ap);
-  if (dom.ceBannerText) dom.ceBannerText.textContent = ap ? 'ALL PERFECT' : 'FULL COMBO';
+  if (dom.ceBannerText) dom.ceBannerText.textContent = ap ? 'ALL PERFECT' : fc ? 'FULL COMBO' : 'TRACK CLEAR';
   // FC and AP zoom many stars out from the action; AP gets the larger gold
   // galaxy while CLEAR stays a single white ring pulse.
   const count = ap ? 54 : fc ? 36 : 0;
@@ -1931,7 +1942,10 @@ function updateChartEvents(t) {
       case 'burst': scene.burstFx(ev.lane, ev.power ?? 1); break;
       case 'vibe':
         scene.vibeFx(ev.power ?? 1);
-        flashScreen(ev.power ?? 1);
+        // PLANET's soft pastel field already blooms hard at the drop; keep
+        // its white flash to a glint so the next converging doubles stay dark
+        // against the lane rings instead of disappearing in a full whiteout.
+        flashScreen(ev.power ?? 1, selectedTrack.theme === 'planet' ? 0.3 : 1);
         break;
       case 'motion': scene.motionEvent(ev.style, ev.amp, ev.speed, ev.pitch); break;
       case 'planetDrop':
