@@ -1,0 +1,172 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 180" width="320" height="180" role="img" aria-label="SECULO SECULORUM cover art">
+  <defs>
+    <linearGradient id="hallSky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#1c0f02"/>
+      <stop offset="0.42" stop-color="#4d2705"/>
+      <stop offset="0.72" stop-color="#b26913"/>
+      <stop offset="1" stop-color="#2a1403"/>
+    </linearGradient>
+    <radialGradient id="sun" cx="0.5" cy="0.46" r="0.56">
+      <stop offset="0" stop-color="#fffbe8"/>
+      <stop offset="0.24" stop-color="#ffe08a"/>
+      <stop offset="0.52" stop-color="#ffb53d" stop-opacity="0.82"/>
+      <stop offset="0.82" stop-color="#a84a10" stop-opacity="0.3"/>
+      <stop offset="1" stop-color="#2a1403" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="gold" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#fffbe8"/>
+      <stop offset="0.34" stop-color="#ffe08a"/>
+      <stop offset="0.72" stop-color="#ffb53d"/>
+      <stop offset="1" stop-color="#a85a13"/>
+    </linearGradient>
+    <linearGradient id="pillar" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#6b3609"/>
+      <stop offset="0.36" stop-color="#ffe8a4"/>
+      <stop offset="0.62" stop-color="#d58b20"/>
+      <stop offset="1" stop-color="#4a2305"/>
+    </linearGradient>
+    <linearGradient id="floor" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffd67d" stop-opacity="0.72"/>
+      <stop offset="0.5" stop-color="#8f4e12" stop-opacity="0.9"/>
+      <stop offset="1" stop-color="#291204"/>
+    </linearGradient>
+    <radialGradient id="rose" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#fffdf0"/>
+      <stop offset="0.3" stop-color="#ffd166"/>
+      <stop offset="0.66" stop-color="#ff8fb8"/>
+      <stop offset="1" stop-color="#b14713"/>
+    </radialGradient>
+    <linearGradient id="title" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#fff9df"/>
+      <stop offset="0.48" stop-color="#ffd166"/>
+      <stop offset="0.78" stop-color="#ff9c6b"/>
+      <stop offset="1" stop-color="#fff2c4"/>
+    </linearGradient>
+    <filter id="glow" x="-60%" y="-60%" width="220%" height="220%">
+      <feGaussianBlur stdDeviation="3.2" result="b"/>
+      <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+    <filter id="soft" x="-60%" y="-60%" width="220%" height="220%">
+      <feGaussianBlur stdDeviation="1.1" result="b"/>
+      <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+  </defs>
+  <rect width="320" height="180" fill="url(#hallSky)"/>
+  <rect width="320" height="180" fill="url(#sun)"/>
+
+  <!-- light rays from the sanctuary -->
+  <g opacity="0.28" fill="#ffe8a4">
+    <path d="M160 88 L92 0 H112 Z"/>
+    <path d="M160 88 L148 0 H176 Z" opacity="0.75"/>
+    <path d="M160 88 L214 0 H234 Z"/>
+    <path d="M160 88 L0 38 V66 Z" opacity="0.55"/>
+    <path d="M160 88 L320 38 V66 Z" opacity="0.55"/>
+  </g>
+
+  <!-- receding temple columns -->
+  <g filter="url(#soft)">
+    <path d="M30 28 V146 H46 V28 Z" fill="url(#pillar)"/>
+    <path d="M274 28 V146 H290 V28 Z" fill="url(#pillar)"/>
+    <path d="M58 44 V140 H70 V44 Z" fill="url(#pillar)" opacity="0.88"/>
+    <path d="M250 44 V140 H262 V44 Z" fill="url(#pillar)" opacity="0.88"/>
+    <path d="M80 58 V132 H89 V58 Z" fill="url(#pillar)" opacity="0.7"/>
+    <path d="M231 58 V132 H240 V58 Z" fill="url(#pillar)" opacity="0.7"/>
+  </g>
+  <!-- arches -->
+  <g fill="none" stroke="url(#gold)" stroke-width="2.3" opacity="0.85" filter="url(#soft)">
+    <path d="M30 32 Q45 9 60 32"/>
+    <path d="M260 32 Q275 9 290 32"/>
+    <path d="M58 47 Q77 24 96 47"/>
+    <path d="M224 47 Q243 24 262 47"/>
+  </g>
+
+  <!-- sanctuary rose window / monstrance -->
+  <g transform="translate(160 76)" filter="url(#glow)">
+    <circle r="42" fill="none" stroke="#ffe8a4" stroke-opacity="0.32" stroke-width="1"/>
+    <circle r="31" fill="none" stroke="#ffd166" stroke-opacity="0.55" stroke-width="1.5" stroke-dasharray="3 4"/>
+    <circle r="23" fill="url(#rose)" opacity="0.95"/>
+    <g stroke="#fff7d6" stroke-width="1.4" opacity="0.8">
+      <path d="M0 -23V23M-23 0H23M-16 -16L16 16M16 -16L-16 16"/>
+    </g>
+    <circle r="7" fill="#fffdf0"/>
+    <g stroke="url(#gold)" stroke-width="2.4" stroke-linecap="round">
+      <path d="M0 -50V-42M35 -35L30 -30M50 0H42M35 35L30 30M-35 -35L-30 -30M-50 0H-42M-35 35L-30 30"/>
+    </g>
+  </g>
+
+  <!-- altar and temple floor -->
+  <g filter="url(#soft)">
+    <path d="M136 108 H184 L192 128 H128 Z" fill="url(#gold)"/>
+    <path d="M126 128 H194 L204 146 H116 Z" fill="#6b3609" opacity="0.9"/>
+    <path d="M116 146 H204 L218 166 H102 Z" fill="#3b1b05"/>
+  </g>
+  <path d="M0 146 Q72 132 160 136 Q248 132 320 146 V180 H0 Z" fill="url(#floor)"/>
+  <g fill="none" stroke="#ffe8a4" stroke-opacity="0.3" stroke-width="1">
+    <path d="M24 154 Q80 145 140 148"/>
+    <path d="M180 148 Q244 145 298 154"/>
+    <path d="M64 165 Q136 155 204 158"/>
+    <path d="M196 158 Q250 157 286 166"/>
+  </g>
+
+  <!-- flower groups -->
+  <g filter="url(#glow)">
+    <g transform="translate(112 143)">
+      <g fill="#ff8fb8">
+        <ellipse rx="5.2" ry="8.5" transform="rotate(0) translate(0 -6)"/>
+        <ellipse rx="5.2" ry="8.5" transform="rotate(72) translate(0 -6)"/>
+        <ellipse rx="5.2" ry="8.5" transform="rotate(144) translate(0 -6)"/>
+        <ellipse rx="5.2" ry="8.5" transform="rotate(216) translate(0 -6)"/>
+        <ellipse rx="5.2" ry="8.5" transform="rotate(288) translate(0 -6)"/>
+      </g>
+      <circle r="3" fill="#fff2c4"/>
+      <path d="M0 5 Q-3 15 -8 22" stroke="#7ecf95" stroke-width="1.6" fill="none" stroke-linecap="round"/>
+    </g>
+    <g transform="translate(208 143) scale(0.92)">
+      <g fill="#fff2c4">
+        <ellipse rx="5.2" ry="8.5" transform="rotate(0) translate(0 -6)"/>
+        <ellipse rx="5.2" ry="8.5" transform="rotate(72) translate(0 -6)"/>
+        <ellipse rx="5.2" ry="8.5" transform="rotate(144) translate(0 -6)"/>
+        <ellipse rx="5.2" ry="8.5" transform="rotate(216) translate(0 -6)"/>
+        <ellipse rx="5.2" ry="8.5" transform="rotate(288) translate(0 -6)"/>
+      </g>
+      <circle r="3" fill="#ffb53d"/>
+      <path d="M0 5 Q3 14 8 21" stroke="#8fd69d" stroke-width="1.6" fill="none" stroke-linecap="round"/>
+    </g>
+    <g transform="translate(238 164) scale(0.72)">
+      <g fill="#ffd166">
+        <ellipse rx="5.2" ry="8.5" transform="rotate(0) translate(0 -6)"/>
+        <ellipse rx="5.2" ry="8.5" transform="rotate(72) translate(0 -6)"/>
+        <ellipse rx="5.2" ry="8.5" transform="rotate(144) translate(0 -6)"/>
+        <ellipse rx="5.2" ry="8.5" transform="rotate(216) translate(0 -6)"/>
+        <ellipse rx="5.2" ry="8.5" transform="rotate(288) translate(0 -6)"/>
+      </g>
+      <circle r="2.6" fill="#fff9df"/>
+    </g>
+    <g transform="translate(80 162) scale(0.64)" opacity="0.9">
+      <g fill="#ff9c6b">
+        <ellipse rx="5.2" ry="8.5" transform="rotate(0) translate(0 -6)"/>
+        <ellipse rx="5.2" ry="8.5" transform="rotate(72) translate(0 -6)"/>
+        <ellipse rx="5.2" ry="8.5" transform="rotate(144) translate(0 -6)"/>
+        <ellipse rx="5.2" ry="8.5" transform="rotate(216) translate(0 -6)"/>
+        <ellipse rx="5.2" ry="8.5" transform="rotate(288) translate(0 -6)"/>
+      </g>
+      <circle r="2.6" fill="#fff9df"/>
+    </g>
+  </g>
+
+  <!-- floating petals -->
+  <g fill="#ffe8a4" opacity="0.8" filter="url(#soft)">
+    <ellipse cx="46" cy="70" rx="4" ry="2" transform="rotate(-26 46 70)"/>
+    <ellipse cx="94" cy="42" rx="3" ry="1.5" transform="rotate(18 94 42)"/>
+    <ellipse cx="222" cy="48" rx="4" ry="2" transform="rotate(-18 222 48)"/>
+    <ellipse cx="270" cy="86" rx="3.2" ry="1.6" transform="rotate(34 270 86)"/>
+    <ellipse cx="196" cy="106" rx="2.8" ry="1.4" transform="rotate(-32 196 106)"/>
+  </g>
+  <g fill="#ff8fb8" opacity="0.72">
+    <ellipse cx="132" cy="54" rx="3.6" ry="1.8" transform="rotate(26 132 54)"/>
+    <ellipse cx="246" cy="122" rx="3.8" ry="1.8" transform="rotate(-24 246 122)"/>
+    <ellipse cx="70" cy="112" rx="3.2" ry="1.6" transform="rotate(40 70 112)"/>
+  </g>
+
+  <text x="160" y="172" text-anchor="middle" font-family="Arial Black, Arial, sans-serif" font-size="11" font-weight="900" letter-spacing="1.9" fill="url(#title)" filter="url(#glow)">SECULO SECULORUM</text>
+</svg>
