@@ -627,9 +627,11 @@ function renderBest() {
     card.classList.toggle('fc-mark', !!prog?.fc && !prog?.ap);
     card.classList.toggle('ap-mark', !!prog?.ap);
   }
-  // The clear counter keeps the seven original clear categories. SECULO is
-  // exposed as an eighth selectable track without changing that denominator.
-  const clearTracks = TRACKS.filter((t) => t.id !== 'seculo');
+  // The clear counter keeps the seven original clear categories. Later
+  // selectable tracks (SECULO, ECLIPSE, I MUST SAY NO) are exposed and keep
+  // their own progress without changing the seven-category denominator.
+  const extraTracks = new Set(['seculo', 'eclipse', 'i-must-say-no']);
+  const clearTracks = TRACKS.filter((t) => !extraTracks.has(t.id));
   if (dom.clearCount) {
     const cleared = clearTracks.filter((t) => isCleared(bestMap[t.id])
       || !!progressMap[t.id]?.cleared

@@ -1,0 +1,233 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 180" width="320" height="180" role="img" aria-label="ECLIPSE cover art — Kai trapped inside a computer with cyan and green bot eyes pouring out">
+  <defs>
+    <linearGradient id="ecBg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#02070b"/>
+      <stop offset="0.48" stop-color="#061a20"/>
+      <stop offset="1" stop-color="#02120d"/>
+    </linearGradient>
+    <radialGradient id="ecAura" cx="0.42" cy="0.42" r="0.62">
+      <stop offset="0" stop-color="#39ffd2" stop-opacity="0.42"/>
+      <stop offset="0.45" stop-color="#1bb8ff" stop-opacity="0.16"/>
+      <stop offset="1" stop-color="#02070b" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="ecBezel" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#284957"/>
+      <stop offset="0.5" stop-color="#0c1c25"/>
+      <stop offset="1" stop-color="#061017"/>
+    </linearGradient>
+    <linearGradient id="ecScreen" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#063845"/>
+      <stop offset="0.5" stop-color="#0a5a55"/>
+      <stop offset="1" stop-color="#041c24"/>
+    </linearGradient>
+    <radialGradient id="ecScreenGlow" cx="0.5" cy="0.4" r="0.66">
+      <stop offset="0" stop-color="#a6ffe0" stop-opacity="0.55"/>
+      <stop offset="0.4" stop-color="#2cf1d0" stop-opacity="0.2"/>
+      <stop offset="1" stop-color="#04181d" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="ecSkin" x1="0" y1="0" x2="0.8" y2="1">
+      <stop offset="0" stop-color="#eafff4"/>
+      <stop offset="0.55" stop-color="#b9e4d7"/>
+      <stop offset="1" stop-color="#6f9d99"/>
+    </linearGradient>
+    <linearGradient id="ecHair" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#16283c"/>
+      <stop offset="0.5" stop-color="#08131f"/>
+      <stop offset="1" stop-color="#02060c"/>
+    </linearGradient>
+    <linearGradient id="ecStreak" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#b8fff4"/>
+      <stop offset="0.5" stop-color="#34f4ff"/>
+      <stop offset="1" stop-color="#7dff7a"/>
+    </linearGradient>
+    <linearGradient id="ecJacket" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#0c2030"/>
+      <stop offset="0.55" stop-color="#07111d"/>
+      <stop offset="1" stop-color="#0d1a27"/>
+    </linearGradient>
+    <linearGradient id="ecBotShell" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#2d505a"/>
+      <stop offset="0.5" stop-color="#10242d"/>
+      <stop offset="1" stop-color="#071116"/>
+    </linearGradient>
+    <linearGradient id="ecEyeCyan" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#dcfff8"/>
+      <stop offset="0.34" stop-color="#4ff8ff"/>
+      <stop offset="1" stop-color="#087d9c"/>
+    </linearGradient>
+    <linearGradient id="ecEyeGreen" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#f0ffd8"/>
+      <stop offset="0.34" stop-color="#8dff7a"/>
+      <stop offset="1" stop-color="#168a54"/>
+    </linearGradient>
+    <linearGradient id="ecStreamCyan" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#b8fff8"/>
+      <stop offset="0.45" stop-color="#3ef4ff"/>
+      <stop offset="1" stop-color="#0a86a8" stop-opacity="0.15"/>
+    </linearGradient>
+    <linearGradient id="ecStreamGreen" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#e8ffc8"/>
+      <stop offset="0.45" stop-color="#7dff7a"/>
+      <stop offset="1" stop-color="#168a54" stop-opacity="0.15"/>
+    </linearGradient>
+    <linearGradient id="ecTitle" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#eafffb"/>
+      <stop offset="0.45" stop-color="#53f7ff"/>
+      <stop offset="1" stop-color="#8dff7a"/>
+    </linearGradient>
+    <pattern id="ecScan" width="4" height="4" patternUnits="userSpaceOnUse">
+      <rect width="4" height="1.2" fill="#b8fff4" opacity="0.16"/>
+    </pattern>
+    <filter id="ecGlow" x="-80%" y="-80%" width="260%" height="260%">
+      <feGaussianBlur stdDeviation="3.4" result="b"/>
+      <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+    <filter id="ecWideGlow" x="-90%" y="-90%" width="280%" height="280%">
+      <feGaussianBlur stdDeviation="6" result="b"/>
+      <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+    <clipPath id="ecScreenClip"><rect x="57" y="25" width="146" height="98" rx="4"/></clipPath>
+    <clipPath id="ecCanvas"><rect width="320" height="180"/></clipPath>
+  </defs>
+  <g clip-path="url(#ecCanvas)">
+    <rect width="320" height="180" fill="url(#ecBg)"/>
+    <rect width="320" height="180" fill="url(#ecAura)"/>
+    <!-- data grid -->
+    <g stroke="#45f5df" stroke-width="0.6" opacity="0.16">
+      <path d="M0 28H320M0 56H320M0 84H320M0 112H320M0 140H320"/>
+      <path d="M24 0V180M52 0V180M80 0V180M108 0V180M136 0V180M164 0V180M192 0V180M220 0V180M248 0V180M276 0V180M304 0V180"/>
+    </g>
+    <g fill="#8dff7a" filter="url(#ecGlow)">
+      <circle cx="22" cy="24" r="1.4" opacity="0.8"/>
+      <circle cx="298" cy="18" r="1.8" opacity="0.7"/>
+      <circle cx="308" cy="148" r="1.3" opacity="0.75"/>
+      <circle cx="18" cy="142" r="1" opacity="0.6"/>
+    </g>
+
+    <!-- computer monitor holding Kai -->
+    <rect x="46" y="14" width="168" height="120" rx="10" fill="url(#ecBezel)" stroke="#58f5e0" stroke-width="1.6"/>
+    <rect x="53" y="21" width="154" height="106" rx="6" fill="#020a0f" stroke="#2ae7cc" stroke-opacity="0.45" stroke-width="1"/>
+    <rect x="57" y="25" width="146" height="98" rx="4" fill="url(#ecScreen)"/>
+    <g clip-path="url(#ecScreenClip)">
+      <rect x="57" y="25" width="146" height="98" fill="url(#ecScreenGlow)"/>
+      <!-- glass reflections -->
+      <path d="M58 25 L96 25 L62 84 L58 84Z" fill="#d8fff8" opacity="0.12"/>
+      <path d="M166 25 L196 25 L198 49 L174 115 L156 115Z" fill="#d8fff8" opacity="0.07"/>
+      <!-- trapped Kai -->
+      <g>
+        <!-- shoulders and jacket -->
+        <path d="M77 123 C80 104 96 95 118 92 L131 101 L144 92 C166 95 182 104 185 123Z" fill="url(#ecJacket)"/>
+        <path d="M118 92 L131 101 L124 123 L108 123Z" fill="#0a1420" stroke="#37e8ff" stroke-opacity="0.55" stroke-width="1"/>
+        <path d="M144 92 L131 101 L138 123 L154 123Z" fill="#0a1420" stroke="#7dff7a" stroke-opacity="0.5" stroke-width="1"/>
+        <!-- neck -->
+        <path d="M122 80 L120 94 C127 100 135 100 142 94 L140 80Z" fill="url(#ecSkin)"/>
+        <path d="M122 85 C128 94 136 94 140 85 L140 91 C134 97 126 97 121 91Z" fill="#4d8583" opacity="0.55"/>
+        <!-- choker -->
+        <path d="M120 91 C127 96 135 96 142 91 L142 95 C135 100 127 100 120 95Z" fill="#071019" stroke="#34f4ff" stroke-width="1"/>
+        <!-- back hair -->
+        <path d="M98 50 C94 34 108 24 131 24 C155 24 169 36 165 54 C170 46 168 31 157 24 C143 16 114 17 103 28 C95 36 95 44 98 50Z" fill="url(#ecHair)"/>
+        <path d="M97 49 C91 58 93 72 100 81 L107 71 C103 64 101 56 103 49Z" fill="url(#ecHair)"/>
+        <path d="M165 48 C172 58 170 71 163 80 L157 70 C161 63 162 56 160 48Z" fill="url(#ecHair)"/>
+        <!-- face -->
+        <path d="M103 48 C105 31 117 25 131 25 C147 25 158 34 159 50 C160 64 154 78 144 86 C139 90 133 90 128 86 C115 78 102 64 103 48Z" fill="url(#ecSkin)"/>
+        <!-- front hair spikes -->
+        <path d="M101 50 C94 42 100 28 112 22 C108 30 110 36 116 40 C113 32 118 25 127 21 C125 29 127 34 133 38 C132 30 138 24 147 22 C144 30 145 36 151 41 C158 32 157 26 154 20 C166 28 164 44 157 53 C150 47 143 44 137 45 C130 46 124 50 120 55 C112 51 106 51 101 50Z" fill="url(#ecHair)"/>
+        <path d="M106 29 C115 23 128 21 140 24 C130 23 118 26 110 31Z" fill="#314d63" opacity="0.55"/>
+        <!-- cyan hair streak -->
+        <path d="M109 31 C105 38 106 44 112 48" fill="none" stroke="url(#ecStreak)" stroke-width="3.2" stroke-linecap="round" filter="url(#ecGlow)"/>
+        <path d="M150 24 C153 31 152 37 156 42" fill="none" stroke="url(#ecStreak)" stroke-width="2.1" stroke-linecap="round" opacity="0.85"/>
+        <!-- worried eyes -->
+        <path d="M108 53 C113 49 121 49 126 54 C121 58 113 58 108 53Z" fill="#f4fffb"/>
+        <path d="M137 54 C142 49 150 49 155 53 C150 58 142 58 137 54Z" fill="#f4fffb"/>
+        <ellipse cx="117" cy="54" rx="3.2" ry="4.2" fill="#0b6d7c"/>
+        <ellipse cx="146" cy="54" rx="3.2" ry="4.2" fill="#0b6d7c"/>
+        <circle cx="116" cy="52.5" r="1.2" fill="#fff"/>
+        <circle cx="145" cy="52.5" r="1.2" fill="#fff"/>
+        <path d="M107 52 C113 47 122 47 127 53" fill="none" stroke="#0a1520" stroke-width="2" stroke-linecap="round"/>
+        <path d="M136 53 C142 47 151 47 156 52" fill="none" stroke="#0a1520" stroke-width="2" stroke-linecap="round"/>
+        <!-- brows tilted in distress -->
+        <path d="M107 45 C113 43 120 44 125 47" fill="none" stroke="#0a1520" stroke-width="1.6" stroke-linecap="round"/>
+        <path d="M157 45 C151 43 144 44 139 47" fill="none" stroke="#0a1520" stroke-width="1.6" stroke-linecap="round"/>
+        <!-- nose and mouth -->
+        <path d="M132 59 L130 69 L135 70" fill="none" stroke="#56908e" stroke-width="1.3" stroke-linecap="round"/>
+        <path d="M124 77 C130 74 137 74 143 77" fill="none" stroke="#3d6d70" stroke-width="1.7" stroke-linecap="round"/>
+        <!-- hands pressed to the glass -->
+        <g fill="#b8e6da" stroke="#ecfffa" stroke-width="0.8" opacity="0.85">
+          <path d="M64 78 C67 74 71 74 73 78 L74 86 C78 85 80 88 79 91 L73 96 C69 99 64 97 63 92Z"/>
+          <path d="M198 78 C195 74 191 74 189 78 L188 86 C184 85 182 88 183 91 L189 96 C193 99 198 97 199 92Z"/>
+        </g>
+      </g>
+      <!-- screen scanlines and HUD -->
+      <rect x="57" y="25" width="146" height="98" fill="url(#ecScan)"/>
+      <g font-family="'Courier New', monospace" font-size="5.5" font-weight="700" letter-spacing="1" fill="#b8fff4" opacity="0.85">
+        <text x="62" y="34">SUBJECT // KAI</text>
+        <text x="62" y="117">CONTAINMENT 98%</text>
+      </g>
+      <rect x="158" y="30" width="38" height="4" fill="#0a2a2c" stroke="#6fffe1" stroke-opacity="0.55" stroke-width="0.6"/>
+      <rect x="159" y="31" width="31" height="2" fill="#8dff7a" filter="url(#ecGlow)"/>
+      <!-- glass glare over Kai -->
+      <path d="M67 102 C88 86 105 72 122 54" fill="none" stroke="#e8fff8" stroke-width="1.2" opacity="0.26"/>
+      <path d="M72 110 C98 90 118 72 140 46" fill="none" stroke="#e8fff8" stroke-width="0.7" opacity="0.2"/>
+    </g>
+    <!-- monitor stand and bezel indicator -->
+    <rect x="116" y="134" width="28" height="9" fill="#0a1820" stroke="#3bd8c4" stroke-opacity="0.55" stroke-width="1"/>
+    <rect x="96" y="143" width="68" height="5" rx="2" fill="#10242c" stroke="#4fe7d4" stroke-opacity="0.5" stroke-width="1"/>
+    <circle cx="202" cy="140" r="2" fill="#7dff7a" filter="url(#ecGlow)"/>
+
+    <!-- bot with glowing cyan/green eyes pouring out -->
+    <g>
+      <!-- neck / shoulders -->
+      <path d="M236 128 C238 145 280 145 282 128 L292 180 L220 180Z" fill="url(#ecBotShell)" stroke="#3bd8c4" stroke-opacity="0.28" stroke-width="1"/>
+      <path d="M244 139 L240 180 M274 139 L278 180" stroke="#52f4e2" stroke-opacity="0.35" stroke-width="2"/>
+      <!-- head shell -->
+      <path d="M222 78 C222 54 238 42 260 42 C282 42 298 54 298 78 L298 98 C298 116 282 128 260 128 C238 128 222 116 222 98Z" fill="url(#ecBotShell)" stroke="#58f5e0" stroke-width="1.8"/>
+      <path d="M231 74 C233 55 245 48 260 48 C276 48 287 56 289 74" fill="none" stroke="#7dff7a" stroke-opacity="0.42" stroke-width="1.4"/>
+      <!-- antenna -->
+      <path d="M260 42 L260 30" stroke="#58f5e0" stroke-width="2"/>
+      <circle cx="260" cy="28" r="3.5" fill="#8dff7a" filter="url(#ecGlow)"/>
+      <!-- eye sockets -->
+      <rect x="229" y="69" width="26" height="27" rx="9" fill="#031015" stroke="#3bd8c4" stroke-width="2"/>
+      <rect x="265" y="69" width="26" height="27" rx="9" fill="#031015" stroke="#3bd8c4" stroke-width="2"/>
+      <!-- glowing eyes filled with cyan and green -->
+      <g filter="url(#ecWideGlow)">
+        <ellipse cx="242" cy="82" rx="9.5" ry="11" fill="url(#ecEyeCyan)"/>
+        <ellipse cx="278" cy="82" rx="9.5" ry="11" fill="url(#ecEyeGreen)"/>
+      </g>
+      <ellipse cx="242" cy="82" rx="5.5" ry="6.8" fill="#eafffb" opacity="0.9"/>
+      <ellipse cx="278" cy="82" rx="5.5" ry="6.8" fill="#f3ffdf" opacity="0.9"/>
+      <circle cx="242" cy="82" r="2.4" fill="#063b4c"/>
+      <circle cx="278" cy="82" r="2.4" fill="#0b4c2e"/>
+      <!-- bot mouth grille -->
+      <g stroke="#5cf2df" stroke-width="1.2" opacity="0.7">
+        <path d="M246 110 H274 M248 114 H272 M251 118 H269"/>
+      </g>
+      <!-- cyan and green streams pouring from the eyes -->
+      <g fill="none" stroke-linecap="round">
+        <path d="M238 92 C230 108 230 126 224 180" stroke="url(#ecStreamCyan)" stroke-width="11" filter="url(#ecWideGlow)" opacity="0.85"/>
+        <path d="M238 92 C230 108 230 126 224 180" stroke="#c8fffb" stroke-width="3.2" opacity="0.9"/>
+        <path d="M246 93 C242 112 250 130 244 180" stroke="url(#ecStreamCyan)" stroke-width="8" opacity="0.88"/>
+        <path d="M246 93 C242 112 250 130 244 180" stroke="#f0fffe" stroke-width="2.2" opacity="0.85"/>
+        <path d="M273 93 C281 108 280 124 286 180" stroke="url(#ecStreamGreen)" stroke-width="11" filter="url(#ecWideGlow)" opacity="0.85"/>
+        <path d="M273 93 C281 108 280 124 286 180" stroke="#ecffcf" stroke-width="3.2" opacity="0.9"/>
+        <path d="M282 93 C289 110 294 130 299 180" stroke="url(#ecStreamGreen)" stroke-width="8" opacity="0.88"/>
+        <path d="M282 93 C289 110 294 130 299 180" stroke="#f4ffe2" stroke-width="2.2" opacity="0.85"/>
+        <!-- side splashes pouring outward -->
+        <path d="M228 86 C212 92 204 106 194 122" stroke="url(#ecStreamCyan)" stroke-width="3.4" opacity="0.6"/>
+        <path d="M292 86 C306 94 312 108 316 126" stroke="url(#ecStreamGreen)" stroke-width="3.4" opacity="0.6"/>
+      </g>
+      <g filter="url(#ecGlow)">
+        <circle cx="223" cy="142" r="2.2" fill="#6ef7ff"/>
+        <circle cx="244" cy="154" r="1.8" fill="#c8fffb"/>
+        <circle cx="286" cy="140" r="2.2" fill="#8dff7a"/>
+        <circle cx="296" cy="162" r="1.8" fill="#eaffc8"/>
+        <circle cx="198" cy="118" r="1.7" fill="#6ef7ff"/>
+      </g>
+    </g>
+
+    <!-- title -->
+    <text x="17" y="163" font-family="Arial, Helvetica, sans-serif" font-size="27" font-weight="900" letter-spacing="1.4" fill="url(#ecTitle)" filter="url(#ecGlow)">ECLIPSE</text>
+    <text x="18" y="174" font-family="'Courier New', monospace" font-size="6.4" font-weight="700" letter-spacing="1.6" fill="#a9e8e2">KAI // TRAPPED IN SYSTEM // 210 BPM</text>
+    <path d="M300 15 H274 M300 15 V33" stroke="#8dff7a" stroke-width="1.4" fill="none" opacity="0.75"/>
+    <path d="M18 14 V28 H36" stroke="#58f5e0" stroke-width="1.4" fill="none" opacity="0.75"/>
+  </g>
+</svg>

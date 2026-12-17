@@ -1037,6 +1037,32 @@ body.pendulum #judge{color:#ffe6a3;top:33%}
 .track-card.seculo.active .tc-art,
 .track-card.seculo:hover .tc-art{border-color:var(--card-accent,#ffd166)}
 
+/* ECLIPSE — cyan/green trapped-machine track card. */
+.track-card.eclipse{
+  border-color:rgba(87,255,224,.34);
+  background:linear-gradient(90deg,rgba(87,255,224,.10),rgba(126,255,122,.04));
+}
+.track-card.eclipse .tc-copy b{letter-spacing:.12em}
+.track-card.eclipse .tc-art{
+  border-color:rgba(87,255,224,.46);
+  box-shadow:0 0 18px rgba(87,255,224,.14);
+}
+.track-card.eclipse.active .tc-art,
+.track-card.eclipse:hover .tc-art{border-color:var(--card-accent,#57ffe0)}
+
+/* I MUST SAY NO — police-tape yellow track card. */
+.track-card.sayno{
+  border-color:rgba(255,210,63,.34);
+  background:linear-gradient(90deg,rgba(255,210,63,.10),rgba(255,91,77,.04));
+}
+.track-card.sayno .tc-copy b{letter-spacing:.08em}
+.track-card.sayno .tc-art{
+  border-color:rgba(255,210,63,.46);
+  box-shadow:0 0 18px rgba(255,210,63,.14);
+}
+.track-card.sayno.active .tc-art,
+.track-card.sayno:hover .tc-art{border-color:var(--card-accent,#ffd23f)}
+
 /* During the cinematic the field and HUD are deliberately empty. */
 body.boss-intro #hud{opacity:0;pointer-events:none}
 body.boss-intro #hud .pad{pointer-events:none}

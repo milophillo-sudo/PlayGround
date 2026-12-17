@@ -63,6 +63,18 @@ const TRACKS = {
     minFirstNote: 2.0,
     seed: 0x5ec0105,
   },
+  eclipse: {
+    analysis: 'eclipse-analysis.json',
+    minFirstNote: 2.0,
+    // ECLIPSE is dense but deliberately single-touch: no chords and no holds.
+    singleTouch: true,
+    seed: 0xe0c11f5e,
+  },
+  'i-must-say-no': {
+    analysis: 'i-must-say-no-analysis.json',
+    minFirstNote: 1.5,
+    seed: 0x1a5a790,
+  },
 };
 
 // ---------------------------------------------------------------- helpers
@@ -382,8 +394,9 @@ function assignLanes(track, song, sec, candidates, context) {
     lastT = cand.t;
   }
 
-  // Chords are phrase accents, not a default texture.
-  if (keys >= 4 && sec.energy > 0.74) {
+  // Chords are phrase accents, not a default texture. A single-touch chart
+  // (ECLIPSE) never stacks two lanes on one timestamp.
+  if (!track.singleTouch && keys >= 4 && sec.energy > 0.74) {
     let chords = 0;
     for (let i = 0; i < taps.length && chords < 2; i++) {
       const note = taps[i];
@@ -413,7 +426,10 @@ function assignLanes(track, song, sec, candidates, context) {
 }
 
 // ---------------------------------------------------------------- holds
-function addHolds(song, sec, taps) {
+function addHolds(track, song, sec, taps) {
+  // Holds force a finger to stay down while later notes arrive, which would
+  // require multitouch. Single-touch charts keep every note a clean tap.
+  if (track.singleTouch) return;
   if (sec.keys < 4 || sec.energy > 0.78 || sec.end - sec.start < 5) return;
   const { beat } = tempoFor(song, sec);
   const byLane = new Map();
@@ -572,6 +588,16 @@ function validate(track, chart) {
   }
   const first = chart.notes[0];
   if (!first || first.t < track.minFirstNote - 0.01) errors.push(`first note ${first?.t} before ${track.minFirstNote}`);
+  if (track.singleTouch) {
+    for (let i = 1; i < chart.notes.length; i++) {
+      if (Math.abs(chart.notes[i].t - chart.notes[i - 1].t) < 0.04) {
+        errors.push(`single-touch chart has stacked notes at ${chart.notes[i].t}`);
+      }
+    }
+    if (chart.notes.some((note) => note.type === 'hold')) {
+      errors.push('single-touch chart contains holds');
+    }
+  }
   for (const sec of sections) {
     if (!playableSection(track, sec)) continue;
     const count = chart.notes.filter((n) => n.t >= sec.start && n.t < sec.end).length;
@@ -599,7 +625,7 @@ function buildChart(id) {
       context.lastLane = last.lane;
       context.lastT = last.t;
     }
-    addHolds(song, sec, assigned);
+    addHolds(track, song, sec, assigned);
     taps.push(...assigned);
   }
 

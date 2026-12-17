@@ -7,6 +7,8 @@ import { CHART as intentionChaos } from './charts/intention-chaos.js';
 import { CHART as sleeve } from './charts/sleeve.js';
 import { CHART as planet } from './charts/planet.js';
 import { CHART as seculo } from './charts/seculo.js';
+import { CHART as eclipse } from './charts/eclipse.js';
+import { CHART as iMustSayNo } from './charts/i-must-say-no.js';
 
 // Track metadata is intentionally separate from the generated chart: the menu
 // can show a track before its audio has been decoded.
@@ -141,6 +143,36 @@ export const TRACKS = [
     theme: 'seculo',
     fadeStart: 133.8,
     fadeEnd: 137.0,
+  },
+  {
+    id: 'eclipse',
+    title: 'ECLIPSE',
+    shortTitle: 'ECLIPSE',
+    artist: 'ZETR4KORE',
+    bpm: 209.55,
+    duration: 192.961,
+    audio: './audio/eclipse.mp3',
+    laneLabel: '4 · 6 · 8',
+    blurb: 'Cyan machine • trapped Kai • single-touch storm',
+    accent: '#57ffe0',
+    chart: eclipse,
+    fadeStart: 181.8,
+    fadeEnd: 185.3,
+  },
+  {
+    id: 'i-must-say-no',
+    title: 'I MUST SAY NO',
+    shortTitle: 'I MUST SAY NO',
+    artist: 'ORIGINAL TRACK',
+    bpm: 175.17,
+    duration: 117.865,
+    audio: './audio/i-must-say-no.mp3',
+    laneLabel: '4 · 6 · 8',
+    blurb: 'Police tape • blinded eyes • refusal at full speed',
+    accent: '#ffd23f',
+    chart: iMustSayNo,
+    fadeStart: 111.5,
+    fadeEnd: 115.8,
   },
 ];
 
