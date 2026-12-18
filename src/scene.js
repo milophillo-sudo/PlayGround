@@ -2057,13 +2057,51 @@ export function createScene(canvasEl) {
   eclipseStandBase.renderOrder = -9;
   eclipseMonitor.add(eclipseStandBase);
 
-  // Kai trapped behind the glass
-  const eclipseKaiTex = new THREE.TextureLoader().load('./art/kai.svg');
-  eclipseKaiTex.colorSpace = THREE.SRGBColorSpace;
+  // Kai trapped behind the glass. A circular alpha mask turns the portrait
+  // into a ringed camera feed on the terminal; normal blending keeps Kai
+  // readable instead of washing out into an additive white blob.
+  const eclipseKaiMask = (() => {
+    const c = document.createElement('canvas');
+    c.width = 512; c.height = 640;
+    const x = c.getContext('2d');
+    x.fillStyle = '#000';
+    x.fillRect(0, 0, 512, 640);
+    const g = x.createRadialGradient(256, 320, 0, 256, 320, 226);
+    g.addColorStop(0, '#ffffff');
+    g.addColorStop(0.84, '#ffffff');
+    g.addColorStop(0.93, '#b4b4b4');
+    g.addColorStop(1, '#000000');
+    x.fillStyle = g;
+    x.beginPath(); x.arc(256, 320, 226, 0, Math.PI * 2); x.fill();
+    return new THREE.CanvasTexture(c);
+  })();
   const eclipseKaiMat = new THREE.MeshBasicMaterial({
-    map: eclipseKaiTex, color: 0xc8fff4, transparent: true, opacity: 0,
-    depthWrite: false, depthTest: false, blending: THREE.AdditiveBlending, fog: false,
+    alphaMap: eclipseKaiMask, color: 0xb6ffea,
+    transparent: true, opacity: 0, depthWrite: false, depthTest: false, fog: false,
   });
+  // Rasterize the portrait through a canvas at explicit SVG dimensions so
+  // WebGL receives a full-resolution texture on every browser.
+  fetch('./art/kai.svg')
+    .then((res) => res.text())
+    .then((svg) => {
+      const sized = svg.replace('<svg ', '<svg width="720" height="900" ');
+      const url = URL.createObjectURL(new Blob([sized], { type: 'image/svg+xml' }));
+      const img = new Image();
+      img.onload = () => {
+        const c = document.createElement('canvas');
+        c.width = 720; c.height = 900;
+        const x = c.getContext('2d');
+        x.drawImage(img, 0, 0, 720, 900);
+        const kaiTex = new THREE.CanvasTexture(c);
+        kaiTex.colorSpace = THREE.SRGBColorSpace;
+        eclipseKaiMat.map = kaiTex;
+        eclipseKaiMat.needsUpdate = true;
+        URL.revokeObjectURL(url);
+      };
+      img.onerror = () => URL.revokeObjectURL(url);
+      img.src = url;
+    })
+    .catch(() => {});
   const eclipseKaiMesh = new THREE.Mesh(new THREE.PlaneGeometry(7.3, 9.125), eclipseKaiMat);
   eclipseKaiMesh.position.set(0, -0.05, 0.92);
   eclipseKaiMesh.renderOrder = -4;
@@ -2074,7 +2112,7 @@ export function createScene(canvasEl) {
   });
   const eclipseKaiGlow = new THREE.Sprite(eclipseKaiGlowMat);
   eclipseKaiGlow.position.set(0, -0.05, 0.9);
-  eclipseKaiGlow.scale.set(10.5, 12, 1);
+  eclipseKaiGlow.scale.set(8.8, 10.4, 1);
   eclipseKaiGlow.renderOrder = -5;
   eclipseMonitor.add(eclipseKaiGlow);
 
@@ -2320,8 +2358,8 @@ export function createScene(canvasEl) {
     eclipseAura.scale.set(auraS, auraS * 0.82, 1);
 
     // Kai pulses behind the glass once the 1:51 event unlocks the screen.
-    eclipseKaiMat.opacity = f * kai * Math.min(1, 0.82 + 0.1 * Math.sin(t * 6.4) + flare * 0.34);
-    eclipseKaiGlowMat.opacity = f * kai * Math.min(1, 0.2 + pulse * 0.1 + flare * 0.26 + surge * 0.15);
+    eclipseKaiMat.opacity = f * kai * Math.min(1, 0.9 + 0.06 * Math.sin(t * 6.4) + flare * 0.18);
+    eclipseKaiGlowMat.opacity = f * kai * Math.min(1, 0.11 + pulse * 0.06 + flare * 0.16 + surge * 0.1);
     const ks = 1 + 0.035 * Math.sin(t * 3.2) + pulse * 0.02 + flare * 0.07;
     eclipseKaiMesh.scale.set(ks, ks, 1);
     eclipseKaiMesh.position.x = eclipse.kaiBase.x + Math.sin(t * 43) * 0.05 * flare;

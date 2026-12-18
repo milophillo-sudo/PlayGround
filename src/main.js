@@ -1659,6 +1659,8 @@ async function startGame() {
   dom.settingsScreen?.classList.remove('show');
   dom.settingsScreen?.setAttribute('aria-hidden', 'true');
   dom.settingsBtn?.setAttribute('aria-expanded', 'false');
+  dom.storyScreen?.classList.remove('show');
+  dom.storyScreen?.setAttribute('aria-hidden', 'true');
   dom.start.classList.remove('show');
   dom.result.classList.remove('show');
   dom.resultLoading.classList.remove('show');
