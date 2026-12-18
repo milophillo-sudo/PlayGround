@@ -27,6 +27,7 @@ export const TRACKS = [
     chart: cryout,
     fadeStart: 131.4,
     fadeEnd: 133.4,
+    preview: [108, 124],
   },
   {
     id: 'world',
@@ -42,6 +43,7 @@ export const TRACKS = [
     chart: world,
     fadeStart: 140.8,
     fadeEnd: 142.9,
+    preview: [68.25, 84.25],
   },
   {
     id: 'chronostasis',
@@ -57,6 +59,7 @@ export const TRACKS = [
     chart: chronostasis,
     fadeStart: 138.4,
     fadeEnd: 140.0,
+    preview: [48.75, 64.75],
   },
   {
     id: 'untouchable',
@@ -75,6 +78,7 @@ export const TRACKS = [
     theme: 'untouchable',
     fadeStart: 139.8,
     fadeEnd: 141.8,
+    preview: [73.5, 89.5],
     clearTag: 'THE UNTOUCHABLE // FELLED',
   },
   {
@@ -94,6 +98,7 @@ export const TRACKS = [
     theme: 'intention',
     fadeStart: 209.6,
     fadeEnd: 212.2,
+    preview: [130.5, 146.5],
     clearTag: 'INTENTION // FORGIVEN',
   },
   {
@@ -111,6 +116,7 @@ export const TRACKS = [
     theme: 'sleeve',
     fadeStart: 198.7,
     fadeEnd: 201.9,
+    preview: [178.25, 194.25],
   },
   {
     id: 'planet',
@@ -127,6 +133,7 @@ export const TRACKS = [
     theme: 'planet',
     fadeStart: 144.6,
     fadeEnd: 148.4,
+    preview: [128.2, 144.2],
   },
   {
     id: 'seculo',
@@ -143,6 +150,7 @@ export const TRACKS = [
     theme: 'seculo',
     fadeStart: 133.8,
     fadeEnd: 137.0,
+    preview: [112, 128],
   },
   {
     id: 'eclipse',
@@ -156,8 +164,10 @@ export const TRACKS = [
     blurb: 'Cyan machine • trapped Kai • single-touch storm',
     accent: '#57ffe0',
     chart: eclipse,
+    theme: 'eclipse',
     fadeStart: 181.8,
     fadeEnd: 185.3,
+    preview: [133.5, 149.5],
   },
   {
     id: 'i-must-say-no',
@@ -171,8 +181,10 @@ export const TRACKS = [
     blurb: 'Police tape • blinded eyes • refusal at full speed',
     accent: '#ffd23f',
     chart: iMustSayNo,
+    theme: 'sayno',
     fadeStart: 111.5,
     fadeEnd: 115.8,
+    preview: [93.5, 109.5],
   },
 ];
 

@@ -113,6 +113,13 @@ export class AudioEngine {
   // Loop a short window from the selected song's best part. The preview has
   // its own gain and never touches the chart transport.
   startPreview(start = 0, end = 16, volume = 0.42) {
+    if (this.previewWanted && this.previewRange
+      && Math.abs(this.previewRange.start - start) < 0.001
+      && Math.abs(this.previewRange.end - end) < 0.001
+      && Math.abs(this.previewRange.volume - volume) < 0.001) {
+      this.tryPreview();
+      return;
+    }
     this.previewWanted = false;
     this.stopPreviewSource();
     this.previewRange = { start, end, volume };

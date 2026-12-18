@@ -28,6 +28,18 @@ const SECULO_LANE_COLORS = [
   '#ff8fb8', '#ffd166', '#ffe6a0', '#fff2c4',
 ];
 
+// ECLIPSE: cyan-green light spilling out of a trapped computer screen.
+const ECLIPSE_LANE_COLORS = [
+  '#b8fff4', '#57ffe0', '#4ff2ff', '#8dff7a',
+  '#8dff7a', '#4ff2ff', '#57ffe0', '#b8fff4',
+];
+
+// I MUST SAY NO: yellow police tape flanked by blue and red siren light.
+const SAYNO_LANE_COLORS = [
+  '#ffe680', '#ffd23f', '#4f9dff', '#ffd23f',
+  '#ffd23f', '#4f9dff', '#ffd23f', '#ffe680',
+];
+
 // The boss field trades the neon palette for candlelight: mirror-symmetric
 // crimson edges, gold inner lanes, and bone-white centres.
 const BOSS_LANE_COLORS = [
@@ -1064,6 +1076,260 @@ function seculoRoseTexture() {
   return tex(c);
 }
 
+
+// ECLIPSE computer monitor: a terminal desktop trapped behind scanlines.
+function eclipseScreenTexture() {
+  const [c, x] = canvas(1024, 640);
+  const g = x.createLinearGradient(0, 0, 1024, 640);
+  g.addColorStop(0, '#031317');
+  g.addColorStop(0.48, '#0a4b45');
+  g.addColorStop(1, '#042024');
+  x.fillStyle = g; x.fillRect(0, 0, 1024, 640);
+  const aura = x.createRadialGradient(512, 310, 10, 512, 310, 460);
+  aura.addColorStop(0, 'rgba(166,255,224,.42)');
+  aura.addColorStop(0.45, 'rgba(44,241,208,.15)');
+  aura.addColorStop(1, 'rgba(4,24,29,0)');
+  x.fillStyle = aura; x.fillRect(0, 0, 1024, 640);
+  // desktop grid
+  x.save(); x.strokeStyle = 'rgba(111,255,225,.16)'; x.lineWidth = 1.5;
+  for (let i = 0; i <= 1024; i += 48) { x.beginPath(); x.moveTo(i, 0); x.lineTo(i, 640); x.stroke(); }
+  for (let i = 0; i <= 640; i += 40) { x.beginPath(); x.moveTo(0, i); x.lineTo(1024, i); x.stroke(); }
+  x.restore();
+  // watch rings behind the trapped subject
+  x.save(); x.translate(512, 316);
+  x.strokeStyle = 'rgba(141,255,122,.28)'; x.lineWidth = 3; x.setLineDash([18, 14]);
+  x.beginPath(); x.arc(0, 0, 248, 0, Math.PI * 2); x.stroke();
+  x.setLineDash([]); x.strokeStyle = 'rgba(111,255,225,.42)'; x.lineWidth = 5;
+  x.beginPath(); x.arc(0, 0, 204, 0, Math.PI * 2); x.stroke();
+  x.strokeStyle = 'rgba(200,255,160,.36)'; x.lineWidth = 2;
+  x.beginPath(); x.arc(0, 0, 160, 0, Math.PI * 2); x.stroke();
+  x.restore();
+  // terminal copy
+  x.font = '700 19px monospace'; x.fillStyle = 'rgba(190,255,246,.86)';
+  const rows = [
+    'ECLIPSE OS  //  BUILD 209.55',
+    '> mount /dev/kai',
+    '> containment ........ 98%',
+    '> eye_link ........... OPEN',
+    '> escape_route ....... NULL',
+    '> trace 0x2f 0x7a 0x11',
+    '> SIGNAL KEEPS CALLING',
+  ];
+  rows.forEach((line, i) => x.fillText(line, 34, 54 + i * 25));
+  x.font = '700 18px monospace'; x.textAlign = 'right'; x.fillStyle = 'rgba(166,255,236,.78)';
+  x.fillText('SUBJECT // KAI', 990, 54);
+  x.fillText('LINK 0xEC11P5E', 990, 80);
+  x.fillStyle = 'rgba(141,255,122,.9)';
+  x.fillText('DO NOT DISCONNECT', 990, 106);
+  x.textAlign = 'left';
+  // status rails
+  x.fillStyle = 'rgba(10,42,44,.86)'; x.fillRect(34, 574, 360, 18);
+  x.strokeStyle = 'rgba(111,255,225,.6)'; x.lineWidth = 2; x.strokeRect(34, 574, 360, 18);
+  x.fillStyle = '#8dff7a'; x.fillRect(37, 577, 270, 12);
+  x.fillStyle = 'rgba(200,255,246,.8)'; x.font = '700 15px monospace';
+  x.fillText('CONTAINMENT', 418, 588);
+  x.fillText('02:09 // OVERFLOW', 780, 588);
+  // right-side bot eye motif
+  x.save(); x.translate(860, 300);
+  x.fillStyle = 'rgba(3,16,24,.8)'; x.strokeStyle = 'rgba(88,245,224,.7)'; x.lineWidth = 4;
+  x.beginPath(); x.roundRect(-86, -110, 172, 220, 42); x.fill(); x.stroke();
+  x.fillStyle = 'rgba(4,26,34,.95)';
+  x.beginPath(); x.roundRect(-64, -76, 128, 52, 20); x.fill();
+  x.beginPath(); x.roundRect(-64, 24, 128, 52, 20); x.fill();
+  const eg = x.createLinearGradient(0, -70, 0, 70);
+  eg.addColorStop(0, '#eafffb'); eg.addColorStop(0.45, '#4ff8ff'); eg.addColorStop(1, '#0a86a8');
+  x.fillStyle = eg; x.shadowColor = '#8dff7a'; x.shadowBlur = 28;
+  x.beginPath(); x.ellipse(0, -50, 40, 15, 0, 0, Math.PI * 2); x.fill();
+  x.beginPath(); x.ellipse(0, 50, 40, 15, 0, 0, Math.PI * 2); x.fill();
+  x.restore();
+  // scanlines and glass glare
+  x.fillStyle = 'rgba(184,255,244,.08)';
+  for (let y = 0; y < 640; y += 4) x.fillRect(0, y, 1024, 1.4);
+  x.fillStyle = 'rgba(232,255,248,.06)';
+  x.beginPath(); x.moveTo(0, 0); x.lineTo(280, 0); x.lineTo(80, 640); x.lineTo(0, 640); x.closePath(); x.fill();
+  x.strokeStyle = 'rgba(111,255,225,.55)'; x.lineWidth = 5; x.strokeRect(4, 4, 1016, 632);
+  return tex(c);
+}
+
+function eclipseWallTexture() {
+  const [c, x] = canvas(512, 512);
+  const g = x.createLinearGradient(0, 0, 0, 512);
+  g.addColorStop(0, '#03141a'); g.addColorStop(0.55, '#07262a'); g.addColorStop(1, '#020c10');
+  x.fillStyle = g; x.fillRect(0, 0, 512, 512);
+  x.strokeStyle = 'rgba(79,242,255,.16)'; x.lineWidth = 1.5;
+  for (let i = 0; i <= 512; i += 32) {
+    x.beginPath(); x.moveTo(i, 0); x.lineTo(i, 512); x.stroke();
+    x.beginPath(); x.moveTo(0, i); x.lineTo(512, i); x.stroke();
+  }
+  let seed = 0x9e3779b9;
+  const rnd = () => {
+    seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+    return seed / 4294967296;
+  };
+  x.font = '700 11px monospace';
+  for (let col = 0; col < 16; col++) {
+    let y = 12 + rnd() * 48;
+    while (y < 492) {
+      const w = 18 + rnd() * 46;
+      x.fillStyle = rnd() < 0.25 ? 'rgba(141,255,122,.44)' : 'rgba(111,255,225,.3)';
+      x.fillRect(10 + col * 31, y, w, 3);
+      y += 13 + rnd() * 24;
+    }
+  }
+  x.fillStyle = 'rgba(184,255,244,.07)';
+  for (let y = 0; y < 512; y += 5) x.fillRect(0, y, 512, 1.2);
+  return tex(c);
+}
+
+function eclipseKeyTexture() {
+  const [c, x] = canvas(1024, 320);
+  x.fillStyle = '#06171c'; x.fillRect(0, 0, 1024, 320);
+  const rows = 4, cols = 15;
+  const padX = 26, padY = 18;
+  const kw = (1024 - padX * 2) / cols;
+  const kh = (320 - padY * 2) / rows;
+  for (let r = 0; r < rows; r++) {
+    for (let k = 0; k < cols; k++) {
+      const lit = (r * 7 + k * 3) % 11 === 0;
+      x.fillStyle = lit ? 'rgba(141,255,122,.34)' : 'rgba(12,44,50,.9)';
+      x.strokeStyle = lit ? 'rgba(141,255,122,.9)' : 'rgba(87,255,224,.46)';
+      x.lineWidth = 2;
+      const px = padX + k * kw + 4, py = padY + r * kh + 4;
+      x.beginPath(); x.roundRect(px, py, kw - 9, kh - 8, 5); x.fill(); x.stroke();
+      x.fillStyle = lit ? 'rgba(232,255,248,.9)' : 'rgba(111,255,225,.4)';
+      x.fillRect(px + 9, py + kh * 0.42, kw * 0.34, 3);
+    }
+  }
+  return tex(c);
+}
+
+// Police tape used around the I MUST SAY NO stage.
+function saynoTapeTexture() {
+  const [c, x] = canvas(2048, 96);
+  const g = x.createLinearGradient(0, 0, 0, 96);
+  g.addColorStop(0, '#ffe873');
+  g.addColorStop(0.36, '#ffd23f');
+  g.addColorStop(0.74, '#efb51f');
+  g.addColorStop(1, '#c48a10');
+  x.fillStyle = g; x.fillRect(0, 0, 2048, 96);
+  function hazard(y, h) {
+    x.save(); x.beginPath(); x.rect(0, y, 2048, h); x.clip();
+    x.fillStyle = '#14110d'; x.fillRect(0, y, 2048, h);
+    x.fillStyle = '#ffd84d';
+    for (let i = -h; i < 2048 + h; i += 38) {
+      x.beginPath(); x.moveTo(i, y + h); x.lineTo(i + h, y); x.lineTo(i + h + 17, y); x.lineTo(i + 17, y + h); x.closePath(); x.fill();
+    }
+    x.restore();
+  }
+  hazard(0, 12); hazard(84, 12);
+  x.fillStyle = '#fff6c4'; x.fillRect(0, 15, 2048, 2.5); x.fillRect(0, 78.5, 2048, 2.5);
+  x.fillStyle = '#171208'; x.textAlign = 'center'; x.textBaseline = 'middle';
+  x.font = '900 40px "Arial Black", Arial, sans-serif';
+  for (let i = 0; i < 8; i++) {
+    x.fillText('DO NOT ENTER', 128 + i * 256, 49);
+  }
+  x.strokeStyle = 'rgba(62,48,6,.85)'; x.lineWidth = 3; x.strokeRect(1.5, 1.5, 2045, 93);
+  return tex(c);
+}
+
+function saynoBannerTexture() {
+  const [c, x] = canvas(1024, 128);
+  const g = x.createLinearGradient(0, 0, 0, 128);
+  g.addColorStop(0, '#ffe873');
+  g.addColorStop(0.42, '#ffd23f');
+  g.addColorStop(1, '#d49a16');
+  x.fillStyle = g; x.fillRect(0, 0, 1024, 128);
+  function hazard(y, h) {
+    x.save(); x.beginPath(); x.rect(0, y, 1024, h); x.clip();
+    x.fillStyle = '#151109'; x.fillRect(0, y, 1024, h);
+    x.fillStyle = '#ffe066';
+    for (let i = -h; i < 1024 + h; i += 36) {
+      x.beginPath(); x.moveTo(i, y + h); x.lineTo(i + h, y); x.lineTo(i + h + 16, y); x.lineTo(i + 16, y + h); x.closePath(); x.fill();
+    }
+    x.restore();
+  }
+  hazard(0, 13); hazard(115, 13);
+  x.strokeStyle = 'rgba(62,48,6,.9)'; x.lineWidth = 4; x.strokeRect(2, 2, 1020, 124);
+  x.fillStyle = '#151008'; x.textAlign = 'center'; x.textBaseline = 'middle';
+  x.font = '900 64px "Arial Black", Arial, sans-serif';
+  x.fillText('I MUST SAY NO', 512, 66);
+  x.font = '900 17px monospace'; x.fillStyle = 'rgba(45,34,8,.8)';
+  x.fillText('POLICE LINE', 104, 66); x.fillText('DO NOT CROSS', 920, 66);
+  return tex(c);
+}
+
+// Paired eyes as a graphic motif (no character portrait) for the stage's
+// eye-covering tape to sit across.
+function saynoEyesTexture() {
+  const [c, x] = canvas(1024, 384);
+  for (const cx of [286, 738]) {
+    const cy = 192;
+    x.save(); x.translate(cx, cy);
+    // eye white
+    const wg = x.createLinearGradient(0, -106, 0, 106);
+    wg.addColorStop(0, '#dceeff'); wg.addColorStop(0.5, '#f7fbff'); wg.addColorStop(1, '#a9c4da');
+    x.fillStyle = wg;
+    x.beginPath();
+    x.moveTo(-182, 0);
+    x.quadraticCurveTo(0, -146, 182, 0);
+    x.quadraticCurveTo(0, 146, -182, 0);
+    x.closePath(); x.fill();
+    // dark liner
+    x.strokeStyle = '#080b16'; x.lineWidth = 18; x.lineCap = 'round';
+    x.beginPath(); x.moveTo(-182, 0); x.quadraticCurveTo(0, -146, 182, 0); x.stroke();
+    x.lineWidth = 9;
+    x.beginPath(); x.moveTo(-182, 0); x.quadraticCurveTo(0, 146, 182, 0); x.stroke();
+    // lashes
+    x.lineWidth = 10;
+    for (let i = 0; i < 6; i++) {
+      const a = -0.9 + i * 0.36;
+      x.beginPath(); x.moveTo(Math.sin(a) * 154, -Math.cos(a) * 72);
+      x.lineTo(Math.sin(a) * 190, -Math.cos(a) * 92); x.stroke();
+    }
+    // iris with blue neon ring
+    const ig = x.createRadialGradient(0, 0, 8, 0, 0, 78);
+    ig.addColorStop(0, '#07192f'); ig.addColorStop(0.48, '#1e5da8'); ig.addColorStop(0.82, '#65d7ff'); ig.addColorStop(1, '#0c2440');
+    x.fillStyle = ig; x.beginPath(); x.arc(0, 0, 76, 0, Math.PI * 2); x.fill();
+    x.strokeStyle = 'rgba(101,215,255,.85)'; x.lineWidth = 6; x.beginPath(); x.arc(0, 0, 78, 0, Math.PI * 2); x.stroke();
+    x.fillStyle = '#030712'; x.beginPath(); x.arc(0, 0, 32, 0, Math.PI * 2); x.fill();
+    x.fillStyle = 'rgba(255,255,255,.92)'; x.beginPath(); x.arc(-24, -26, 12, 0, Math.PI * 2); x.fill();
+    // soft tear bloom
+    x.fillStyle = 'rgba(101,215,255,.36)';
+    x.beginPath(); x.ellipse(18, 78, 14, 34, 0.2, 0, Math.PI * 2); x.fill();
+    x.restore();
+  }
+  return tex(c);
+}
+
+function saynoFloorTexture() {
+  const [c, x] = canvas(512, 512);
+  const g = x.createLinearGradient(0, 0, 512, 512);
+  g.addColorStop(0, '#0b0e19'); g.addColorStop(0.55, '#14182a'); g.addColorStop(1, '#070912');
+  x.fillStyle = g; x.fillRect(0, 0, 512, 512);
+  let seed = 0x5a1a0f;
+  const rnd = () => {
+    seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+    return seed / 4294967296;
+  };
+  for (let i = 0; i < 900; i++) {
+    x.fillStyle = rnd() < 0.5 ? 'rgba(160,190,255,.06)' : 'rgba(255,210,63,.05)';
+    x.fillRect(rnd() * 512, rnd() * 512, 1 + rnd() * 3, 1 + rnd() * 2);
+  }
+  x.strokeStyle = 'rgba(86,150,255,.25)'; x.lineWidth = 2;
+  for (let i = 0; i <= 512; i += 64) {
+    x.beginPath(); x.moveTo(i, 0); x.lineTo(i, 512); x.stroke();
+    x.beginPath(); x.moveTo(0, i); x.lineTo(512, i); x.stroke();
+  }
+  // taped cordon lines
+  x.save(); x.strokeStyle = '#ffd23f'; x.lineWidth = 16; x.setLineDash([46, 30]);
+  x.beginPath(); x.moveTo(0, 52); x.lineTo(512, 52); x.stroke();
+  x.beginPath(); x.moveTo(0, 460); x.lineTo(512, 460); x.stroke();
+  x.restore();
+  x.fillStyle = 'rgba(255,91,110,.32)'; x.fillRect(0, 0, 256, 512);
+  x.fillStyle = 'rgba(79,157,255,.32)'; x.fillRect(256, 0, 256, 512);
+  return tex(c);
+}
+
 // ---------------------------------------------------------------- scene
 export function createScene(canvasEl) {
   const isMobile = matchMedia('(pointer: coarse)').matches;
@@ -1101,12 +1367,20 @@ export function createScene(canvasEl) {
     floatNote: floatNoteTexture(), pendulumRod: pendulumRodTexture(),
     seculoFlower: seculoFlowerTexture(), seculoFloor: seculoFloorTexture(),
     seculoRose: seculoRoseTexture(),
+    eclipseScreen: eclipseScreenTexture(), eclipseWall: eclipseWallTexture(),
+    eclipseKeys: eclipseKeyTexture(),
+    saynoTape: saynoTapeTexture(), saynoBanner: saynoBannerTexture(),
+    saynoEyes: saynoEyesTexture(), saynoFloor: saynoFloorTexture(),
     gothicA: gothicWindowTexture(1), gothicB: gothicWindowTexture(2),
     rose: roseWindowTexture(), bossClock: bossClockTexture(), bossBack: bossClockBackTexture(),
     bossFloor: bossFloorTexture(), naveSide: naveWallTexture(3), naveEnd: naveWallTexture(7),
   };
   TEX.naveSide.repeat.set(8, 4);
   TEX.naveEnd.repeat.set(5, 5);
+  TEX.eclipseWall.wrapS = TEX.eclipseWall.wrapT = THREE.RepeatWrapping;
+  TEX.eclipseWall.repeat.set(4, 2.2);
+  TEX.saynoFloor.wrapS = TEX.saynoFloor.wrapT = THREE.RepeatWrapping;
+  TEX.saynoFloor.repeat.set(5, 5);
 
   // ------------------------------------------------------------ background
   const bg = new THREE.Group();
@@ -1673,6 +1947,669 @@ export function createScene(canvasEl) {
       pos.y += Math.sin(a) * r * 0.65;
       seculoCue('flower', pos, power);
     }
+  }
+
+  // ------------------------------------------------------------ eclipse stage
+  // ECLIPSE turns the void into a cyan-green computer desk: a glowing wall of
+  // code, a desktop surface with keyboard and tower, and a monitor holding Kai
+  // behind the glass. The chart fires eclipseKai at 1:51, flooding the screen
+  // and flooding the lanes with light; the 2:09 surge pumps the whole machine.
+  const eclipseRoot = new THREE.Group();
+  eclipseRoot.name = 'eclipseStage';
+  eclipseRoot.visible = false;
+  bg.add(eclipseRoot);
+
+  const eclipseMats = [];
+  function eclipseMat(mat, base = 1) {
+    mat.transparent = true;
+    mat.opacity = 0;
+    mat.depthWrite = false;
+    mat.fog = false;
+    eclipseMats.push({ mat, base });
+    return mat;
+  }
+
+  const eclipseWallMat = eclipseMat(new THREE.MeshBasicMaterial({
+    map: TEX.eclipseWall, color: 0x9fffe8,
+  }), 0.7);
+  const eclipseWall = new THREE.Mesh(new THREE.PlaneGeometry(118, 68), eclipseWallMat);
+  eclipseWall.position.set(0, 13, -64);
+  eclipseWall.renderOrder = -14;
+  eclipseRoot.add(eclipseWall);
+
+  const eclipseFloorTex = TEX.eclipseWall.clone();
+  eclipseFloorTex.wrapS = eclipseFloorTex.wrapT = THREE.RepeatWrapping;
+  eclipseFloorTex.repeat.set(4.5, 4);
+  eclipseFloorTex.needsUpdate = true;
+  const eclipseFloorMat = eclipseMat(new THREE.MeshBasicMaterial({
+    map: eclipseFloorTex, color: 0x66e8cf,
+  }), 0.36);
+  const eclipseFloor = new THREE.Mesh(new THREE.PlaneGeometry(124, 100), eclipseFloorMat);
+  eclipseFloor.rotation.x = -Math.PI / 2;
+  eclipseFloor.position.set(0, -3.7, -34);
+  eclipseFloor.renderOrder = -13;
+  eclipseRoot.add(eclipseFloor);
+
+  // desk slab and glowing neon trim
+  const eclipseDeskMat = eclipseMat(new THREE.MeshBasicMaterial({ color: 0x0d2b2d }), 0.94);
+  const eclipseDesk = new THREE.Mesh(new THREE.BoxGeometry(42, 0.72, 11.5), eclipseDeskMat);
+  eclipseDesk.position.set(0, -2.66, -25.2);
+  eclipseDesk.renderOrder = -9;
+  eclipseRoot.add(eclipseDesk);
+  const eclipseDeskTrim = eclipseMat(new THREE.MeshBasicMaterial({ color: 0x4ff2ff }), 0.92);
+  const eclipseDeskTrimMesh = new THREE.Mesh(new THREE.BoxGeometry(42.5, 0.14, 0.2), eclipseDeskTrim);
+  eclipseDeskTrimMesh.position.set(0, -2.29, -19.42);
+  eclipseDeskTrimMesh.renderOrder = -8;
+  eclipseRoot.add(eclipseDeskTrimMesh);
+  const eclipseDeskTrim2 = eclipseMat(new THREE.MeshBasicMaterial({ color: 0x8dff7a }), 0.72);
+  const eclipseDeskTrimMesh2 = new THREE.Mesh(new THREE.BoxGeometry(42.5, 0.1, 0.16), eclipseDeskTrim2);
+  eclipseDeskTrimMesh2.position.set(0, -3.02, -19.4);
+  eclipseDeskTrimMesh2.renderOrder = -8;
+  eclipseRoot.add(eclipseDeskTrimMesh2);
+
+  // keyboard resting on the desk
+  const eclipseKeysMat = eclipseMat(new THREE.MeshBasicMaterial({
+    map: TEX.eclipseKeys, color: 0xd4fff6,
+  }), 0.88);
+  const eclipseKeys = new THREE.Mesh(new THREE.PlaneGeometry(14.5, 4.4), eclipseKeysMat);
+  eclipseKeys.rotation.x = -Math.PI / 2;
+  eclipseKeys.position.set(-1.8, -2.25, -21.4);
+  eclipseKeys.renderOrder = -5;
+  eclipseRoot.add(eclipseKeys);
+
+  // main monitor
+  const eclipseMonitor = new THREE.Group();
+  eclipseMonitor.position.set(0, 7.1, -29.5);
+  eclipseRoot.add(eclipseMonitor);
+  const eclipseBezelMat = eclipseMat(new THREE.MeshBasicMaterial({ color: 0x122c31 }), 0.98);
+  const eclipseBezel = new THREE.Mesh(new THREE.BoxGeometry(20.4, 13.1, 1.0), eclipseBezelMat);
+  eclipseBezel.renderOrder = -9;
+  eclipseMonitor.add(eclipseBezel);
+  const eclipseScreenMat = new THREE.MeshBasicMaterial({
+    map: TEX.eclipseScreen, color: 0xc8fff4, transparent: true, opacity: 0,
+    depthWrite: false, fog: false,
+  });
+  const eclipseScreen = new THREE.Mesh(new THREE.PlaneGeometry(18.3, 11.2), eclipseScreenMat);
+  eclipseScreen.position.z = 0.52;
+  eclipseScreen.renderOrder = -7;
+  eclipseMonitor.add(eclipseScreen);
+  // monitor bezel neon edges
+  const eclipseEdgeMat = eclipseMat(new THREE.MeshBasicMaterial({ color: 0x5fffe1 }), 0.9);
+  const eclipseEdgeGeoH = new THREE.BoxGeometry(20.7, 0.17, 0.17);
+  const eclipseEdgeGeoV = new THREE.BoxGeometry(0.17, 12.7, 0.17);
+  for (const [geo, px, py] of [
+    [eclipseEdgeGeoH, 0, 6.45], [eclipseEdgeGeoH, 0, -6.45],
+    [eclipseEdgeGeoV, -10.1, 0], [eclipseEdgeGeoV, 10.1, 0],
+  ]) {
+    const edge = new THREE.Mesh(geo, eclipseEdgeMat);
+    edge.position.set(px, py, 0.58);
+    edge.renderOrder = -6;
+    eclipseMonitor.add(edge);
+  }
+  // pedestal stand down to the desk
+  const eclipseStandMat = eclipseMat(new THREE.MeshBasicMaterial({ color: 0x0b1d21 }), 0.96);
+  const eclipseStand = new THREE.Mesh(new THREE.BoxGeometry(2.7, 3.9, 1.5), eclipseStandMat);
+  eclipseStand.position.set(0, -7.2, -0.3);
+  eclipseStand.renderOrder = -9;
+  eclipseMonitor.add(eclipseStand);
+  const eclipseStandBase = new THREE.Mesh(new THREE.BoxGeometry(8.2, 0.32, 3.4), eclipseStandMat);
+  eclipseStandBase.position.set(0, -9.42, -0.1);
+  eclipseStandBase.renderOrder = -9;
+  eclipseMonitor.add(eclipseStandBase);
+
+  // Kai trapped behind the glass
+  const eclipseKaiTex = new THREE.TextureLoader().load('./art/kai.svg');
+  eclipseKaiTex.colorSpace = THREE.SRGBColorSpace;
+  const eclipseKaiMat = new THREE.MeshBasicMaterial({
+    map: eclipseKaiTex, color: 0xc8fff4, transparent: true, opacity: 0,
+    depthWrite: false, depthTest: false, blending: THREE.AdditiveBlending, fog: false,
+  });
+  const eclipseKaiMesh = new THREE.Mesh(new THREE.PlaneGeometry(7.3, 9.125), eclipseKaiMat);
+  eclipseKaiMesh.position.set(0, -0.05, 0.92);
+  eclipseKaiMesh.renderOrder = -4;
+  eclipseMonitor.add(eclipseKaiMesh);
+  const eclipseKaiGlowMat = new THREE.SpriteMaterial({
+    map: TEX.glow, color: 0x39ffd2, transparent: true, opacity: 0,
+    depthWrite: false, depthTest: false, blending: THREE.AdditiveBlending, fog: false,
+  });
+  const eclipseKaiGlow = new THREE.Sprite(eclipseKaiGlowMat);
+  eclipseKaiGlow.position.set(0, -0.05, 0.9);
+  eclipseKaiGlow.scale.set(10.5, 12, 1);
+  eclipseKaiGlow.renderOrder = -5;
+  eclipseMonitor.add(eclipseKaiGlow);
+
+  // screen aura behind the monitor
+  const eclipseAuraMat = new THREE.SpriteMaterial({
+    map: TEX.glow, color: 0x36ffe0, transparent: true, opacity: 0,
+    depthWrite: false, depthTest: false, blending: THREE.AdditiveBlending, fog: false,
+  });
+  const eclipseAura = new THREE.Sprite(eclipseAuraMat);
+  eclipseAura.position.set(0, 7.1, -30.7);
+  eclipseAura.scale.set(36, 29, 1);
+  eclipseAura.renderOrder = -13;
+  eclipseRoot.add(eclipseAura);
+
+  // side data panel on the left
+  const eclipseSidePanel = new THREE.Group();
+  eclipseSidePanel.position.set(-17.2, 6.1, -28.2);
+  eclipseSidePanel.rotation.y = 0.34;
+  eclipseRoot.add(eclipseSidePanel);
+  const eclipseSideBezelMat = eclipseMat(new THREE.MeshBasicMaterial({ color: 0x0b2024 }), 0.94);
+  const eclipseSideBezel = new THREE.Mesh(new THREE.BoxGeometry(9.8, 12.8, 0.7), eclipseSideBezelMat);
+  eclipseSideBezel.renderOrder = -9;
+  eclipseSidePanel.add(eclipseSideBezel);
+  const eclipseSideMat = eclipseMat(new THREE.MeshBasicMaterial({
+    map: TEX.eclipseWall, color: 0x8dff7a,
+  }), 0.78);
+  const eclipseSide = new THREE.Mesh(new THREE.PlaneGeometry(8.8, 11.8), eclipseSideMat);
+  eclipseSide.position.z = 0.42;
+  eclipseSide.renderOrder = -7;
+  eclipseSidePanel.add(eclipseSide);
+
+  // server tower on the right of the desk
+  const eclipseTower = new THREE.Group();
+  eclipseTower.position.set(15.4, 1.45, -27.4);
+  eclipseRoot.add(eclipseTower);
+  const eclipseTowerMat = eclipseMat(new THREE.MeshBasicMaterial({ color: 0x0d2529 }), 0.95);
+  const eclipseTowerBody = new THREE.Mesh(new THREE.BoxGeometry(4.6, 7.5, 4.4), eclipseTowerMat);
+  eclipseTowerBody.renderOrder = -9;
+  eclipseTower.add(eclipseTowerBody);
+  const eclipseTowerRings = [];
+  for (let i = 0; i < 3; i++) {
+    const mat = new THREE.MeshBasicMaterial({
+      color: i % 2 ? 0x8dff7a : 0x4ff2ff, transparent: true, opacity: 0,
+      depthWrite: false, fog: false,
+    });
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(1.12, 0.13, 4, 28), mat);
+    ring.position.set(0, 2.25 - i * 2.25, 2.28);
+    ring.renderOrder = -5;
+    eclipseTower.add(ring);
+    eclipseTowerRings.push({ ring, mat, base: 0.86, spin: (i % 2 ? -1 : 1) * (1.1 + i * 0.25) });
+  }
+  const eclipseTowerLeds = [];
+  for (let i = 0; i < 4; i++) {
+    const mat = new THREE.SpriteMaterial({
+      map: TEX.glow, color: i % 2 ? 0x8dff7a : 0x4ff2ff, transparent: true, opacity: 0,
+      depthWrite: false, depthTest: false, blending: THREE.AdditiveBlending, fog: false,
+    });
+    const led = new THREE.Sprite(mat);
+    led.position.set(1.6 - i * 0.9, -3.35, 2.36);
+    led.scale.set(0.6, 0.6, 1);
+    led.renderOrder = -4;
+    eclipseTower.add(led);
+    eclipseTowerLeds.push({ sprite: led, mat, phase: i * 1.3 });
+  }
+
+  // ceilling light bars
+  const eclipseLightMat = eclipseMat(new THREE.MeshBasicMaterial({ color: 0x5fffe1 }), 0.4);
+  for (const side of [-1, 1]) {
+    const bar = new THREE.Mesh(new THREE.BoxGeometry(18, 0.22, 0.34), eclipseLightMat);
+    bar.position.set(side * 19, 19.5, -36);
+    bar.rotation.z = -side * 0.36;
+    bar.renderOrder = -9;
+    eclipseRoot.add(bar);
+  }
+
+  // floating pixel motes
+  const ECLIPSE_DUST = 220;
+  const eclDustPos = new Float32Array(ECLIPSE_DUST * 3);
+  const eclDustBase = new Float32Array(ECLIPSE_DUST * 3);
+  const eclDustCol = new Float32Array(ECLIPSE_DUST * 3);
+  const eclDustPhase = new Float32Array(ECLIPSE_DUST);
+  const eclPalette = [new THREE.Color(0x4ff2ff), new THREE.Color(0x8dff7a), new THREE.Color(0xb8fff4)];
+  let eclSeed = 0xec11f5e;
+  const eclRnd = () => {
+    eclSeed = (Math.imul(eclSeed, 1664525) + 1013904223) >>> 0;
+    return eclSeed / 4294967296;
+  };
+  for (let i = 0; i < ECLIPSE_DUST; i++) {
+    const o = i * 3;
+    const bx = (eclRnd() - 0.5) * 68;
+    const by = -3.2 + eclRnd() * 30;
+    const bz = -50 + eclRnd() * 44;
+    eclDustBase[o] = bx; eclDustBase[o + 1] = by; eclDustBase[o + 2] = bz;
+    eclDustPos[o] = bx; eclDustPos[o + 1] = by; eclDustPos[o + 2] = bz;
+    const col = eclPalette[i % eclPalette.length];
+    eclDustCol[o] = col.r; eclDustCol[o + 1] = col.g; eclDustCol[o + 2] = col.b;
+    eclDustPhase[i] = eclRnd() * Math.PI * 2;
+  }
+  const eclDustGeo = new THREE.BufferGeometry();
+  eclDustGeo.setAttribute('position', new THREE.BufferAttribute(eclDustPos, 3));
+  eclDustGeo.setAttribute('color', new THREE.BufferAttribute(eclDustCol, 3));
+  const eclDustMat = new THREE.PointsMaterial({
+    size: 0.56, map: TEX.glow, vertexColors: true, transparent: true, opacity: 0,
+    depthWrite: false, blending: THREE.AdditiveBlending, sizeAttenuation: true, fog: false,
+  });
+  const eclDust = new THREE.Points(eclDustGeo, eclDustMat);
+  eclDust.renderOrder = -3;
+  eclipseRoot.add(eclDust);
+
+  const eclipse = {
+    root: eclipseRoot, fade: 0, target: 0, kick: 0, surge: 0,
+    kai: 0, kaiTarget: 0, kaiFlare: 0,
+    kaiTriggered: false, surgeTriggered: false,
+    screenMat: eclipseScreenMat, auraMat: eclipseAuraMat,
+    kaiMat: eclipseKaiMat, kaiMesh: eclipseKaiMesh, kaiGlowMat: eclipseKaiGlowMat,
+    kaiBase: new THREE.Vector3(0, -0.05, 0.92),
+    monitor: eclipseMonitor, sidePanel: eclipseSidePanel, tower: eclipseTower,
+    towerRings: eclipseTowerRings, towerLeds: eclipseTowerLeds,
+    dustGeo: eclDustGeo, dustPos: eclDustPos, dustBase: eclDustBase,
+    dustPhase: eclDustPhase, dustMat: eclDustMat,
+    wallTex: TEX.eclipseWall, floorTex: eclipseFloorTex,
+    bgBase: new THREE.Color(0x03030b), bgTint: new THREE.Color(0x05252c),
+    fogTint: new THREE.Color(0x062a31),
+  };
+
+  function eclipseKai(power = 1) {
+    eclipse.kaiTarget = 1;
+    eclipse.kaiFlare = Math.max(eclipse.kaiFlare, 0.85 + power * 0.45);
+    eclipse.kick = Math.max(eclipse.kick, 0.62 + power * 0.42);
+    state.zoomKick = Math.min(1.5, state.zoomKick + 0.24 * power);
+    state.shake = Math.min(0.2, state.shake + 0.035 * power);
+    eclipseRoot.updateWorldMatrix(true, true);
+    const pos = eclipseMonitor.localToWorld(new THREE.Vector3(0, 0, 0.9));
+    spawnShock(pos, 0x57ffe0, 4.4 * power);
+    spawnShock(pos, 0x8dff7a, 2.8 * power);
+    spawnBurst(pos, 0x8dff7a, 26, 4.6);
+    spawnBurst(pos, 0x4ff2ff, 18, 5.0);
+  }
+  function eclipseSurge(power = 1) {
+    eclipse.surge = Math.max(eclipse.surge, 1);
+    eclipse.kick = Math.max(eclipse.kick, 0.82 + power * 0.48);
+    eclipse.kaiFlare = Math.max(eclipse.kaiFlare, 0.5);
+    state.zoomKick = Math.min(1.5, state.zoomKick + 0.34 * power);
+    state.shake = Math.min(0.2, state.shake + 0.03 * power);
+    const pos = new THREE.Vector3(0, 7.0, -27.6);
+    spawnShock(pos, 0x57ffe0, 5.2 * power);
+    spawnShock(pos, 0xb8ff4d, 3.4 * power);
+    spawnBurst(pos, 0x57ffe0, 20, 5.2);
+  }
+  function eclipseReset() {
+    eclipse.kai = 0;
+    eclipse.kaiTarget = 0;
+    eclipse.kaiFlare = 0;
+    eclipse.surge = 0;
+    eclipse.kick = 0;
+    eclipse.kaiTriggered = false;
+    eclipse.surgeTriggered = false;
+    eclipseKaiMat.opacity = 0;
+    eclipseKaiGlowMat.opacity = 0;
+  }
+
+  function updateEclipse(dt, t, pulse, beatPhase) {
+    const active = !boss.active && boss.theme === 'eclipse';
+    if (!active) {
+      // Swapping tracks leaves no ghost of the previous stage behind.
+      eclipse.fade = 0;
+      eclipseRoot.visible = false;
+      eclipse.kai = 0;
+      eclipse.kaiTarget = 0;
+      eclipse.kaiFlare = 0;
+      eclipse.kick = 0;
+      eclipse.surge = 0;
+      eclipse.kaiTriggered = false;
+      eclipse.surgeTriggered = false;
+      eclipseKaiMat.opacity = 0;
+      eclipseKaiGlowMat.opacity = 0;
+      return;
+    }
+    eclipse.target = 1;
+    eclipse.fade += (eclipse.target - eclipse.fade) * (1 - Math.exp(-dt * 2.4));
+    const f = eclipse.fade;
+    eclipseRoot.visible = f > 0.004;
+    eclipse.kick *= Math.exp(-dt * 4.0);
+    eclipse.surge *= Math.exp(-dt * 1.9);
+    eclipse.kaiFlare *= Math.exp(-dt * 2.3);
+    // Chart-timed beats anchored to the Eclipse song: Kai appears behind the
+    // glass at 1:51 (111s) and the terminal overflows again at 2:09 (129s).
+    // The menu's attract loop keeps Kai faintly visible in the monitor.
+    if (state.playing) {
+      if (t >= 111 && !eclipse.kaiTriggered) {
+        eclipse.kaiTriggered = true;
+        eclipseKai(1.15);
+      } else if (t < 110.7) {
+        eclipse.kaiTriggered = false;
+      }
+      if (t >= 129 && !eclipse.surgeTriggered) {
+        eclipse.surgeTriggered = true;
+        eclipseSurge(1.05);
+      } else if (t < 128.7) {
+        eclipse.surgeTriggered = false;
+      }
+      eclipse.kaiTarget = t >= 111 ? 1 : 0;
+    } else {
+      eclipse.kaiTarget = 0.82;
+      eclipse.kaiTriggered = false;
+      eclipse.surgeTriggered = false;
+    }
+    const kaiRate = eclipse.kaiTarget > eclipse.kai ? 1.7 : 4.6;
+    eclipse.kai += (eclipse.kaiTarget - eclipse.kai) * (1 - Math.exp(-dt * kaiRate));
+    if (!eclipseRoot.visible) return;
+
+    if (f > 0.03) {
+      for (const obj of [neb1, neb2, neb3, grid, ...bgRings, ...shards]) obj.visible = false;
+    }
+    scene.background.copy(eclipse.bgBase).lerp(eclipse.bgTint, f);
+    scene.fog.color.copy(eclipse.bgBase).lerp(eclipse.fogTint, f);
+    scene.fog.density = 0.0115 - f * 0.0019;
+
+    for (const entry of eclipseMats) entry.mat.opacity = entry.base * f;
+    TEX.eclipseWall.offset.y = (t * 0.018) % 1;
+    eclipseFloorTex.offset.y = (t * 0.03) % 1;
+
+    const kick = eclipse.kick;
+    const surge = eclipse.surge;
+    const kai = Math.max(0, Math.min(1, eclipse.kai));
+    const flare = eclipse.kaiFlare;
+
+    const ms = 1 + pulse * 0.008 + kick * 0.018 + surge * 0.026;
+    eclipseMonitor.scale.setScalar(ms);
+    eclipseMonitor.rotation.x = Math.sin(t * 0.37) * 0.01;
+    eclipseSidePanel.position.y = 6.1 + Math.sin(t * 0.52 + 1.1) * 0.16;
+    eclipseSidePanel.rotation.z = Math.sin(t * 0.33) * 0.012;
+    eclipseTower.rotation.y = Math.sin(t * 0.41) * 0.05;
+
+    eclipseScreenMat.opacity = f * (0.93 + 0.05 * pulse);
+    eclipseScreenMat.color.setRGB(
+      0.66 + 0.16 * pulse + 0.14 * surge + 0.08 * kick,
+      0.98,
+      0.92 - 0.05 * surge,
+    );
+    eclipseAuraMat.opacity = f * (0.11 + pulse * 0.09 + kick * 0.11 + surge * 0.14);
+    const auraS = 34 + pulse * 3 + kick * 4 + surge * 5;
+    eclipseAura.scale.set(auraS, auraS * 0.82, 1);
+
+    // Kai pulses behind the glass once the 1:51 event unlocks the screen.
+    eclipseKaiMat.opacity = f * kai * Math.min(1, 0.82 + 0.1 * Math.sin(t * 6.4) + flare * 0.34);
+    eclipseKaiGlowMat.opacity = f * kai * Math.min(1, 0.2 + pulse * 0.1 + flare * 0.26 + surge * 0.15);
+    const ks = 1 + 0.035 * Math.sin(t * 3.2) + pulse * 0.02 + flare * 0.07;
+    eclipseKaiMesh.scale.set(ks, ks, 1);
+    eclipseKaiMesh.position.x = eclipse.kaiBase.x + Math.sin(t * 43) * 0.05 * flare;
+    eclipseKaiMesh.position.y = eclipse.kaiBase.y + Math.cos(t * 37) * 0.04 * flare;
+    eclipseKaiMesh.visible = kai > 0.002;
+
+    for (let i = 0; i < eclipseTowerRings.length; i++) {
+      const r = eclipseTowerRings[i];
+      r.mat.opacity = f * r.base * (0.7 + 0.3 * Math.sin(t * 2.6 + i * 1.4) + pulse * 0.18);
+      r.ring.rotation.z += dt * (r.spin + pulse * 1.8 + kick * 2.6);
+      const rs = 1 + pulse * 0.07 + kick * 0.12;
+      r.ring.scale.set(rs, rs, 1);
+    }
+    for (const led of eclipseTowerLeds) {
+      led.mat.opacity = f * (0.45 + 0.35 * Math.sin(t * 4.2 + led.phase) + 0.15 * pulse);
+    }
+
+    for (let i = 0; i < ECLIPSE_DUST; i++) {
+      const o = i * 3, ph = eclDustPhase[i];
+      const drift = ((t * (0.62 + (i % 5) * 0.11) + ph) % 30);
+      eclDustPos[o] = eclDustBase[o] + Math.sin(t * 0.34 + ph) * 1.15;
+      eclDustPos[o + 1] = -3.2 + ((eclDustBase[o + 1] + 3.2 + drift) % 30);
+      eclDustPos[o + 2] = eclDustBase[o + 2] + Math.cos(t * 0.27 + ph) * 0.9;
+    }
+    eclipse.dustGeo.attributes.position.needsUpdate = true;
+    eclipse.dustMat.opacity = f * (0.4 + pulse * 0.16 + kick * 0.14 + surge * 0.22 + kai * 0.1);
+  }
+
+  // ------------------------------------------------------------ sayno stage
+  // I MUST SAY NO mirrors the cover: a navy-black street wrapped in yellow
+  // DO NOT ENTER tape, paired eyes covered by a bold I MUST SAY NO strip and
+  // blue/red police beacons sweeping across the frame. No character portrait.
+  const saynoRoot = new THREE.Group();
+  saynoRoot.name = 'saynoStage';
+  saynoRoot.visible = false;
+  bg.add(saynoRoot);
+
+  const saynoMats = [];
+  function saynoMat(mat, base = 1) {
+    mat.transparent = true;
+    mat.opacity = 0;
+    mat.depthWrite = false;
+    mat.fog = false;
+    saynoMats.push({ mat, base });
+    return mat;
+  }
+
+  const saynoFloorMat = saynoMat(new THREE.MeshBasicMaterial({
+    map: TEX.saynoFloor, color: 0xc4c9e8,
+  }), 0.82);
+  const saynoFloorMesh = new THREE.Mesh(new THREE.PlaneGeometry(100, 110), saynoFloorMat);
+  saynoFloorMesh.rotation.x = -Math.PI / 2;
+  saynoFloorMesh.position.set(0, -3.68, -38);
+  saynoFloorMesh.renderOrder = -13;
+  saynoRoot.add(saynoFloorMesh);
+
+  // blue and red siren washes in the upper corners
+  const saynoBlueAuraMat = new THREE.SpriteMaterial({
+    map: TEX.glow, color: 0x2a7dff, transparent: true, opacity: 0,
+    depthWrite: false, depthTest: false, blending: THREE.AdditiveBlending, fog: false,
+  });
+  const saynoBlueAura = new THREE.Sprite(saynoBlueAuraMat);
+  saynoBlueAura.position.set(-29, 15, -52);
+  saynoBlueAura.scale.set(54, 46, 1);
+  saynoBlueAura.renderOrder = -13;
+  saynoRoot.add(saynoBlueAura);
+
+  const saynoRedAuraMat = new THREE.SpriteMaterial({
+    map: TEX.glow, color: 0xff344d, transparent: true, opacity: 0,
+    depthWrite: false, depthTest: false, blending: THREE.AdditiveBlending, fog: false,
+  });
+  const saynoRedAura = new THREE.Sprite(saynoRedAuraMat);
+  saynoRedAura.position.set(29, 15, -52);
+  saynoRedAura.scale.set(54, 46, 1);
+  saynoRedAura.renderOrder = -13;
+  saynoRoot.add(saynoRedAura);
+
+  // police light bars
+  const saynoBlueBarMat = new THREE.MeshBasicMaterial({
+    color: 0x7dbbff, transparent: true, opacity: 0, depthWrite: false, fog: false,
+  });
+  const saynoRedBarMat = new THREE.MeshBasicMaterial({
+    color: 0xff6b7e, transparent: true, opacity: 0, depthWrite: false, fog: false,
+  });
+  for (const [side, mat] of [[-1, saynoBlueBarMat], [1, saynoRedBarMat]]) {
+    const bar = new THREE.Mesh(new THREE.BoxGeometry(9.5, 0.62, 0.7), mat);
+    bar.position.set(side * 18.5, 18.2, -30);
+    bar.rotation.z = side * -0.05;
+    bar.renderOrder = -8;
+    saynoRoot.add(bar);
+    const base = new THREE.Mesh(
+      new THREE.BoxGeometry(10.6, 0.32, 1.0),
+      saynoMat(new THREE.MeshBasicMaterial({ color: 0x141827 }), 0.94),
+    );
+    base.position.set(side * 18.5, 18.68, -30.1);
+    base.renderOrder = -9;
+    saynoRoot.add(base);
+  }
+  const saynoBlueLampMat = new THREE.SpriteMaterial({
+    map: TEX.glow, color: 0x3b9dff, transparent: true, opacity: 0,
+    depthWrite: false, depthTest: false, blending: THREE.AdditiveBlending, fog: false,
+  });
+  const saynoBlueLamp = new THREE.Sprite(saynoBlueLampMat);
+  saynoBlueLamp.position.set(-18.5, 18.2, -28.8);
+  saynoBlueLamp.scale.set(18, 14, 1);
+  saynoBlueLamp.renderOrder = -7;
+  saynoRoot.add(saynoBlueLamp);
+  const saynoRedLampMat = new THREE.SpriteMaterial({
+    map: TEX.glow, color: 0xff3b52, transparent: true, opacity: 0,
+    depthWrite: false, depthTest: false, blending: THREE.AdditiveBlending, fog: false,
+  });
+  const saynoRedLamp = new THREE.Sprite(saynoRedLampMat);
+  saynoRedLamp.position.set(18.5, 18.2, -28.8);
+  saynoRedLamp.scale.set(18, 14, 1);
+  saynoRedLamp.renderOrder = -7;
+  saynoRoot.add(saynoRedLamp);
+
+  // graphic eyes and the covering banner
+  const saynoEyesMat = new THREE.MeshBasicMaterial({
+    map: TEX.saynoEyes, transparent: true, opacity: 0, depthWrite: false, fog: false,
+  });
+  const saynoEyes = new THREE.Mesh(new THREE.PlaneGeometry(26, 9.75), saynoEyesMat);
+  saynoEyes.position.set(0, 12.4, -39);
+  saynoEyes.renderOrder = -11;
+  saynoRoot.add(saynoEyes);
+
+  const saynoBannerMat = new THREE.MeshBasicMaterial({
+    map: TEX.saynoBanner, color: 0xffffff, transparent: true, opacity: 0,
+    depthWrite: false, fog: false,
+  });
+  const saynoBanner = new THREE.Mesh(new THREE.PlaneGeometry(32, 4), saynoBannerMat);
+  saynoBanner.position.set(0, 11.75, -36.3);
+  saynoBanner.rotation.z = -0.078;
+  saynoBanner.renderOrder = -9;
+  saynoRoot.add(saynoBanner);
+
+  // police tape strips wrapping the whole stage
+  const saynoTapes = [];
+  function addSaynoTape(spec) {
+    const mat = new THREE.MeshBasicMaterial({
+      map: TEX.saynoTape, color: spec.color ?? 0xffffff, transparent: true,
+      opacity: 0, depthWrite: false, fog: false,
+    });
+    const mesh = new THREE.Mesh(new THREE.PlaneGeometry(spec.w, spec.h), mat);
+    mesh.position.set(spec.x, spec.y, spec.z);
+    mesh.rotation.z = spec.rotZ;
+    mesh.renderOrder = spec.order ?? -11;
+    saynoRoot.add(mesh);
+    saynoTapes.push({
+      mesh, mat, baseX: spec.x, baseY: spec.y, rotZ: spec.rotZ,
+      phase: spec.phase, sway: spec.sway ?? 0.02, base: spec.base ?? 0.86,
+      bob: spec.bob ?? 0.12,
+    });
+  }
+  addSaynoTape({ x: 0, y: 16.4, z: -45, w: 100, h: 4.6, rotZ: -0.23, phase: 0.2, base: 0.84, order: -12 });
+  addSaynoTape({ x: 0, y: 1.6, z: -42, w: 104, h: 4.8, rotZ: 0.21, phase: 1.7, base: 0.8, order: -12 });
+  addSaynoTape({ x: -25, y: 10.2, z: -38, w: 74, h: 4.3, rotZ: 1.1, phase: 0.9, base: 0.78, order: -11 });
+  addSaynoTape({ x: 25, y: 10.2, z: -38, w: 74, h: 4.3, rotZ: -1.14, phase: 2.4, base: 0.78, order: -11 });
+  addSaynoTape({ x: 3, y: 22.2, z: -52, w: 92, h: 4.1, rotZ: 0.12, phase: 3.1, base: 0.52, order: -13, color: 0xc9c4b3 });
+  addSaynoTape({ x: -2, y: 5.2, z: -49, w: 98, h: 4.2, rotZ: -0.15, phase: 4.4, base: 0.48, order: -13, color: 0xc9c4b3 });
+
+  // drifting hazard confetti / dust
+  const SAYNO_DUST = 200;
+  const sayDustPos = new Float32Array(SAYNO_DUST * 3);
+  const sayDustBase = new Float32Array(SAYNO_DUST * 3);
+  const sayDustCol = new Float32Array(SAYNO_DUST * 3);
+  const sayDustPhase = new Float32Array(SAYNO_DUST);
+  const sayPalette = [
+    new THREE.Color(0xffd23f), new THREE.Color(0xffe680),
+    new THREE.Color(0x4f9dff), new THREE.Color(0xff5b6e),
+  ];
+  let saySeed = 0x1a5a790;
+  const sayRnd = () => {
+    saySeed = (Math.imul(saySeed, 1664525) + 1013904223) >>> 0;
+    return saySeed / 4294967296;
+  };
+  for (let i = 0; i < SAYNO_DUST; i++) {
+    const o = i * 3;
+    const bx = (sayRnd() - 0.5) * 72;
+    const by = -3.2 + sayRnd() * 30;
+    const bz = -52 + sayRnd() * 46;
+    sayDustBase[o] = bx; sayDustBase[o + 1] = by; sayDustBase[o + 2] = bz;
+    sayDustPos[o] = bx; sayDustPos[o + 1] = by; sayDustPos[o + 2] = bz;
+    const col = sayPalette[i % sayPalette.length];
+    sayDustCol[o] = col.r; sayDustCol[o + 1] = col.g; sayDustCol[o + 2] = col.b;
+    sayDustPhase[i] = sayRnd() * Math.PI * 2;
+  }
+  const sayDustGeo = new THREE.BufferGeometry();
+  sayDustGeo.setAttribute('position', new THREE.BufferAttribute(sayDustPos, 3));
+  sayDustGeo.setAttribute('color', new THREE.BufferAttribute(sayDustCol, 3));
+  const sayDustMat = new THREE.PointsMaterial({
+    size: 0.52, map: TEX.glow, vertexColors: true, transparent: true, opacity: 0,
+    depthWrite: false, blending: THREE.AdditiveBlending, sizeAttenuation: true, fog: false,
+  });
+  const sayDust = new THREE.Points(sayDustGeo, sayDustMat);
+  sayDust.renderOrder = -3;
+  saynoRoot.add(sayDust);
+
+  const sayno = {
+    root: saynoRoot, fade: 0, target: 0, kick: 0,
+    blueAuraMat: saynoBlueAuraMat, redAuraMat: saynoRedAuraMat,
+    blueLampMat: saynoBlueLampMat, redLampMat: saynoRedLampMat,
+    blueBarMat: saynoBlueBarMat, redBarMat: saynoRedBarMat,
+    eyesMat: saynoEyesMat, bannerMat: saynoBannerMat, banner: saynoBanner,
+    tapes: saynoTapes, dustGeo: sayDustGeo, dustPos: sayDustPos,
+    dustBase: sayDustBase, dustPhase: sayDustPhase, dustMat: sayDustMat,
+    bgBase: new THREE.Color(0x03030b), bgTint: new THREE.Color(0x0b0e1a),
+    fogTint: new THREE.Color(0x0c0f1c),
+    colorTmp: new THREE.Color(),
+  };
+
+  function updateSayno(dt, t, pulse, beatPhase) {
+    const active = !boss.active && boss.theme === 'sayno';
+    if (!active) {
+      // Swapping tracks leaves no ghost of the previous stage behind.
+      sayno.fade = 0;
+      sayno.target = 0;
+      sayno.kick = 0;
+      saynoRoot.visible = false;
+      return;
+    }
+    sayno.target = 1;
+    sayno.fade += (1 - sayno.fade) * (1 - Math.exp(-dt * 2.4));
+    const f = sayno.fade;
+    saynoRoot.visible = f > 0.004;
+    sayno.kick *= Math.exp(-dt * 4.2);
+    if (!saynoRoot.visible) return;
+
+    if (f > 0.03) {
+      for (const obj of [neb1, neb2, neb3, grid, ...bgRings, ...shards]) obj.visible = false;
+    }
+    const kick = sayno.kick;
+    const siren = t * 4.1;
+    const blue = Math.pow(0.5 + 0.5 * Math.sin(siren), 1.5);
+    const red = Math.pow(0.5 - 0.5 * Math.sin(siren), 1.5);
+
+    scene.background.copy(sayno.bgBase).lerp(sayno.bgTint, f);
+    scene.background.lerp(sayno.colorTmp.setHex(0x2a7dff), f * blue * 0.05);
+    scene.background.lerp(sayno.colorTmp.setHex(0xff344d), f * red * 0.05);
+    scene.fog.color.copy(sayno.bgBase).lerp(sayno.fogTint, f);
+    scene.fog.density = 0.0115 - f * 0.0018;
+
+    for (const entry of saynoMats) entry.mat.opacity = entry.base * f;
+    TEX.saynoFloor.offset.y = (t * 0.014) % 1;
+
+    saynoBlueAuraMat.opacity = f * (0.08 + blue * 0.22 + kick * 0.1);
+    saynoRedAuraMat.opacity = f * (0.08 + red * 0.22 + kick * 0.1);
+    const bs = 52 + blue * 6 + pulse * 3;
+    const rs = 52 + red * 6 + pulse * 3;
+    saynoBlueAura.scale.set(bs, bs * 0.85, 1);
+    saynoRedAura.scale.set(rs, rs * 0.85, 1);
+
+    saynoBlueBarMat.opacity = f * (0.5 + blue * 0.45 + kick * 0.25);
+    saynoRedBarMat.opacity = f * (0.5 + red * 0.45 + kick * 0.25);
+    saynoBlueBarMat.color.setRGB(0.25 + blue * 0.55, 0.48 + blue * 0.42, 1);
+    saynoRedBarMat.color.setRGB(1, 0.24 + red * 0.44, 0.36 + red * 0.3);
+    saynoBlueLampMat.opacity = f * (0.08 + blue * 0.32 + kick * 0.16);
+    saynoRedLampMat.opacity = f * (0.08 + red * 0.32 + kick * 0.16);
+    const bls = 15 + blue * 12 + kick * 4;
+    const rls = 15 + red * 12 + kick * 4;
+    saynoBlueLamp.scale.set(bls, bls * 0.76, 1);
+    saynoRedLamp.scale.set(rls, rls * 0.76, 1);
+
+    saynoEyesMat.opacity = f * (0.68 + pulse * 0.1 + kick * 0.1);
+    saynoEyes.position.y = 12.4 + Math.sin(t * 0.62) * 0.14;
+    saynoEyes.scale.setScalar(1 + pulse * 0.012 + kick * 0.02);
+
+    saynoBannerMat.opacity = f * (0.9 + pulse * 0.08 + kick * 0.06);
+    saynoBanner.rotation.z = -0.078 + Math.sin(t * 0.83) * 0.014;
+    saynoBanner.scale.setScalar(1 + pulse * 0.016 + kick * 0.028);
+    saynoBanner.position.y = 11.75 + Math.sin(t * 0.71 + 0.6) * 0.1;
+
+    for (const tape of saynoTapes) {
+      tape.mesh.rotation.z = tape.rotZ + Math.sin(t * 0.43 + tape.phase) * tape.sway;
+      tape.mesh.position.y = tape.baseY + Math.sin(t * 0.7 + tape.phase) * tape.bob;
+      tape.mesh.position.x = tape.baseX + Math.sin(t * 0.29 + tape.phase) * 0.35;
+      tape.mat.opacity = f * tape.base * (0.84 + 0.16 * Math.sin(t * 1.25 + tape.phase) + pulse * 0.1);
+    }
+
+    for (let i = 0; i < SAYNO_DUST; i++) {
+      const o = i * 3, ph = sayDustPhase[i];
+      const drift = ((t * (0.48 + (i % 5) * 0.09) + ph) % 30);
+      sayDustPos[o] = sayDustBase[o] + Math.sin(t * 0.38 + ph) * 1.6;
+      sayDustPos[o + 1] = -3.2 + ((sayDustBase[o + 1] + 3.2 + drift) % 30);
+      sayDustPos[o + 2] = sayDustBase[o + 2] + Math.cos(t * 0.31 + ph) * 1.2;
+    }
+    sayno.dustGeo.attributes.position.needsUpdate = true;
+    sayno.dustMat.opacity = f * (0.42 + pulse * 0.16 + kick * 0.16);
   }
 
   // ------------------------------------------------------------ city skyline
@@ -2645,6 +3582,8 @@ export function createScene(canvasEl) {
     if (boss.theme === 'sleeve') return SLEEVE_LANE_COLORS;
     if (boss.theme === 'planet') return PLANET_LANE_COLORS;
     if (boss.theme === 'seculo') return SECULO_LANE_COLORS;
+    if (boss.theme === 'eclipse') return ECLIPSE_LANE_COLORS;
+    if (boss.theme === 'sayno') return SAYNO_LANE_COLORS;
     return LANE_COLORS;
   }
 
@@ -2654,9 +3593,11 @@ export function createScene(canvasEl) {
     else if (boss.theme === 'sleeve') boss.palette = 'sleeve';
     else if (boss.theme === 'planet') boss.palette = 'planet';
     else if (boss.theme === 'seculo') boss.palette = 'seculo';
+    else if (boss.theme === 'eclipse') boss.palette = 'eclipse';
+    else if (boss.theme === 'sayno') boss.palette = 'sayno';
     else boss.palette = 'normal';
     const pure = boss.palette === 'sleeve' || boss.palette === 'planet'
-      || boss.palette === 'seculo'
+      || boss.palette === 'seculo' || boss.palette === 'eclipse' || boss.palette === 'sayno'
       || (boss.active && boss.theme === 'intention');
     const secColor = state.section?.color;
     for (let i = 0; i < 8; i++) {
@@ -2671,7 +3612,9 @@ export function createScene(canvasEl) {
     const nextTheme = theme === 'intention' ? 'intention'
       : theme === 'planet' ? 'planet'
       : theme === 'sleeve' ? 'sleeve'
-      : theme === 'seculo' ? 'seculo' : 'untouchable';
+      : theme === 'seculo' ? 'seculo'
+      : theme === 'eclipse' ? 'eclipse'
+      : theme === 'sayno' ? 'sayno' : 'untouchable';
     const themeChanged = boss.theme !== nextTheme;
     boss.theme = nextTheme;
     const isIntent = nextTheme === 'intention';
@@ -3268,7 +4211,8 @@ export function createScene(canvasEl) {
     state.live = new Set(state.active);
     const pureTheme = boss.active
       ? boss.theme === 'intention'
-      : boss.theme === 'sleeve' || boss.theme === 'planet' || boss.theme === 'seculo';
+      : boss.theme === 'sleeve' || boss.theme === 'planet' || boss.theme === 'seculo'
+        || boss.theme === 'eclipse' || boss.theme === 'sayno';
     for (let i = 0; i < 8; i++) {
       const live = state.active.has(i);
       lanes[i].active = live ? 1 : 0;
@@ -3892,10 +4836,16 @@ export function createScene(canvasEl) {
     } else if (boss.theme === 'seculo') {
       // Keep the gold hall luminous without clipping the lane field.
       bloom.strength = Math.min(bloom.strength, 0.4);
+    } else if (boss.theme === 'eclipse') {
+      bloom.strength = Math.min(bloom.strength, 0.48);
+    } else if (boss.theme === 'sayno') {
+      bloom.strength = Math.min(bloom.strength, 0.42);
     }
     updateBoss(dt, t);
     updatePlanet(dt, t, pulse, beatPhase);
     updateSeculo(dt, t, pulse, beatPhase);
+    updateEclipse(dt, t, pulse, beatPhase);
+    updateSayno(dt, t, pulse, beatPhase);
 
     // stage motion
     stage.position.y = v.y + Math.sin(t * 0.65) * 0.035
@@ -4279,7 +5229,9 @@ export function createScene(canvasEl) {
       boss.theme = theme === 'intention' ? 'intention'
         : theme === 'planet' ? 'planet'
         : theme === 'sleeve' ? 'sleeve'
-        : theme === 'seculo' ? 'seculo' : 'untouchable';
+        : theme === 'seculo' ? 'seculo'
+        : theme === 'eclipse' ? 'eclipse'
+        : theme === 'sayno' ? 'sayno' : 'untouchable';
       applyBossPalette();
     },
     setClock, clockTick, clockReset,
@@ -4294,7 +5246,8 @@ export function createScene(canvasEl) {
     startPendulum, stopPendulum, swingResolve, swingWhiff, pendulumReset, pendulumTargetScreen,
     pendulum,
     pressFx, hitFx, missFx, ghostFx, echoFx, pulseFx, burstFx, vibeFx, motionEvent,
-    planetDrop, seculo,
+    planetDrop, seculo, eclipse, sayno,
+    eclipseKai, eclipseSurge, eclipseReset,
     clearGhosts, layout, dispose,
     get noteSpeed() { return state.noteSpeed; },
     set noteSpeed(v) { state.noteSpeed = v; },

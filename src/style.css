@@ -1095,6 +1095,80 @@ body.boss-intro #hud .pad{pointer-events:none}
   letter-spacing:.44em;color:#ffb0b8;padding-left:.44em;
 }
 
+/* ECLIPSE's timed 2:09 terminal text (original stage copy). */
+#eclipseText{
+  position:fixed;left:50%;top:19%;z-index:4;
+  width:min(860px,90vw);overflow:hidden;
+  transform:translate(-50%,-44%) skewX(-6deg) scale(.96);
+  display:flex;flex-direction:column;align-items:center;gap:7px;
+  padding:11px 24px 13px;text-align:center;pointer-events:none;
+  font-family:var(--mono);opacity:0;visibility:hidden;
+  border-top:1px solid rgba(87,255,224,.58);
+  border-bottom:1px solid rgba(141,255,122,.52);
+  background:linear-gradient(180deg,rgba(2,14,18,.05),rgba(2,20,23,.64) 46%,rgba(2,14,18,.05));
+  box-shadow:0 0 42px rgba(57,255,210,.18),inset 0 0 32px rgba(57,255,210,.08);
+  transition:transform .4s cubic-bezier(.2,.8,.2,1);
+}
+#eclipseText.on{
+  opacity:1;visibility:visible;
+  transform:translate(-50%,-50%) skewX(-6deg) scale(1);
+  animation:ec-flicker 2.8s steps(1,end) infinite;
+}
+#eclipseText .et-scan{
+  position:absolute;left:0;right:0;top:-32%;height:30%;pointer-events:none;
+  background:linear-gradient(180deg,transparent,rgba(184,255,244,.24),transparent);
+  animation:ec-scan 1.7s linear infinite;
+}
+#eclipseText .et-kicker{
+  font-size:clamp(9px,1.1vw,12px);letter-spacing:.46em;padding-left:.46em;
+  color:#8dff7a;text-shadow:0 0 12px rgba(141,255,122,.65);
+}
+#eclipseText .et-title{
+  position:relative;font-family:var(--sans);font-weight:900;line-height:1;
+  font-size:clamp(24px,5.2vw,62px);letter-spacing:.1em;color:#eafffb;
+  text-shadow:0 0 14px rgba(87,255,224,.82),0 0 44px rgba(141,255,122,.42),
+    2px 0 0 rgba(79,242,255,.62),-2px 0 0 rgba(141,255,122,.58);
+}
+#eclipseText .et-title::before,
+#eclipseText .et-title::after{
+  content:attr(data-text);position:absolute;inset:0;pointer-events:none;
+  mix-blend-mode:screen;
+}
+#eclipseText .et-title::before{
+  color:#57ffe0;clip-path:inset(0 0 52% 0);opacity:.62;
+  animation:ec-glitch-a .58s steps(2,end) infinite;
+}
+#eclipseText .et-title::after{
+  color:#8dff7a;clip-path:inset(52% 0 0 0);opacity:.58;
+  animation:ec-glitch-b .47s steps(2,end) infinite;
+}
+#eclipseText .et-sub{
+  font-style:normal;font-size:clamp(8px,1vw,11px);letter-spacing:.28em;
+  color:#8fffea;opacity:.92;text-shadow:0 0 10px rgba(87,255,224,.6);
+}
+@keyframes ec-scan{0%{transform:translateY(0)}100%{transform:translateY(460%)}}
+@keyframes ec-flicker{
+  0%,88%,100%{filter:brightness(1)}
+  90%{filter:brightness(1.22)}
+  93%{filter:brightness(.9)}
+  96%{filter:brightness(1.16)}
+}
+@keyframes ec-glitch-a{
+  0%,100%{transform:translate(-3px,-1px)}
+  35%{transform:translate(2px,-2px)}
+  68%{transform:translate(-1px,1px)}
+}
+@keyframes ec-glitch-b{
+  0%,100%{transform:translate(3px,1px)}
+  40%{transform:translate(-2px,2px)}
+  72%{transform:translate(1px,-1px)}
+}
+body.intent-clean #eclipseText{display:none}
+@media (max-width:640px){
+  #eclipseText{top:15%;padding:9px 12px 11px;gap:5px}
+  #eclipseText .et-sub{letter-spacing:.18em}
+}
+
 /* Beat-synced glitch bands. JS toggles .on from chart events. */
 #bossGlitch{
   position:fixed;inset:0;z-index:5;pointer-events:none;opacity:0;

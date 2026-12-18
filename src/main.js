@@ -50,6 +50,7 @@ const dom = {
   loadProgress: $('loadProgress'), loadPct: $('loadPct'), loadRank: $('loadRank'),
   flash: $('flash'), bossGlitch: $('bossGlitch'), bossCaption: $('bossCaption'),
   bcKicker: $('bcKicker'), bcTitle: $('bcTitle'), bcSub: $('bcSub'),
+  eclipseText: $('eclipseText'),
   guilt: $('guiltHud'), guiltFill: $('guiltFill'), guiltPct: $('guiltPct'),
   guiltCopy: $('guiltCopy'), heartbeat: $('heartbeat'),
   intentText: $('intentGlitchText'), intentTextSub: $('intentGlitchSub'),
@@ -405,6 +406,7 @@ function openMods() {
   dom.modScreen?.classList.add('show');
   dom.modScreen?.setAttribute('aria-hidden', 'false');
   dom.modBtn?.setAttribute('aria-expanded', 'true');
+  syncPreview();
   focusWhenVisible(() => (dom.modScreen?.classList.contains('show') ? dom.modItems[0] : null));
 }
 
@@ -413,6 +415,7 @@ function closeMods() {
   dom.modScreen?.setAttribute('aria-hidden', 'true');
   dom.modBtn?.setAttribute('aria-expanded', 'false');
   dom.modBtn?.focus({ preventScroll: true });
+  syncPreview();
 }
 
 // ---------------------------------------------------------------- settings
@@ -447,6 +450,7 @@ function openSettings() {
   dom.settingsScreen?.classList.add('show');
   dom.settingsScreen?.setAttribute('aria-hidden', 'false');
   dom.settingsBtn?.setAttribute('aria-expanded', 'true');
+  syncPreview();
   focusWhenVisible(() => (dom.settingsScreen?.classList.contains('show') ? dom.autoplayToggle : null));
 }
 function closeSettings() {
@@ -454,6 +458,7 @@ function closeSettings() {
   dom.settingsScreen?.setAttribute('aria-hidden', 'true');
   dom.settingsBtn?.setAttribute('aria-expanded', 'false');
   dom.settingsBtn?.focus({ preventScroll: true });
+  syncPreview();
 }
 
 function renderStoryScreen() {
@@ -502,6 +507,7 @@ function openStory() {
   renderStoryScreen();
   dom.storyScreen?.classList.add('show');
   dom.storyScreen?.setAttribute('aria-hidden', 'false');
+  syncPreview();
   focusWhenVisible(() => (
     dom.storyScreen?.classList.contains('show') ? (dom.storyClose || storyFocusables()[0]) : null
   ));
@@ -511,6 +517,7 @@ function closeStory() {
   dom.storyScreen?.classList.remove('show');
   dom.storyScreen?.setAttribute('aria-hidden', 'true');
   if (wasOpen) dom.storyBtn?.focus({ preventScroll: true });
+  syncPreview();
 }
 
 function hideStoryCard() {
@@ -736,8 +743,10 @@ function resetGame() {
   comboClock = 0;
   vibeTimer = 0;
   hideStoryCard();
+  setEclipseText(false);
   scene.clearGhosts();
   scene.clockReset();
+  scene.eclipseReset?.();
   endPendulum();
   scene.pendulumReset();
   resetIntentHud();
@@ -856,6 +865,37 @@ function hideCaption() {
   if (!dom.bossCaption) return;
   dom.bossCaption.classList.remove('on');
   dom.bossCaption.setAttribute('aria-hidden', 'true');
+}
+
+// ECLIPSE's own timed screen copy at 2:09 (129s). This is original terminal
+// text written for the stage, not a transcription of the song's lyrics.
+let eclipseTextOn = false;
+function setEclipseText(on) {
+  const next = !!on;
+  if (!dom.eclipseText || eclipseTextOn === next) return;
+  eclipseTextOn = next;
+  dom.eclipseText.classList.toggle('on', next);
+  dom.eclipseText.setAttribute('aria-hidden', String(!next));
+}
+function updateEclipseText(t) {
+  const active = selectedTrack.id === 'eclipse'
+    && (gameState === 'playing' || gameState === 'paused' || gameState === 'gameover')
+    && t >= 129 && t < 134.8;
+  setEclipseText(active);
+}
+
+// Menu previews loop the selected track's best 16-second window on their own
+// transport. Gameplay, modals and dialogs silence the preview.
+function syncPreview() {
+  const blockingModal = dom.modScreen?.classList.contains('show')
+    || dom.settingsScreen?.classList.contains('show')
+    || dom.storyScreen?.classList.contains('show');
+  if (gameState === 'menu' && audio.loaded && !blockingModal && Array.isArray(selectedTrack.preview)) {
+    const [start, end] = selectedTrack.preview;
+    audio.startPreview(start, end, 0.42);
+  } else {
+    audio.stopPreview();
+  }
 }
 
 function showCaption(ev) {
@@ -1608,6 +1648,7 @@ function hideReady() {
 async function startGame() {
   if (!audio.loaded) return;
   if (gameState === 'ready') return;
+  audio.stopPreview();
   const token = ++readyToken;
   resultToken++;
   hideCelebration();
@@ -1694,6 +1735,7 @@ async function startGame() {
 function pauseGame() {
   if (gameState !== 'playing') return;
   gameState = 'paused';
+  audio.stopPreview();
   audio.pause();
   dom.pause.classList.add('show');
 }
@@ -1756,6 +1798,8 @@ function quitToMenu() {
   for (const p of dom.pads) p.classList.remove('pressed', 'active', 'sleep');
   document.documentElement.style.setProperty('--cyan', '#5ee7ff');
   document.documentElement.style.setProperty('--magenta', '#ff5fd2');
+  setEclipseText(false);
+  syncPreview();
 }
 
 function rankFor(acc, judged, full = false, score = 0) {
@@ -1851,9 +1895,9 @@ function showResults(data) {
     : data.autoplay ? (data.ap ? 'AUTOPLAY // ALL PERFECT · DEMO · NOT RECORDED'
       : full ? 'AUTOPLAY // FULL COMBO · DEMO · NOT RECORDED'
       : 'AUTOPLAY // DEMO RUN · NOT RECORDED')
-    : data.assisted ? (data.ap ? 'ASSISTED // ALL PERFECT · PROGRESS SAVED · PB NOT SAVED'
-      : full ? 'ASSISTED // FULL COMBO · PROGRESS SAVED · PB NOT SAVED'
-      : 'ASSISTED RUN // PROGRESS SAVED · PB NOT SAVED')
+    : data.assisted ? (data.ap ? 'ASSISTED // ALL PERFECT · PRACTICE · NOT RECORDED'
+      : full ? 'ASSISTED // FULL COMBO · PRACTICE · NOT RECORDED'
+      : 'ASSISTED RUN // PRACTICE · NOT RECORDED')
     : data.ap ? 'ALL PERFECT // FIELD MASTERED'
     : full ? 'FULL COMBO // FIELD MASTERED'
     : !data.cleared ? 'SIGNAL LOST // TRY AGAIN'
@@ -1870,7 +1914,7 @@ function showResults(data) {
   const marks = prog ? (prog.ap ? 'AP' : prog.fc ? 'FC' : '') : '';
   dom.bestNote.innerHTML = best
     ? `${String(best.score).padStart(7, '0')} · ${best.rank || '—'}${marks ? ` · ${marks}` : ''}`
-    : (marks || 'FIRST RUN');
+    : (data.autoplay || data.assisted ? (marks || 'NOT RECORDED') : (marks || 'FIRST RUN'));
   const gap = Math.max(0, (best?.score || 0) - data.score);
   dom.scoreDelta.textContent = data.autoplay
     ? (data.ap ? 'AUTOPLAY // ALL PERFECT' : full ? 'AUTOPLAY // FULL COMBO' : 'AUTOPLAY // NOT RECORDED')
@@ -1891,6 +1935,8 @@ function showResults(data) {
 
 function startGameOver() {
   if (gameOver.active || (gameState !== 'playing' && gameState !== 'paused')) return;
+  audio.stopPreview();
+  setEclipseText(false);
   gameOver.active = true;
   gameOver.finished = false;
   gameOver.elapsed = 0;
@@ -2006,6 +2052,8 @@ function startResultLoading(data, token) {
 function finishGame(failed = false) {
   if (gameState !== 'playing' && gameState !== 'paused' && gameState !== 'gameover') return;
   gameState = 'results';
+  audio.stopPreview();
+  setEclipseText(false);
   audio.stop();
   audio.resume();
   gameOver.active = false;
@@ -2297,6 +2345,14 @@ function pointerUp(e) {
 window.addEventListener('pointerdown', pointerDown, { capture: true, passive: false });
 window.addEventListener('pointerup', pointerUp, { capture: true, passive: true });
 window.addEventListener('pointercancel', pointerUp, { capture: true, passive: true });
+// The first menu gesture unlocks WebAudio so the selected track's preview
+// can start without waiting for the START button.
+function unlockMenuAudio() {
+  if (gameState !== 'boot' && gameState !== 'menu') return;
+  if (!audio.ctx || audio.ctx.state !== 'running') audio.unlock().catch(() => {});
+}
+window.addEventListener('pointerdown', unlockMenuAudio, { capture: true, passive: true });
+document.addEventListener('click', unlockMenuAudio, { capture: true });
 window.addEventListener('blur', () => {
   touchPoints.clear();
   keysHeld.clear();
@@ -2464,6 +2520,8 @@ function applyTrackUI() {
 async function selectTrack(id, { autoLoad = true } = {}) {
   const next = TRACK_BY_ID[id];
   if (!next) return;
+  audio.stopPreview();
+  setEclipseText(false);
   selectedTrack = next;
   chaosMode = false;
   chart = chartFor(next, false);
@@ -2510,6 +2568,7 @@ async function loadAudio(track = selectedTrack) {
     dom.startLabel.textContent = isChaos() ? 'ENTER CHAOS' : 'START SESSION';
     dom.startBtn.disabled = false;
     gameState = 'menu';
+    syncPreview();
   } catch (err) {
     if (token !== loadToken) return;
     console.error(err);
@@ -2549,6 +2608,7 @@ function frame(now) {
     autoPlayStep(t);
     updateNotes(t);
     updateHUD(t);
+    updateEclipseText(t);
     scene.animate(dt, t, true);
     alignPads(ahead);
     const failed = !mods.noFail && (stats.health <= 0.001
@@ -2558,14 +2618,18 @@ function frame(now) {
   } else if (gameState === 'gameover') {
     updateGameOver();
     updateNotes(gameOver.visualT);
+    updateEclipseText(gameOver.visualT);
     scene.animate(dt, gameOver.visualT, true);
     alignPads(new Set());
   } else if (gameState === 'paused') {
     const t = audio.time;
+    updateEclipseText(t);
     scene.animate(dt, t, true);
   } else if (gameState === 'results') {
+    setEclipseText(false);
     scene.animate(dt, menuT, false);
   } else {
+    setEclipseText(false);
     scene.animate(dt, menuT, false);
   }
 
