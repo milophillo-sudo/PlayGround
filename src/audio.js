@@ -14,6 +14,13 @@ export class AudioEngine {
     this.stinger = null;
     this.stingerGain = null;
     this.cache = new Map();
+    // Menu preview transport, kept separate from the gameplay source/gain so
+    // switching selections never disturbs an active chart run.
+    this.previewSource = null;
+    this.previewGain = null;
+    this.previewRange = null;
+    this.previewWanted = false;
+    this.previewTimer = 0;
   }
 
   async load(url, onProgress) {
@@ -97,6 +104,90 @@ export class AudioEngine {
       src.connect(this.ctx.destination);
       src.start(0);
     } catch { /* noop */ }
+    // A preview requested before the first gesture can start now that the
+    // context is actually running.
+    this.tryPreview();
+  }
+
+  // ------------------------------------------------------------ menu preview
+  // Loop a short window from the selected song's best part. The preview has
+  // its own gain and never touches the chart transport.
+  startPreview(start = 0, end = 16, volume = 0.42) {
+    this.previewWanted = false;
+    this.stopPreviewSource();
+    this.previewRange = { start, end, volume };
+    this.previewWanted = true;
+    this.tryPreview();
+  }
+
+  stopPreview() {
+    this.previewWanted = false;
+    clearTimeout(this.previewTimer);
+    this.previewTimer = 0;
+    this.stopPreviewSource();
+  }
+
+  stopPreviewSource() {
+    const src = this.previewSource;
+    this.previewSource = null;
+    if (src) {
+      src.onended = null;
+      try { src.stop(); } catch { /* noop */ }
+      try { src.disconnect(); } catch { /* noop */ }
+    }
+  }
+
+  tryPreview() {
+    if (!this.previewWanted || !this.previewRange || !this.buffer || !this.ctx) return;
+    if (this.previewSource) return;
+    if (this.ctx.state !== 'running') {
+      // Called from a gesture chain usually; if suspended, wait for unlock().
+      this.ctx.resume().then(() => {
+        if (this.previewWanted && this.ctx.state === 'running') this.tryPreview();
+      }).catch(() => {});
+      return;
+    }
+    this.playPreviewSegment();
+  }
+
+  playPreviewSegment() {
+    if (!this.previewWanted || !this.previewRange || !this.buffer || !this.ctx) return;
+    const { start, end, volume } = this.previewRange;
+    const duration = Math.max(1.2, Math.min(end, this.buffer.duration) - start);
+    if (duration <= 0) return;
+    if (!this.previewGain) {
+      this.previewGain = this.ctx.createGain();
+      this.previewGain.gain.value = 0;
+      this.previewGain.connect(this.ctx.destination);
+    }
+    const now = this.ctx.currentTime;
+    const src = this.ctx.createBufferSource();
+    src.buffer = this.buffer;
+    src.loop = false;
+    const g = this.previewGain.gain;
+    g.cancelScheduledValues(now);
+    g.setValueAtTime(0.0001, now);
+    g.linearRampToValueAtTime(volume, now + 0.32);
+    g.setValueAtTime(volume, now + Math.max(0.34, duration - 1.4));
+    g.linearRampToValueAtTime(0.0001, now + duration);
+    src.connect(this.previewGain);
+    src.onended = () => {
+      if (this.previewSource !== src) return;
+      this.previewSource = null;
+      try { src.disconnect(); } catch { /* noop */ }
+      if (!this.previewWanted) return;
+      // Brief breath between loops so the restart reads as a preview, not a
+      // hard jump cut.
+      this.previewTimer = setTimeout(() => {
+        this.previewTimer = 0;
+        if (this.previewWanted) this.playPreviewSegment();
+      }, 1100);
+    };
+    this.previewSource = src;
+    try { src.start(now, start, duration); } catch {
+      this.previewSource = null;
+      try { src.disconnect(); } catch { /* noop */ }
+    }
   }
 
   // One-shot celebration audio (Full Recall) on its own gain, independent of
@@ -152,6 +243,8 @@ export class AudioEngine {
     if (!this.loaded) return;
     if (!this.ctx) throw new Error('no audio context');
     if (this.ctx.state !== 'running') await this.ctx.resume();
+    // Gameplay audio always owns the speakers: silence any menu preview.
+    this.stopPreview();
     this.stop();
     this.source = this.ctx.createBufferSource();
     this.source.buffer = this.buffer;

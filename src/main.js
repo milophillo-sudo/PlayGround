@@ -232,10 +232,15 @@ function readBestMap() {
     best.acc = Number.isFinite(best.acc) ? best.acc : 0;
     best.maxCombo = Number.isFinite(best.maxCombo) ? best.maxCombo : 0;
     // Keep older saved emblems in sync with the rank rules: P is a perfect
-    // 1,000,000 / 100% run, S+ is reserved for a full combo.
+    // 1,000,000 / 100% run, S+ is reserved for a full combo. Legacy P emblems
+    // meant max-combo/precision, so without the perfect score they fall back
+    // to the accuracy rank instead of keeping P.
     if (best.score >= 1000000 && best.acc >= 99.999) best.rank = 'P';
     else if (best.full) best.rank = 'S+';
-    else if (best.rank === 'S+') best.rank = 'S';
+    else if (best.rank === 'S+' || best.rank === 'P') {
+      best.rank = best.acc >= 98 ? 'S' : best.acc >= 93 ? 'A' : best.acc >= 86 ? 'B'
+        : best.acc >= 76 ? 'C' : best.acc >= 50 ? 'D' : 'F';
+    }
   }
   return map;
 }
@@ -2025,7 +2030,11 @@ function finishGame(failed = false) {
   const scored = runScore > 0 && !failed;
   const cleared = scored && (full || acc >= 50);
   const autoplayRun = settings.autoplay;
-  const assisted = modsActive() || autoplayRun;
+  // Only NO FAIL and autoplay are assistance: they make the run easier or
+  // play it for the player, so they never touch personal bests or progress.
+  // SUDDEN FAIL (FC-only) and ASTONISHING PLAY (AP-only) are the opposite —
+  // they make the run stricter, so legitimate ranks earned under them save.
+  const assisted = mods.noFail || autoplayRun;
   const bestKey = bestIdFor();
   const prevBest = bestMap[bestKey] || null;
   // Skipping to the end (or never touching a lane) must not overwrite a real
@@ -2039,7 +2048,7 @@ function finishGame(failed = false) {
     bestMap[bestKey] = { score: runScore, acc, rank, maxCombo: stats.maxCombo, full, ap, at: Date.now() };
     try { localStorage.setItem(BEST_KEY, JSON.stringify(bestMap)); } catch { /* storage unavailable */ }
   }
-  if (!autoplayRun) recordProgress(bestKey, { cleared, fc: full, ap, acc });
+  if (!assisted) recordProgress(bestKey, { cleared, fc: full, ap, acc });
   renderBest();
 
   const data = {
