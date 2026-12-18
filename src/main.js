@@ -1619,7 +1619,9 @@ async function startGame() {
   dom.pause.classList.remove('show');
   // Resume the audio context inside the click gesture before the two-second
   // READY lead-in, otherwise mobile browsers may keep it suspended afterwards.
-  try { await audio.unlock(); } catch { /* noop */ }
+  // Fire-and-forget: resume() can take a moment on slow devices, and the READY
+  // lead-in itself gives it time to settle before the transport starts.
+  audio.unlock().catch(() => {});
   if (token !== readyToken) return;
   document.body.classList.toggle('chaos-mode', isChaos());
   hideCaption();
