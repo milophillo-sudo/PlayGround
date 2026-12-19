@@ -57,6 +57,15 @@ const dom = {
   yellow: $('yellowVignette'), rainbow: $('rainbowWash'), whiteout: $('whiteout'),
   syncEl: document.querySelector('.sync'),
   partnerButtons: [...document.querySelectorAll('.partner-chip')],
+  partnerOptions: [...document.querySelectorAll('.pc-option')],
+  partnerChangeBtn: $('partnerChangeBtn'), partnerMobileBtn: $('partnerMobileBtn'),
+  partnerScreen: $('partnerScreen'), partnerCloseBtn: $('partnerCloseBtn'),
+  partnerConfirmBtn: $('partnerConfirmBtn'), partnerZoomBtn: $('partnerZoomBtn'),
+  partnerZoomLabel: $('partnerZoomLabel'), partnerHeroArt: $('partnerHeroArt'),
+  partnerHeroNum: $('partnerHeroNum'), partnerHeroName: $('partnerHeroName'),
+  partnerHeroRole: $('partnerHeroRole'), partnerHeroFile: $('partnerHeroFile'),
+  partnerHeroTagline: $('partnerHeroTagline'), partnerHeroQuote: $('partnerHeroQuote'),
+  partnerHeroStory: $('partnerHeroStory'), partnerHeroAcc: $('partnerHeroAcc'),
   partnerStory: $('partnerStory'), partnerName: $('partnerName'), partnerRole: $('partnerRole'),
   partnerQuote: $('partnerQuote'), partnerPortrait: $('partnerPortrait'),
   partnerPortraitMobile: $('partnerPortraitMobile'), partnerNameMobile: $('partnerNameMobile'),
@@ -86,6 +95,8 @@ const PARTNER_KEY = 'cryout-partner-v1';
 let partner = getPartner((() => {
   try { return localStorage.getItem(PARTNER_KEY) || 'kai'; } catch { return 'kai'; }
 })());
+let partnerZoomed = false;
+let partnerDialogOpener = null;
 let chaosMode = false;
 let selectedTrack = TRACK_BY_ID[DEFAULT_TRACK_ID] || TRACKS[0];
 let chart = selectedTrack.chart;
@@ -364,6 +375,11 @@ function renderPartner() {
     btn.classList.toggle('active', on);
     btn.setAttribute('aria-pressed', String(on));
   }
+  for (const btn of dom.partnerOptions) {
+    const on = btn.dataset.partner === partner.id;
+    btn.classList.toggle('active', on);
+    btn.setAttribute('aria-pressed', String(on));
+  }
   if (dom.partnerName) dom.partnerName.textContent = partner.name;
   if (dom.partnerRole) dom.partnerRole.textContent = partner.role;
   if (dom.partnerQuote) dom.partnerQuote.textContent = partner.quote;
@@ -372,17 +388,36 @@ function renderPartner() {
   if (dom.partnerStory) {
     dom.partnerStory.innerHTML = partner.story.map((line) => `<p>${line}</p>`).join('');
   }
+  const portrait = parsePortrait(partner.portrait);
   const hero = parsePortrait(partner.hero || partner.portrait);
   if (dom.partnerPortrait) {
-    dom.partnerPortrait.src = hero;
-    dom.partnerPortrait.alt = `${partner.name} — ${partner.role.toLowerCase()}, full body`;
+    dom.partnerPortrait.src = portrait;
+    dom.partnerPortrait.alt = `${partner.name} — ${partner.role.toLowerCase()}, portrait`;
   }
   if (dom.partnerPortraitMobile) {
-    dom.partnerPortraitMobile.src = hero;
+    dom.partnerPortraitMobile.src = portrait;
     dom.partnerPortraitMobile.alt = '';
   }
+  if (dom.partnerHeroArt) {
+    dom.partnerHeroArt.src = hero;
+    dom.partnerHeroArt.alt = `${partner.name} — ${partner.role.toLowerCase()}, full body`;
+  }
+  if (dom.partnerHeroNum) dom.partnerHeroNum.textContent = partner.num;
+  if (dom.partnerHeroName) dom.partnerHeroName.textContent = partner.name;
+  if (dom.partnerHeroRole) dom.partnerHeroRole.textContent = partner.role;
+  if (dom.partnerHeroFile) dom.partnerHeroFile.textContent = partner.file;
+  if (dom.partnerHeroTagline) dom.partnerHeroTagline.textContent = partner.tagline;
+  if (dom.partnerHeroQuote) dom.partnerHeroQuote.textContent = partner.quote;
+  if (dom.partnerHeroAcc) dom.partnerHeroAcc.textContent = partner.accessories;
+  if (dom.partnerHeroStory) {
+    dom.partnerHeroStory.innerHTML = partner.story.map((line) => `<p>${line}</p>`).join('');
+  }
+  if (dom.partnerMobileBtn) dom.partnerMobileBtn.setAttribute('aria-label', `Change partner — currently ${partner.name}`);
   if (dom.partnerNameMobile) dom.partnerNameMobile.textContent = partner.name;
   if (dom.partnerRoleMobile) dom.partnerRoleMobile.textContent = partner.role;
+  if (dom.partnerZoomBtn) {
+    dom.partnerZoomBtn.setAttribute('aria-label', partnerZoomed ? `Show full body of ${partner.name}` : `Magnify ${partner.name} character art`);
+  }
   for (const stage of document.querySelectorAll('.partner-panel, .partner-mobile')) {
     stage.classList.remove('switching');
     void stage.offsetWidth;
@@ -399,6 +434,7 @@ function selectPartner(id) {
   if (!next || next.id === partner.id) return;
   partner = next;
   try { localStorage.setItem(PARTNER_KEY, next.id); } catch { /* storage unavailable */ }
+  setPartnerZoom(false);
   renderPartner();
   toast(`${next.name} // ${next.role}`, 1200);
 }
@@ -503,6 +539,63 @@ function closeSettings() {
   dom.settingsScreen?.setAttribute('aria-hidden', 'true');
   dom.settingsBtn?.setAttribute('aria-expanded', 'false');
   dom.settingsBtn?.focus({ preventScroll: true });
+  syncPreview();
+}
+
+// ---------------------------------------------------------------- partner change
+// Full-body partner key art is reserved for this dialog. The menu panels keep
+// the compact portrait, and the magnifier lens is only reachable from here.
+function partnerFocusables() {
+  if (!dom.partnerScreen) return [];
+  return [...dom.partnerScreen.querySelectorAll('button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])')]
+    .filter((el) => !el.disabled && el.getClientRects().length > 0);
+}
+
+function setPartnerZoom(on) {
+  partnerZoomed = !!on;
+  dom.partnerScreen?.classList.toggle('magnified', partnerZoomed);
+  if (dom.partnerZoomBtn) {
+    dom.partnerZoomBtn.setAttribute('aria-pressed', String(partnerZoomed));
+    dom.partnerZoomBtn.setAttribute('aria-label', partnerZoomed
+      ? `Show full body of ${partner.name}`
+      : `Magnify ${partner.name} character art`);
+    dom.partnerZoomBtn.title = partnerZoomed ? 'Show full body' : 'Magnify character';
+  }
+  if (dom.partnerZoomLabel) dom.partnerZoomLabel.textContent = partnerZoomed ? 'FULL BODY' : 'MAGNIFY';
+}
+
+function openPartnerChange(opener = null) {
+  if (!dom.partnerScreen || (gameState !== 'menu' && gameState !== 'boot')) return;
+  partnerDialogOpener = opener || dom.partnerChangeBtn || dom.partnerMobileBtn || document.activeElement;
+  dom.modScreen?.classList.remove('show');
+  dom.modScreen?.setAttribute('aria-hidden', 'true');
+  dom.modBtn?.setAttribute('aria-expanded', 'false');
+  dom.settingsScreen?.classList.remove('show');
+  dom.settingsScreen?.setAttribute('aria-hidden', 'true');
+  dom.settingsBtn?.setAttribute('aria-expanded', 'false');
+  dom.storyScreen?.classList.remove('show');
+  dom.storyScreen?.setAttribute('aria-hidden', 'true');
+  dom.partnerScreen.classList.add('show');
+  dom.partnerScreen.setAttribute('aria-hidden', 'false');
+  dom.partnerChangeBtn?.setAttribute('aria-expanded', 'true');
+  dom.partnerMobileBtn?.setAttribute('aria-expanded', 'true');
+  setPartnerZoom(false);
+  syncPreview();
+  focusWhenVisible(() => {
+    if (!dom.partnerScreen?.classList.contains('show')) return null;
+    return dom.partnerOptions.find((el) => el.classList.contains('active')) || dom.partnerCloseBtn;
+  });
+}
+
+function closePartnerChange() {
+  const wasOpen = !!dom.partnerScreen?.classList.contains('show');
+  dom.partnerScreen?.classList.remove('show');
+  dom.partnerScreen?.setAttribute('aria-hidden', 'true');
+  dom.partnerChangeBtn?.setAttribute('aria-expanded', 'false');
+  dom.partnerMobileBtn?.setAttribute('aria-expanded', 'false');
+  setPartnerZoom(false);
+  if (wasOpen && partnerDialogOpener?.focus) partnerDialogOpener.focus({ preventScroll: true });
+  partnerDialogOpener = null;
   syncPreview();
 }
 
@@ -946,7 +1039,8 @@ function updateEclipseText(t) {
 function syncPreview() {
   const blockingModal = dom.modScreen?.classList.contains('show')
     || dom.settingsScreen?.classList.contains('show')
-    || dom.storyScreen?.classList.contains('show');
+    || dom.storyScreen?.classList.contains('show')
+    || dom.partnerScreen?.classList.contains('show');
   if (gameState === 'menu' && audio.loaded && !blockingModal
     && !dom.secretUnlock?.classList.contains('on')
     && Array.isArray(selectedTrack.preview)) {
@@ -1721,6 +1815,10 @@ async function startGame() {
   dom.settingsBtn?.setAttribute('aria-expanded', 'false');
   dom.storyScreen?.classList.remove('show');
   dom.storyScreen?.setAttribute('aria-hidden', 'true');
+  dom.partnerScreen?.classList.remove('show');
+  dom.partnerScreen?.setAttribute('aria-hidden', 'true');
+  dom.partnerChangeBtn?.setAttribute('aria-expanded', 'false');
+  dom.partnerMobileBtn?.setAttribute('aria-expanded', 'false');
   dom.start.classList.remove('show');
   dom.result.classList.remove('show');
   dom.resultLoading.classList.remove('show');
@@ -1863,6 +1961,11 @@ function quitToMenu() {
   dom.settingsScreen?.classList.remove('show');
   dom.settingsScreen?.setAttribute('aria-hidden', 'true');
   dom.settingsBtn?.setAttribute('aria-expanded', 'false');
+  dom.partnerScreen?.classList.remove('show');
+  dom.partnerScreen?.setAttribute('aria-hidden', 'true');
+  dom.partnerChangeBtn?.setAttribute('aria-expanded', 'false');
+  dom.partnerMobileBtn?.setAttribute('aria-expanded', 'false');
+  setPartnerZoom(false);
   gameState = 'menu';
   gameOver.active = false;
   gameOver.finished = false;
@@ -2468,6 +2571,23 @@ function updateChartEvents(t) {
 // Lane keys are accepted as a convenience, but the destination lane is chosen
 // by the chart: the closest note to the hit line always answers first.
 function keyDown(e) {
+  if (dom.partnerScreen?.classList.contains('show')) {
+    if (e.code === 'Escape') {
+      e.preventDefault();
+      closePartnerChange();
+    } else if (e.code === 'Tab') {
+      const items = partnerFocusables();
+      if (items.length) {
+        e.preventDefault();
+        const at = items.indexOf(document.activeElement);
+        const next = e.shiftKey
+          ? (at <= 0 ? items.length - 1 : at - 1)
+          : (at < 0 || at === items.length - 1 ? 0 : at + 1);
+        items[next].focus({ preventScroll: true });
+      }
+    }
+    return;
+  }
   if (e.code === 'Escape' && dom.settingsScreen?.classList.contains('show')) {
     e.preventDefault();
     closeSettings();
@@ -2638,6 +2758,20 @@ dom.storyClose?.addEventListener('click', closeStory);
 dom.storyScreen?.addEventListener('click', (e) => {
   if (e.target === dom.storyScreen) closeStory();
 });
+dom.partnerChangeBtn?.addEventListener('click', () => openPartnerChange(dom.partnerChangeBtn));
+dom.partnerMobileBtn?.addEventListener('click', () => openPartnerChange(dom.partnerMobileBtn));
+dom.partnerCloseBtn?.addEventListener('click', closePartnerChange);
+dom.partnerConfirmBtn?.addEventListener('click', closePartnerChange);
+dom.partnerScreen?.addEventListener('click', (e) => {
+  if (e.target === dom.partnerScreen) closePartnerChange();
+});
+dom.partnerZoomBtn?.addEventListener('click', () => setPartnerZoom(!partnerZoomed));
+for (const opt of dom.partnerOptions) {
+  opt.addEventListener('click', () => {
+    if (gameState !== 'boot' && gameState !== 'menu') return;
+    selectPartner(opt.dataset.partner);
+  });
+}
 dom.modBtn?.addEventListener('click', openMods);
 dom.modClose?.addEventListener('click', closeMods);
 dom.modScreen?.addEventListener('click', (e) => {
