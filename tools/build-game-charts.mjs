@@ -75,6 +75,11 @@ const TRACKS = {
     minFirstNote: 1.5,
     seed: 0x1a5a790,
   },
+  'no-trick-left': {
+    analysis: 'no-trick-left-analysis.json',
+    minFirstNote: 36.0,
+    seed: 0x0b7e31,
+  },
 };
 
 // ---------------------------------------------------------------- helpers

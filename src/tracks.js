@@ -9,6 +9,7 @@ import { CHART as planet } from './charts/planet.js';
 import { CHART as seculo } from './charts/seculo.js';
 import { CHART as eclipse } from './charts/eclipse.js';
 import { CHART as iMustSayNo } from './charts/i-must-say-no.js';
+import { CHART as noTrickLeft } from './charts/no-trick-left.js';
 
 // Track metadata is intentionally separate from the generated chart: the menu
 // can show a track before its audio has been decoded.
@@ -168,6 +169,25 @@ export const TRACKS = [
     fadeStart: 181.8,
     fadeEnd: 185.3,
     preview: [133.5, 149.5],
+  },
+  {
+    id: 'no-trick-left',
+    title: 'NO TRICK LEFT UP MY SLEEVE',
+    shortTitle: 'NO TRICK LEFT',
+    artist: 'ORIGINAL TRACK',
+    bpm: 90,
+    duration: 222.985,
+    audio: './audio/no-trick-left.mp3',
+    laneLabel: '4 · 6 · 8',
+    blurb: 'Red corrupted city • stolen truth • the last sleeve',
+    accent: '#ff1744',
+    chart: noTrickLeft,
+    theme: 'no-trick-left',
+    secret: true,
+    secretStart: 36,
+    fadeStart: 218,
+    fadeEnd: 221.5,
+    preview: [195, 211],
   },
   {
     id: 'i-must-say-no',

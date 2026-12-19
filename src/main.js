@@ -110,6 +110,10 @@ let captionTimer = 0;
 let glitchTimer = 0;
 let intentTextTimer = 0;
 let intentCinematic = false;
+const SECRET_UNLOCK_KEY = 'cryout-secret-unlock-v1';
+let secretUnlocked = (() => {
+  try { return localStorage.getItem(SECRET_UNLOCK_KEY) === 'true'; } catch { return false; }
+})();
 
 // INTENTION's HUD is event-driven: the chart raises the guilt bar, the
 // heartbeat, the whiteouts and the dawn filters, and this state keeps them in
@@ -187,8 +191,14 @@ let readyTimer = 0;
 function chartNoteTotal() {
   return chart.notes.length + (chart.swings?.length || 0);
 }
-function scoreFor(maxCombo, total = chartNoteTotal()) {
-  return total > 0 ? Math.round((maxCombo / total) * 1000000) : 0;
+function chartMaxCombo(chartData = chart) {
+  // The chart maximum is the total number of comboable judgments. Holds count
+  // as one judgment each, matching stats.maxCombo's hit/miss accounting.
+  return (chartData.notes?.length || 0) + (chartData.swings?.length || 0);
+}
+function scoreFor(_maxCombo, total = chartNoteTotal()) {
+  const judgedGoodNotes = stats.perfect + stats.great + stats.good;
+  return total > 0 ? Math.round((judgedGoodNotes / total) * 1000000) : 0;
 }
 
 const stats = {
@@ -295,7 +305,9 @@ function progressFor(id) {
 }
 
 function bestIdFor() {
-  return chaosMode && selectedTrack.id === 'intention' ? 'intention-chaos' : selectedTrack.id;
+  if (chaosMode && selectedTrack.id === 'intention') return 'intention-chaos';
+  if (selectedTrack.id === 'no-trick-left') return 'no-trick-left-secret';
+  return selectedTrack.id;
 }
 function isChaos() {
   return !!chaosMode && selectedTrack.id === 'intention';
@@ -593,7 +605,15 @@ function isCleared(best) {
   return !!best && (best.acc || 0) >= 50;
 }
 
+function renderSecretCard() {
+  const card = dom.trackCards.find((item) => item.dataset.track === 'no-trick-left');
+  if (!card) return;
+  card.hidden = !secretUnlocked;
+  card.setAttribute('aria-hidden', String(!secretUnlocked));
+}
+
 function renderBest() {
+  renderSecretCard();
   personalBest = bestMap[bestIdFor()] || null;
   const text = personalBest
     ? `${String(personalBest.score).padStart(7, '0')} · ${personalBest.rank || '—'}`
@@ -642,7 +662,7 @@ function renderBest() {
   // The clear counter keeps the seven original clear categories. Later
   // selectable tracks (SECULO, ECLIPSE, I MUST SAY NO) are exposed and keep
   // their own progress without changing the seven-category denominator.
-  const extraTracks = new Set(['seculo', 'eclipse', 'i-must-say-no']);
+  const extraTracks = new Set(['seculo', 'eclipse', 'i-must-say-no', 'no-trick-left']);
   const clearTracks = TRACKS.filter((t) => !extraTracks.has(t.id));
   if (dom.clearCount) {
     const cleared = clearTracks.filter((t) => isCleared(bestMap[t.id])
@@ -815,9 +835,8 @@ function showJudge(kind, text) {
 function setCombo(value, bump = true) {
   stats.combo = value;
   if (value > stats.maxCombo) stats.maxCombo = value;
-  // Score is derived from the peak combo over every note in the chart. A full
-  // combo therefore lands on exactly 1,000,000.
-  stats.score = scoreFor(stats.maxCombo);
+  // Score is based only on PERFECT/GREAT/GOOD judgements over all chart notes.
+  stats.score = scoreFor();
   dom.comboNum.textContent = value;
   dom.maxCombo.textContent = stats.maxCombo;
   if (value >= 2) {
@@ -1704,21 +1723,31 @@ async function startGame() {
   } else {
     scene.setChaos?.(false);
   }
-  // READY: a full two-second animated lead-in before the chart transport starts.
-  gameState = 'ready';
-  document.body.classList.remove('playing');
-  dom.hud.classList.add('hidden');
-  dom.hud.setAttribute('aria-hidden', 'true');
-  showReady();
-  await new Promise((resolve) => { readyTimer = setTimeout(resolve, 2000); });
-  if (token !== readyToken || gameState !== 'ready') return;
-  hideReady();
-  gameState = 'starting';
-  dom.hud.classList.remove('hidden');
-  dom.hud.setAttribute('aria-hidden', 'false');
-  document.body.classList.add('playing');
+  // The secret starts directly at its authored audio offset; it has no READY
+  // lead-in, and gameplay time is reset to chart-relative 0.
+  const secretStart = selectedTrack.secret ? (selectedTrack.secretStart ?? 36) : 0;
+  if (secretStart > 0) {
+    gameState = 'starting';
+    dom.hud.classList.remove('hidden');
+    dom.hud.setAttribute('aria-hidden', 'false');
+    document.body.classList.add('playing');
+  } else {
+    // READY: a full two-second animated lead-in before the chart transport starts.
+    gameState = 'ready';
+    document.body.classList.remove('playing');
+    dom.hud.classList.add('hidden');
+    dom.hud.setAttribute('aria-hidden', 'true');
+    showReady();
+    await new Promise((resolve) => { readyTimer = setTimeout(resolve, 2000); });
+    if (token !== readyToken || gameState !== 'ready') return;
+    hideReady();
+    gameState = 'starting';
+    dom.hud.classList.remove('hidden');
+    dom.hud.setAttribute('aria-hidden', 'false');
+    document.body.classList.add('playing');
+  }
   try {
-    await audio.start(0, { fadeStart: selectedTrack.fadeStart, fadeEnd: selectedTrack.fadeEnd });
+    await audio.start(secretStart, { fadeStart: selectedTrack.fadeStart, fadeEnd: selectedTrack.fadeEnd });
     if (token !== readyToken) return;
     gameState = 'playing';
     if (!selectedTrack.boss) toast(`LISTEN // ${chart.sections[0].keys} LANES`, 1500);
@@ -1805,16 +1834,17 @@ function quitToMenu() {
 }
 
 function rankFor(acc, judged, full = false, score = 0) {
-  // P is the prismatic perfect rank: maximum score and 100% accuracy.
-  if (score >= 1000000 && acc >= 99.999) return 'P';
-  // S+ belongs only to a full combo, regardless of the accuracy of its hits.
-  if (full) return 'S+';
   if (judged === 0) return 'F';
+  // P requires exact maximum score and exact 100% accuracy.
+  if (score === 1000000 && acc === 100) return 'P';
+  // S+ requires a complete, no-miss/no-bad combo.
+  if (full) return 'S+';
   if (acc >= 98) return 'S';
+  if (acc >= 96) return 'A+';
   if (acc >= 93) return 'A';
+  if (acc >= 90) return 'B+';
   if (acc >= 86) return 'B';
-  if (acc >= 76) return 'C';
-  return acc < 50 ? 'F' : 'D';
+  return 'F';
 }
 
 function comboGraphPath(history, peak) {
@@ -2075,7 +2105,7 @@ function finishGame(failed = false) {
   if (comboHistory.length > COMBO_CAP) comboHistory.shift();
   const full = !failed && stats.miss === 0 && stats.bad === 0 && stats.judged > 0;
   const ap = full && stats.perfect === stats.judged;
-  const runScore = scoreFor(stats.maxCombo);
+  const runScore = scoreFor();
   const rank = rankFor(acc, stats.judged, full, runScore);
   const scored = runScore > 0 && !failed;
   const cleared = scored && (full || acc >= 50);
@@ -2099,6 +2129,14 @@ function finishGame(failed = false) {
     try { localStorage.setItem(BEST_KEY, JSON.stringify(bestMap)); } catch { /* storage unavailable */ }
   }
   if (!assisted) recordProgress(bestKey, { cleared, fc: full, ap, acc });
+
+  // Unlock the hidden ending by failing at least ten times on ONE TRICK LEFT
+  // in a run that never reaches the chart's maximum combo.
+  if (selectedTrack.id === 'sleeve' && stats.miss >= 10 && stats.maxCombo !== chartMaxCombo(chart)) {
+    secretUnlocked = true;
+    try { localStorage.setItem(SECRET_UNLOCK_KEY, 'true'); } catch { /* storage unavailable */ }
+  }
+  renderSecretCard();
   renderBest();
 
   const data = {
@@ -2398,9 +2436,10 @@ for (const card of dom.trackCards) {
 }
 function browseTrack(step) {
   if (gameState !== 'boot' && gameState !== 'menu') return;
-  const index = TRACKS.findIndex((track) => track.id === selectedTrack.id);
-  const nextIndex = (index + step + TRACKS.length) % TRACKS.length;
-  selectTrack(TRACKS[nextIndex].id);
+  const available = TRACKS.filter((track) => !track.secret || secretUnlocked);
+  const index = available.findIndex((track) => track.id === selectedTrack.id);
+  const nextIndex = (index < 0 ? 0 : (index + step + available.length) % available.length);
+  selectTrack(available[nextIndex].id);
 }
 dom.trackPrev?.addEventListener('click', () => browseTrack(-1));
 dom.trackNext?.addEventListener('click', () => browseTrack(1));
@@ -2599,7 +2638,8 @@ function frame(now) {
   menuT += dt;
 
   if (gameState === 'playing') {
-    const t = audio.time;
+    const absoluteT = audio.time;
+    const t = selectedTrack.secret ? absoluteT + (selectedTrack.secretStart ?? 36) : absoluteT;
     refreshSection(t);
     const ahead = lanesAhead(t);
     scene.setPreviewLanes(ahead);
