@@ -264,7 +264,7 @@ export class AudioEngine {
   }
 
   // One short burst of beat-synced TV static for the secret unlock cut.
-  playStaticBurst({ bpm = 90, duration = 0.78, volume = 0.32 } = {}) {
+  playStaticBurst({ bpm = 90, duration = 0.78, volume = 0.32, delay = 0 } = {}) {
     if (this.muted) return;
     if (!this.ctx) {
       try { this.ctx = new (window.AudioContext || window.webkitAudioContext)({ latencyHint: 'interactive' }); }
@@ -277,7 +277,7 @@ export class AudioEngine {
     }
     this.staticNodes = [];
     const ctx = this.ctx;
-    const now = ctx.currentTime + 0.02;
+    const now = ctx.currentTime + 0.02 + Math.max(0, delay);
     const beat = 60 / Math.max(30, bpm);
     const len = Math.max(0.2, duration);
 

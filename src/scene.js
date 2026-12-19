@@ -3072,7 +3072,12 @@ export function createScene(canvasEl) {
     const sec = state.section;
     const secName = sec?.name || '';
     const secP = sec ? clamp01((t - sec.start) / Math.max(0.001, sec.end - sec.start)) : 0;
-    const overall = clamp01((t - 36) / (222.985 - 36));
+    // The pre-chart 1.5s → 36s cutscene already corrupts the city slowly; at
+    // 36s the chart hands off from that 0.3 corruption base so nothing snaps
+    // back when notes and the HUD switch on.
+    const overall = t < 36
+      ? (state.secretIntro ? clamp01((t - 1.5) / 34.5) * 0.3 : 0)
+      : 0.3 + clamp01((t - 36) / (222.985 - 36)) * 0.7;
     secret.sectionName = secName;
     secret.sectionProgress = secP;
 
@@ -3237,6 +3242,25 @@ export function createScene(canvasEl) {
   // the player hits -- then bossPlayFraming keeps the live lane field readable.
   function secretCamera(t, pulse) {
     const amp = state.playing ? 1 : 0.45;
+    // Pre-chart cutscene: a wide, slow push-in over the corrupted skyline
+    // that is deliberately not tied to the hit line. At 36s the regular
+    // autonomous camera takes over (the "reset" cut into gameplay).
+    if (state.secretIntro) {
+      const introP = clamp01((t - 1.5) / 34.5);
+      const eased = introP * introP * (3 - 2 * introP);
+      const v = state.view;
+      camera.position.set(
+        Math.sin(t * 0.33) * 5.2 + Math.sin(t * 0.91 + 0.4) * 0.9,
+        v.camY + 5.4 - eased * 4.7 + Math.sin(t * 0.47) * 0.85,
+        v.camZ + 9.4 - eased * 8.4 + Math.cos(t * 0.31) * 1.3,
+      );
+      camera.lookAt(
+        Math.sin(t * 0.24 + 0.7) * 1.7,
+        6.4 - eased * 2.2 + Math.sin(t * 0.4) * 0.45,
+        -9 - eased * 7,
+      );
+      return (Math.sin(t * 0.43) * 0.055 + Math.sin(t * 0.87 + 0.5) * 0.025) * amp;
+    }
     const sec = state.section;
     const secName = sec?.name || '';
     const sp = sec ? clamp01((t - sec.start) / Math.max(0.001, sec.end - sec.start)) : 0;
@@ -4199,6 +4223,7 @@ export function createScene(canvasEl) {
     noteSpeed: 8.2,
     time: 0,
     playing: false,
+    secretIntro: false,
     gameOver: false,
     gameOverElapsed: 0,
     gameOverFromPos: new THREE.Vector3(0, 6.7, 17.2),
@@ -5631,8 +5656,9 @@ export function createScene(canvasEl) {
       l.line.material.color.copy(l.targetColor).lerp(white, 0.14 + l.flash * 0.32);
       l.beam.material.color.copy(l.targetColor);
     }
-    const showField = (!boss.active || boss.fieldFade > 0.03) && !boss.fieldHidden;
+    const showField = (!boss.active || boss.fieldFade > 0.03) && !boss.fieldHidden && !state.secretIntro;
     laneRoot.visible = showField;
+    if (state.secretIntro) noteRoot.visible = false;
     updateLaneScreen();
     for (let i = 0; i < 8; i++) {
       const l = lanes[i];
@@ -5685,7 +5711,7 @@ export function createScene(canvasEl) {
       const roll = secretCamera(t, state.pulse);
       camera.fov += ((state.portrait ? 52 : 46) - camera.fov) * (1 - Math.exp(-dt * 3));
       camera.updateProjectionMatrix();
-      if (state.playing) bossPlayFraming(roll, dt);
+      if (state.playing && !state.secretIntro) bossPlayFraming(roll, dt);
       camera.rotation.z += roll;
       if (state.shake > 0.0005) {
         camera.position.x += (Math.random() - .5) * state.shake;
@@ -5923,6 +5949,29 @@ export function createScene(canvasEl) {
         : theme === 'sayno' ? 'sayno'
         : theme === 'no-trick-left' ? 'no-trick-left' : 'untouchable';
       applyBossPalette();
+    },
+    setSecretIntro(on) {
+      state.secretIntro = !!on;
+      if (state.secretIntro) {
+        state.shake = 0;
+        state.zoomKick = 0;
+        // Every retry starts the cutscene from an intact city and lets the
+        // corruption/destruction build again through the 1.5s → 36s intro.
+        secret.destroy = 0;
+        secret.blackout = 0;
+        secret.skyBoost = 0.24;
+        secret.kick = 0;
+        secret.glitch = Math.max(secret.glitch, 0.25);
+        noteRoot.visible = false;
+      } else if (boss.theme === 'no-trick-left') {
+        noteRoot.visible = true;
+      }
+    },
+    secretReveal() {
+      state.zoomKick = 0;
+      state.shake = 0;
+      secret.kick = Math.max(secret.kick, 0.5);
+      secret.glitch = Math.max(secret.glitch, 0.3);
     },
     setClock, clockTick, clockReset,
     setBoss, bossCameraEvent, bossGlitch, bossTick, windFx, freeNotePose, convergePose,

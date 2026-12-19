@@ -14,7 +14,8 @@ export const CHART = {
     "fadeEnd": 221.5,
     "theme": "no-trick-left",
     "blurb": "Red corrupted city • stolen truth • the last sleeve",
-    "secretStart": 36
+    "secretStart": 1.5,
+    "secretIntroEnd": 36
   },
   "sections": [
     {

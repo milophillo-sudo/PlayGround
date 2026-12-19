@@ -102,6 +102,17 @@ let trackDuration = chart.song.duration;
 let loadToken = 0;
 let resultToken = 0;
 let secretTransitionToken = 0;
+let secretStaticTimer = 0;
+let secretIntro = false;
+let secretIntroEnd = 36;
+let secretIntroCardCursor = 0;
+// Title cards for the 1.5s → 36s secret cutscene. They play over the corrupted
+// city before the chart (and the HUD) switch on at 36s.
+const SECRET_INTRO_CARDS = [
+  { t: 2.9, kicker: 'NO TRICK LEFT // 0:01.5', title: 'THE LAST SLEEVE', sub: 'RED SIGNAL // CORRUPTION ONLINE', hold: 3.2 },
+  { t: 13.4, kicker: 'SECTION 01 // CORRUPTION', title: 'THE CITY REMEMBERS', sub: 'EVERY LIGHT BEGINS TO FAIL', hold: 3.4 },
+  { t: 24.8, kicker: 'SECTION 02 // SKY RING', title: 'SOMETHING IS LISTENING', sub: 'WHITE PARTICLES SWALLOWED ABOVE', hold: 3.4 },
+];
 let celebrationTimer = 0;
 let lastPrefetch = null;
 let comboHistory = [];
@@ -324,9 +335,9 @@ function bestIdFor() {
   return selectedTrack.id;
 }
 function songTimeFor(t) {
-  // AudioEngine.time already runs on the absolute transport clock: when the
-  // secret starts at the 36s audio offset, time is 36 there and the absolute
-  // chart (first note 36.54s) lines up without a second offset.
+  // AudioEngine.time runs on the absolute transport clock. The secret starts
+  // at 0:01.5 (secretStart) and the track keeps its absolute chart timing, so
+  // the first chart note at 36.54s lines up without any extra offset.
   return t;
 }
 function isChaos() {
@@ -1388,7 +1399,7 @@ function hitNote(note, t) {
 // Global tap: ignores the lane under the finger and always takes the single
 // note closest to the timing line.
 function pressGlobal() {
-  if (gameState !== 'playing') return;
+  if (gameState !== 'playing' || secretIntro) return;
   const t = audio.time;
   if (t < 0) return;
   const best = nearestNote(t);
@@ -1402,7 +1413,7 @@ function pressGlobal() {
 // Kept for automated tests and the keyboard fallback: a lane-scoped tap still
 // takes only one note.
 function pressLane(lane) {
-  if (gameState !== 'playing') return;
+  if (gameState !== 'playing' || secretIntro) return;
   const t = audio.time;
   if (t < 0) return;
   const best = nearestNote(t, lane);
@@ -1747,14 +1758,30 @@ async function startGame() {
   } else {
     scene.setChaos?.(false);
   }
-  // The secret starts directly at its authored audio offset; it has no READY
-  // lead-in, and gameplay time is reset to chart-relative 0.
-  const secretStart = selectedTrack.secret ? (selectedTrack.secretStart ?? 36) : 0;
-  if (secretStart > 0) {
+  // The secret starts at 0:01.5 of its audio with no READY lead-in. Its first
+  // 34.5 seconds are a corrupted-city cutscene (static, camera, destruction)
+  // with no notes or HUD; at 36s the field resets and the chart begins while
+  // the background animation keeps running.
+  const isSecret = !!selectedTrack.secret;
+  const secretStart = isSecret ? (selectedTrack.secretStart ?? 1.5) : 0;
+  const introEnd = isSecret ? (selectedTrack.secretIntroEnd ?? 36) : 0;
+  const hasSecretIntro = isSecret && secretStart < introEnd;
+  secretIntroEnd = introEnd;
+  secretIntroCardCursor = 0;
+  clearTimeout(secretStaticTimer);
+  secretStaticTimer = 0;
+  setSecretIntro(hasSecretIntro);
+  if (isSecret) {
     gameState = 'starting';
-    dom.hud.classList.remove('hidden');
-    dom.hud.setAttribute('aria-hidden', 'false');
     document.body.classList.add('playing');
+    if (hasSecretIntro) {
+      scene.setPreviewLanes(new Set());
+      dom.hud.classList.add('hidden');
+      dom.hud.setAttribute('aria-hidden', 'true');
+    } else {
+      dom.hud.classList.remove('hidden');
+      dom.hud.setAttribute('aria-hidden', 'false');
+    }
   } else {
     // READY: a full two-second animated lead-in before the chart transport starts.
     gameState = 'ready';
@@ -1774,12 +1801,23 @@ async function startGame() {
     await audio.start(secretStart, { fadeStart: selectedTrack.fadeStart, fadeEnd: selectedTrack.fadeEnd });
     if (token !== readyToken) return;
     gameState = 'playing';
-    if (!selectedTrack.boss) toast(`LISTEN // ${chart.sections[0].keys} LANES`, 1500);
+    if (isSecret) {
+      // 0:01.5 static glitch, synced to the new track's first beat.
+      triggerSecretStatic(token);
+      if (!hasSecretIntro) toast(`LISTEN // ${chart.sections[0].keys} LANES`, 1500);
+    } else if (!selectedTrack.boss) {
+      toast(`LISTEN // ${chart.sections[0].keys} LANES`, 1500);
+    }
   } catch (err) {
     console.error(err);
     if (token !== readyToken) return;
     gameState = 'menu';
-    document.body.classList.remove('playing');
+    clearTimeout(secretStaticTimer);
+    secretStaticTimer = 0;
+    setSecretIntro(false);
+    dom.secretUnlock?.classList.remove('on', 'static', 'beat');
+    dom.secretUnlock?.setAttribute('aria-hidden', 'true');
+    document.body.classList.remove('playing', 'secret-unlock');
     dom.hud.classList.add('hidden');
     dom.start.classList.add('show');
     dom.startLabel.textContent = 'AUDIO ERROR';
@@ -1806,10 +1844,13 @@ function quitToMenu() {
   resultToken++;
   readyToken++;
   secretTransitionToken++;
+  clearTimeout(secretStaticTimer);
+  secretStaticTimer = 0;
   hideReady();
   hideCelebration();
   audio.stopStinger();
   audio.stopResultMusic?.();
+  setSecretIntro(false);
   dom.secretUnlock?.classList.remove('on', 'static', 'beat');
   dom.secretUnlock?.setAttribute('aria-hidden', 'true');
   document.body.classList.remove('secret-unlock');
@@ -2111,15 +2152,61 @@ function startResultLoading(data, token) {
   requestAnimationFrame(tick);
 }
 
+function setSecretIntro(active) {
+  secretIntro = !!active;
+  document.body.classList.toggle('secret-intro', secretIntro);
+  scene.setSecretIntro?.(secretIntro);
+}
+
+function updateSecretIntro(t) {
+  while (secretIntroCardCursor < SECRET_INTRO_CARDS.length
+    && SECRET_INTRO_CARDS[secretIntroCardCursor].t <= t) {
+    showCaption(SECRET_INTRO_CARDS[secretIntroCardCursor++]);
+  }
+}
+
+function revealSecretChart() {
+  setSecretIntro(false);
+  secretIntroCardCursor = SECRET_INTRO_CARDS.length;
+  hideCaption();
+  scene.secretReveal?.();
+  dom.hud.classList.remove('hidden');
+  dom.hud.setAttribute('aria-hidden', 'false');
+  const sec = chart.sections[0];
+  updateSection(sec, true);
+  toast(`${sec.name} // ${sec.keys} LANES`, 1600);
+}
+
+// The 0:01.5 screen glitch: black cut + one beat of music-synced TV static
+// over the new track, then the corrupted city is revealed underneath.
+function triggerSecretStatic(token) {
+  clearTimeout(secretStaticTimer);
+  secretStaticTimer = 0;
+  dom.secretUnlock?.classList.add('on', 'static', 'beat');
+  dom.secretUnlock?.setAttribute('aria-hidden', 'false');
+  document.body.classList.add('secret-unlock');
+  audio.playStaticBurst?.({ bpm: 90, duration: 0.78, volume: 0.32, delay: 0.12 });
+  secretStaticTimer = setTimeout(() => {
+    secretStaticTimer = 0;
+    if (token !== readyToken) return;
+    dom.secretUnlock?.classList.remove('beat', 'static', 'on');
+    dom.secretUnlock?.setAttribute('aria-hidden', 'true');
+    document.body.classList.remove('secret-unlock');
+  }, 1180);
+}
+
 function cancelSecretTransition() {
   secretTransitionToken++;
+  clearTimeout(secretStaticTimer);
+  secretStaticTimer = 0;
   dom.secretUnlock?.classList.remove('on', 'static', 'beat');
   dom.secretUnlock?.setAttribute('aria-hidden', 'true');
   document.body.classList.remove('secret-unlock');
 }
 
 // Unlocking the hidden track is a hard cut: black screen, one beat of
-// music-synced static, then straight into NO TRICK LEFT with no READY card.
+// music-synced static at 0:01.5, then straight into NO TRICK LEFT with no
+// READY card. startGame owns the 1.5s static and the 36s chart reveal.
 async function playSecretUnlockTransition() {
   const token = ++secretTransitionToken;
   audio.stopPreview();
@@ -2135,6 +2222,7 @@ async function playSecretUnlockTransition() {
   dom.hud.classList.add('hidden');
   dom.hud.setAttribute('aria-hidden', 'true');
   document.body.classList.remove('playing', 'game-over', 'chaos-mode');
+  setSecretIntro(false);
   setIntentPresentation(false);
   setBossIntro(false);
   hideCaption();
@@ -2149,23 +2237,7 @@ async function playSecretUnlockTransition() {
   gameState = 'menu';
   await selectTrack('no-trick-left', { autoLoad: true });
   if (token !== secretTransitionToken) return;
-  await new Promise((resolve) => setTimeout(resolve, 140));
-  if (token !== secretTransitionToken) return;
-
-  dom.secretUnlock?.classList.add('static', 'beat');
-  audio.playStaticBurst?.({ bpm: 90, duration: 0.78, volume: 0.32 });
-  await new Promise((resolve) => setTimeout(resolve, 760));
-  if (token !== secretTransitionToken) return;
-
-  dom.secretUnlock?.classList.remove('beat');
-  const startPromise = startGame();
-  setTimeout(() => {
-    if (token !== secretTransitionToken) return;
-    dom.secretUnlock?.classList.remove('on', 'static');
-    dom.secretUnlock?.setAttribute('aria-hidden', 'true');
-    document.body.classList.remove('secret-unlock');
-  }, 70);
-  await startPromise;
+  await startGame();
 }
 
 function finishGame(failed = false) {
@@ -2467,7 +2539,7 @@ function overGameUi(target) {
 // One capture-phase listener owns every tap. Pads are visuals and accessible
 // buttons now; the finger can land anywhere in the playfield.
 function pointerDown(e) {
-  if (gameState !== 'playing') return;
+  if (gameState !== 'playing' || secretIntro) return;
   if (overGameUi(e.target)) return;
   e.preventDefault();
   try { e.target.setPointerCapture?.(e.pointerId); } catch { /* noop */ }
@@ -2505,7 +2577,7 @@ for (const pad of dom.pads) {
 if (dom.centerPad) {
   const down = (e) => {
     e.preventDefault();
-    if (gameState !== 'playing' || !swingMode) return;
+    if (gameState !== 'playing' || !swingMode || secretIntro) return;
     touchPoints.add(e.pointerId);
     dom.centerPad.classList.add('pressed');
     swingTap();
@@ -2671,6 +2743,9 @@ async function selectTrack(id, { autoLoad = true } = {}) {
   applyTrackUI();
   setBossIntro(false);
   setIntentPresentation(false);
+  clearTimeout(secretStaticTimer);
+  secretStaticTimer = 0;
+  setSecretIntro(false);
   hideCaption();
   hideStoryCard();
   scene.setChaos?.(false);
@@ -2740,23 +2815,33 @@ function frame(now) {
   if (gameState === 'playing') {
     const absoluteT = audio.time;
     const t = songTimeFor(absoluteT);
-    refreshSection(t);
-    const ahead = lanesAhead(t);
-    scene.setPreviewLanes(ahead);
-    updateGhostEvents(t);
-    updateChartEvents(t);
-    updateIntent(dt, t);
-    updateSwing(t);
-    autoPlayStep(t);
-    updateNotes(t);
-    updateHUD(t);
-    updateEclipseText(t);
-    scene.animate(dt, t, true);
-    alignPads(ahead);
-    const failed = !mods.noFail && (stats.health <= 0.001
-      || (intent.guiltOn && !intent.fakeGuilt && intent.guilt <= 0.001));
-    if (t >= chartEnd) finishGame();
-    else if (failed) startGameOver();
+    if (secretIntro && t >= secretIntroEnd) revealSecretChart();
+    if (secretIntro) {
+      // Pre-chart cutscene: no chart events, notes, HUD or input. The city,
+      // particles, sky ring and autonomous camera keep animating.
+      updateSecretIntro(t);
+      scene.animate(dt, t, true);
+      alignPads(new Set());
+      if (t >= chartEnd) finishGame();
+    } else {
+      refreshSection(t);
+      const ahead = lanesAhead(t);
+      scene.setPreviewLanes(ahead);
+      updateGhostEvents(t);
+      updateChartEvents(t);
+      updateIntent(dt, t);
+      updateSwing(t);
+      autoPlayStep(t);
+      updateNotes(t);
+      updateHUD(t);
+      updateEclipseText(t);
+      scene.animate(dt, t, true);
+      alignPads(ahead);
+      const failed = !mods.noFail && (stats.health <= 0.001
+        || (intent.guiltOn && !intent.fakeGuilt && intent.guilt <= 0.001));
+      if (t >= chartEnd) finishGame();
+      else if (failed) startGameOver();
+    }
   } else if (gameState === 'gameover') {
     updateGameOver();
     updateNotes(gameOver.visualT);
