@@ -6,8 +6,8 @@
   <meta name="theme-color" content="#04040c" />
   <title>CRYOUT — Dynamic 3D Rhythm</title>
   <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><circle cx=%2250%22 cy=%2250%22 r=%2238%22 fill=%22none%22 stroke=%22%235ee7ff%22 stroke-width=%226%22/><circle cx=%2250%22 cy=%2250%22 r=%2210%22 fill=%22%23ff5fd2%22/></svg>" />
-  <script type="module" crossorigin src="./assets/index-CQJE7Yvk.js"></script>
-  <link rel="stylesheet" crossorigin href="./assets/index-BD1qjEdR.css">
+  <script type="module" crossorigin src="./assets/index-BcyH-xNe.js"></script>
+  <link rel="stylesheet" crossorigin href="./assets/index-BwGpjfzh.css">
 </head>
 <body>
   <canvas id="scene"></canvas>
@@ -153,16 +153,17 @@
           </div>
           <h1>CRY<br>OUT</h1>
           <p class="tagline">A dynamic 3D rhythm ritual.<br>Lines fall. Circles answer.</p>
-          <div class="partner-mobile" aria-hidden="true">
-            <div class="pm-art">
-              <span class="pm-halo"></span>
-              <img id="partnerPortraitMobile" src="./art/kai-hero.svg" alt="" />
-            </div>
-            <div class="pm-copy">
+          <button id="partnerMobileBtn" class="partner-mobile" type="button" aria-haspopup="dialog" aria-controls="partnerScreen" aria-expanded="false" aria-label="Change partner">
+            <span class="pm-art">
+              <span class="pm-halo" aria-hidden="true"></span>
+              <img id="partnerPortraitMobile" src="./art/kai.svg" alt="" />
+              <span class="pm-tag" aria-hidden="true">CHANGE</span>
+            </span>
+            <span class="pm-copy">
               <b id="partnerNameMobile">KAI</b>
               <em id="partnerRoleMobile">VOCAL / GUITAR</em>
-            </div>
-          </div>
+            </span>
+          </button>
           <div class="partner-bar" aria-label="Select partner">
             <button class="partner-chip active" data-partner="kai" aria-pressed="true">
               <span class="pc-art"><img src="./art/kai.svg" alt="" /></span>
@@ -288,12 +289,17 @@
 
         <div class="start-side">
           <div class="panel partner-panel">
-            <div class="panel-title">PARTNER / LIVE</div>
+            <div class="panel-title pp-head">
+              <span>PARTNER / LIVE</span>
+              <button id="partnerChangeBtn" class="pp-change-btn" type="button" aria-haspopup="dialog" aria-controls="partnerScreen" aria-expanded="false">
+                <span>CHANGE</span><i aria-hidden="true">→</i>
+              </button>
+            </div>
             <div class="pp-body">
               <div class="pp-art">
                 <span class="pp-halo" aria-hidden="true"></span>
                 <span class="pp-floor" aria-hidden="true"></span>
-                <img id="partnerPortrait" src="./art/kai-hero.svg" alt="KAI — vocal and guitarist, full body" />
+                <img id="partnerPortrait" src="./art/kai.svg" alt="KAI — vocal and guitarist" />
               </div>
               <div class="pp-copy">
                 <span class="pp-file" id="partnerFile">CHAPTER 01 // THE LAST FLYER</span>
@@ -422,6 +428,68 @@
           </div>
         </div>
         <p class="hint mod-hint">Press Escape or tap outside to close.</p>
+      </div>
+    </section>
+
+    <!-- ======================= PARTNER CHANGE ======================= -->
+    <section id="partnerScreen" class="overlay partner-overlay" role="dialog" aria-modal="true" aria-labelledby="partnerScreenTitle" aria-hidden="true">
+      <div class="modal partner-modal">
+        <button id="partnerCloseBtn" class="mod-close" type="button" aria-label="Close partner change">×</button>
+        <div class="eyebrow"><i></i> BAND LINK / PARTNER CHANGE</div>
+        <h2 id="partnerScreenTitle">SWITCH</h2>
+        <p class="modal-sub">Choose who takes the stage. Full-body key art appears only in this partner-change view.</p>
+        <div class="pc-layout">
+          <div class="pc-stage">
+            <div class="pc-frame">
+              <span class="pc-aura" aria-hidden="true"></span>
+              <span class="pc-grid" aria-hidden="true"></span>
+              <span class="pc-halo" aria-hidden="true"></span>
+              <span class="pc-floor" aria-hidden="true"></span>
+              <span class="pc-corner tl" aria-hidden="true"></span>
+              <span class="pc-corner tr" aria-hidden="true"></span>
+              <span class="pc-corner bl" aria-hidden="true"></span>
+              <span class="pc-corner br" aria-hidden="true"></span>
+              <img id="partnerHeroArt" src="./art/kai-hero.svg" alt="KAI — vocalist and guitarist, full body" />
+              <span class="pc-scan" aria-hidden="true"></span>
+              <div class="pc-plate">
+                <span id="partnerHeroNum">01</span>
+                <b id="partnerHeroName">KAI</b>
+                <em id="partnerHeroRole">VOCAL / GUITAR</em>
+              </div>
+            </div>
+            <button id="partnerZoomBtn" class="pc-zoom" type="button" aria-pressed="false" aria-label="Magnify KAI character art" title="Magnify character">
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <circle cx="10.4" cy="10.4" r="6.2" />
+                <path d="m15.1 15.1 5.2 5.2" />
+                <path d="M10.4 7.4v6M7.4 10.4h6" />
+              </svg>
+              <span id="partnerZoomLabel">MAGNIFY</span>
+            </button>
+          </div>
+          <div class="pc-info">
+            <div class="pc-options" role="group" aria-label="Choose partner">
+              <button class="pc-option active" data-partner="kai" type="button" aria-pressed="true">
+                <span class="pc-opt-art"><img src="./art/kai.svg" alt="" /></span>
+                <span class="pc-opt-copy"><b>KAI</b><em>VOCAL / GUITAR</em><small>THE ONE WHO STILL BELIEVES</small></span>
+                <i aria-hidden="true">01</i>
+              </button>
+              <button class="pc-option" data-partner="rei" type="button" aria-pressed="false">
+                <span class="pc-opt-art"><img src="./art/rei.svg" alt="" /></span>
+                <span class="pc-opt-copy"><b>REI</b><em>BASS / SIGNAL</em><small>THE ONE WHO KEEPS THE DISTANCE</small></span>
+                <i aria-hidden="true">02</i>
+              </button>
+            </div>
+            <div class="pc-bio" aria-live="polite">
+              <span class="pc-file" id="partnerHeroFile">CHAPTER 01 // THE LAST FLYER</span>
+              <strong class="pc-tagline" id="partnerHeroTagline">THE ONE WHO STILL BELIEVES</strong>
+              <q id="partnerHeroQuote">“If I stop moving, the silence wins.”</q>
+              <div class="pc-story" id="partnerHeroStory"></div>
+              <div class="pc-acc"><span>ACCESSORIES</span><b id="partnerHeroAcc">ear cuff · choker · guitar-pick chain · stage headphones</b></div>
+            </div>
+            <button id="partnerConfirmBtn" class="cta pc-confirm" type="button"><span>TAKE THE STAGE</span><i aria-hidden="true">→</i></button>
+          </div>
+        </div>
+        <p class="hint mod-hint">The lens magnifies the character frame while you are changing partners. Press Escape or tap outside to close.</p>
       </div>
     </section>
 

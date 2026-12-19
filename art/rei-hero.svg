@@ -19,6 +19,17 @@
       <stop offset=".55" stop-color="#3b4d85"/>
       <stop offset="1" stop-color="#1a2447"/>
     </linearGradient>
+    <linearGradient id="bangFade" x1=".2" y1="0" x2=".8" y2="1">
+      <stop offset="0" stop-color="#141e3c" stop-opacity=".97"/>
+      <stop offset=".42" stop-color="#1b2a50" stop-opacity=".84"/>
+      <stop offset=".74" stop-color="#2e4379" stop-opacity=".58"/>
+      <stop offset="1" stop-color="#9db6ee" stop-opacity=".26"/>
+    </linearGradient>
+    <linearGradient id="bangFadeSoft" x1=".2" y1="0" x2=".8" y2="1">
+      <stop offset="0" stop-color="#1a2748" stop-opacity=".9"/>
+      <stop offset=".55" stop-color="#2d4277" stop-opacity=".55"/>
+      <stop offset="1" stop-color="#a9c0f2" stop-opacity=".16"/>
+    </linearGradient>
     <linearGradient id="gold" x1="0" y1="0" x2="1" y2="1">
       <stop offset="0" stop-color="#fff6cf"/>
       <stop offset=".42" stop-color="#ffd166"/>
@@ -160,7 +171,7 @@
 
     <!-- long back hair flowing past shoulders -->
     <g>
-      <path d="M252 250 C214 180 286 104 360 108 C444 102 510 176 478 254 C512 332 524 480 510 640 C504 744 492 836 470 930 C466 894 460 862 452 836 C454 878 448 916 436 952 C428 914 420 884 414 856 C420 800 430 750 436 704 L284 704 C290 750 300 800 306 856 C300 884 292 914 284 952 C272 916 264 878 266 836 C258 862 252 894 248 930 C220 836 204 744 198 640 C184 480 200 332 240 254 Z" fill="url(#hair)" stroke="#070a15" stroke-width="3" stroke-linejoin="round"/>
+      <path d="M254 288 C228 254 252 202 298 186 C324 177 342 178 360 182 C378 178 396 177 422 186 C468 202 492 254 466 288 C500 332 524 480 510 640 C504 744 492 836 470 930 C466 894 460 862 452 836 C454 878 448 916 436 952 C428 914 420 884 414 856 C420 800 430 750 436 704 L284 704 C290 750 300 800 306 856 C300 884 292 914 284 952 C272 916 264 878 266 836 C258 862 252 894 248 930 C220 836 204 744 198 640 C184 480 208 332 254 288 Z" fill="url(#hair)" stroke="#070a15" stroke-width="3" stroke-linejoin="round"/>
       <path d="M212 412 C198 540 202 690 230 840 C216 736 222 582 244 440 Z" fill="url(#hairHi)" opacity=".38"/>
       <path d="M492 396 C520 528 524 676 496 840 C512 716 504 562 474 420 Z" fill="#2b3c6b" opacity=".5"/>
       <path d="M486 466 C504 598 500 734 474 884 C488 758 486 612 468 480 Z" fill="#05070f" opacity=".55"/>
@@ -306,38 +317,56 @@
       <path d="M302 394 L306 398 M307 390 L311 395 M418 394 L414 398 M413 390 L409 395" stroke="#d38d89" stroke-width="1.3" opacity=".55" stroke-linecap="round"/>
     </g>
 
-    <!-- front hair: layered bangs, slim face-framing locks, gold streak -->
+    <!-- front hair: low natural crown, layered bangs that let the eyes show through -->
     <g>
-      <path d="M286 286 C266 330 256 410 262 496 C266 548 276 592 294 636 C288 580 282 528 282 478 C282 424 288 366 300 312 Z" fill="url(#hair)" stroke="#070a15" stroke-width="2.7" stroke-linejoin="round"/>
-      <path d="M286 314 C274 372 270 440 276 508 C280 548 286 580 296 606 C291 558 286 512 286 466 C286 414 292 360 300 324 Z" fill="#2f4273" opacity=".48"/>
-      <path d="M272 390 C266 454 270 520 282 574" fill="none" stroke="#6d84bd" stroke-width="1.4" opacity=".45" stroke-linecap="round"/>
-      <path d="M434 286 C454 330 464 410 458 496 C454 548 444 592 426 638 C432 582 438 528 438 478 C438 424 432 366 420 312 Z" fill="url(#hair)" stroke="#070a15" stroke-width="2.7" stroke-linejoin="round"/>
-      <path d="M444 320 C452 380 454 450 444 520 C438 560 430 600 416 634 C424 590 432 542 434 494 C436 438 432 378 422 330 Z" fill="#05070f" opacity=".5"/>
+      <!-- face-framing side locks -->
+      <path d="M280 286 C262 332 254 410 260 496 C264 548 274 592 292 636 C286 580 280 528 280 478 C280 424 286 366 296 306 Z" fill="url(#hair)" stroke="#070a15" stroke-width="2.7" stroke-linejoin="round"/>
+      <path d="M282 316 C270 372 268 440 274 508 C278 548 284 580 294 606 C289 558 284 512 284 466 C284 414 290 360 296 322 Z" fill="#2f4273" opacity=".48"/>
+      <path d="M270 392 C264 454 268 520 280 574" fill="none" stroke="#6d84bd" stroke-width="1.4" opacity=".45" stroke-linecap="round"/>
+      <path d="M440 286 C458 332 466 410 460 496 C456 548 446 592 428 638 C434 582 440 528 440 478 C440 424 434 366 424 306 Z" fill="url(#hair)" stroke="#070a15" stroke-width="2.7" stroke-linejoin="round"/>
+      <path d="M444 318 C452 380 454 450 444 520 C438 560 430 600 416 634 C424 590 432 542 434 494 C436 438 432 378 424 328 Z" fill="#05070f" opacity=".5"/>
       <path d="M448 350 C456 404 456 468 446 530 C442 566 436 598 426 626" fill="none" stroke="#ffd166" stroke-width="1.6" opacity=".48" stroke-linecap="round"/>
 
-      <path d="M280 312 C258 250 286 170 344 142 C366 112 408 108 438 128 C480 142 504 204 484 262 C480 282 474 298 466 312 C458 288 450 268 438 252 C436 270 430 284 420 294 C414 272 404 256 390 244 C382 264 372 278 358 290 C352 272 344 258 332 246 C324 262 314 278 302 292 C298 276 292 260 286 252 C284 270 282 290 280 312 Z" fill="url(#hair)" stroke="#070a15" stroke-width="2.9" stroke-linejoin="round"/>
-      <path d="M288 258 C302 196 352 150 400 140 C360 162 314 206 298 268 Z" fill="#33457a" opacity=".52"/>
-      <path d="M386 248 C396 214 414 186 440 166 C428 196 420 224 418 260 Z" fill="#05070f" opacity=".45"/>
-      <path d="M306 206 C342 158 408 148 456 184 C414 168 354 176 320 216 Z" fill="url(#hairHi)" opacity=".72"/>
-      <path d="M316 234 C342 202 378 186 412 188 C382 198 350 218 330 248 Z" fill="#8ea6e6" opacity=".24"/>
-      <path d="M424 140 C462 178 478 242 462 304 C472 276 486 230 476 182 C468 152 448 136 424 140 Z" fill="url(#gold)" opacity=".9" filter="url(#glow)"/>
-      <path d="M438 150 C460 184 468 232 460 278" fill="none" stroke="#fffbe8" stroke-width="1.3" opacity=".8" stroke-linecap="round"/>
-      <path d="M322 152 C298 190 288 238 290 286 C282 246 292 190 310 158 Z" fill="url(#cyan)" opacity=".78" filter="url(#glow)"/>
+      <!-- crown + opaque fringe, lowered to fit the skull -->
+      <path d="M278 322 C260 284 266 234 296 204 C322 180 346 174 360 176 C376 174 400 180 426 204 C456 234 462 284 444 322 C438 300 432 282 424 268 C422 282 416 294 408 306 C402 288 394 274 384 262 C380 276 372 290 362 300 C356 286 348 274 338 262 C334 276 326 288 316 300 C310 284 302 270 296 258 C290 278 284 300 278 322 Z" fill="url(#hair)" stroke="#070a15" stroke-width="2.9" stroke-linejoin="round"/>
+      <path d="M292 252 C304 210 340 190 386 190 C350 200 316 220 300 260 Z" fill="url(#hairHi)" opacity=".68"/>
+      <path d="M390 192 C424 200 448 224 456 258 C442 232 414 212 382 208 Z" fill="#7e96d2" opacity=".38"/>
+      <path d="M388 258 C396 240 406 226 420 216 C414 236 414 252 416 270 Z" fill="#05070f" opacity=".4"/>
+
+      <!-- gold + cyan streaks, tucked into the lower crown -->
+      <path d="M418 190 C446 214 460 250 456 290 C450 262 436 236 412 214 Z" fill="url(#gold)" opacity=".9" filter="url(#glow)"/>
+      <path d="M430 202 C448 226 454 252 452 274" fill="none" stroke="#fffbe8" stroke-width="1.3" opacity=".8" stroke-linecap="round"/>
+      <path d="M310 202 C290 228 280 262 284 298 C280 266 290 232 310 202 Z" fill="url(#cyan)" opacity=".82" filter="url(#glow)"/>
       <g fill="none" stroke="#758bc2" stroke-width="1.4" stroke-linecap="round" opacity=".45">
-        <path d="M314 172 C300 210 294 250 296 282"/>
-        <path d="M352 154 C342 194 338 226 336 252"/>
-        <path d="M396 150 C398 190 394 220 384 248"/>
-        <path d="M450 184 C462 218 464 250 454 282"/>
+        <path d="M318 204 C300 232 292 264 292 292"/>
+        <path d="M352 194 C340 224 334 252 332 278"/>
+        <path d="M398 198 C402 226 400 252 392 276"/>
+        <path d="M442 220 C452 244 454 270 448 294"/>
       </g>
+
+      <!-- translucent bang strands: eyes stay readable through the hair -->
+      <g stroke="#0a1020" stroke-linejoin="round">
+        <path d="M298 214 C290 258 292 312 314 366 C320 332 330 294 348 252 C336 236 318 222 298 214 Z" fill="url(#bangFade)" stroke-width="1.8" stroke-opacity=".42"/>
+        <path d="M372 250 C388 286 398 324 404 366 C414 328 424 286 426 236 C410 224 388 232 372 250 Z" fill="url(#bangFade)" stroke-width="1.8" stroke-opacity=".42"/>
+        <path d="M346 226 C348 262 350 296 360 334 C368 300 372 264 378 228 C366 220 356 220 346 226 Z" fill="url(#bangFadeSoft)" stroke-width="1.4" stroke-opacity=".3"/>
+        <path d="M276 240 C270 282 272 322 286 356 C294 322 296 286 308 252 Z" fill="url(#bangFadeSoft)" stroke-width="1.6" stroke-opacity=".35"/>
+        <path d="M442 240 C450 282 448 322 434 356 C428 322 424 286 414 252 Z" fill="url(#bangFadeSoft)" stroke-width="1.6" stroke-opacity=".35"/>
+      </g>
+      <g fill="none" stroke="#9db5ee" stroke-width="1.2" stroke-linecap="round" opacity=".42">
+        <path d="M304 236 C300 274 302 310 312 342"/>
+        <path d="M394 250 C402 282 405 314 404 342"/>
+        <path d="M358 240 C360 266 362 286 361 306"/>
+      </g>
+
       <!-- crescent hair clips on viewer-left -->
-      <g filter="url(#glow)">
+      <g filter="url(#glow)" transform="translate(-2 24)">
         <path d="M272 234 C280 220 296 218 306 226 C294 226 286 232 282 242 C280 252 284 260 292 264 C280 266 270 254 272 234 Z" fill="url(#gold)" stroke="#8c5c1c" stroke-width="1.3"/>
         <path d="M262 268 C270 254 286 252 296 260 C284 260 276 266 272 276 C270 286 274 294 282 298 C270 300 260 288 262 268 Z" fill="url(#gold)" stroke="#8c5c1c" stroke-width="1.3"/>
         <circle cx="292" cy="222" r="1.8" fill="#fff8d6"/>
         <circle cx="282" cy="256" r="1.6" fill="#fff8d6"/>
       </g>
       <g stroke="url(#cyan)" stroke-width="2.2" stroke-linecap="round" filter="url(#glow)">
-        <path d="M468 270 L480 282 M480 270 L468 282"/>
+        <path d="M446 286 L458 298 M458 286 L446 298"/>
       </g>
     </g>
 
