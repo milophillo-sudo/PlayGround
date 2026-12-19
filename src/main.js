@@ -13,9 +13,11 @@ const KEYMAP = {
 const ACTIVE = { 1: [3], 2: [2, 4], 4: [2, 3, 4, 5], 6: [1, 2, 3, 4, 5, 6], 8: [0, 1, 2, 3, 4, 5, 6, 7] };
 const HIT_WINDOW = 0.185;
 const EARLY_WINDOW = 0.16;
-const WIN = { perfect: 0.045, great: 0.09, good: 0.135, bad: 0.185 };
-const SCORE = { perfect: 3000, great: 2000, good: 1000, bad: 300 };
-const WEIGHT = { perfect: 1, great: 0.85, good: 0.55, bad: 0.25, miss: 0 };
+const WIN = { perfectPlus: 0.02, perfect: 0.045, great: 0.09, good: 0.135, bad: 0.185 };
+const SCORE = { perfectPlus: 3000, perfect: 3000, great: 2000, good: 1000, bad: 300 };
+const WEIGHT = { perfectPlus: 1, perfect: 1, great: 0.85, good: 0.55, bad: 0.25, miss: 0 };
+// MAX is a live deduction meter: PERFECT+ is free, everything else costs.
+const MAX_COST = { perfectPlus: 0, perfect: 1, great: 2, good: 3, bad: 4, miss: 5 };
 const BEST_KEY = 'cryout-best-v2';
 const LEGACY_BEST_KEY = 'cryout-best-v1';
 const LANE_LEAD = 2.05; // notes become tappable before their section starts
@@ -29,21 +31,21 @@ const dom = {
   start: $('startScreen'), startBtn: $('startBtn'), startLabel: $('startBtnLabel'),
   loadFill: $('loadFill'), startLanes: $('startLanes'), startTrack: $('startTrack'),
   startLength: $('startLength'), startLevel: $('startLevel'), trackCards: [...document.querySelectorAll('.track-card')],
-  score: $('score'), acc: $('acc'), maxCombo: $('maxCombo'), progress: $('progressFill'),
+  score: $('score'), maxReadout: $('maxReadout'), acc: $('acc'), maxCombo: $('maxCombo'), progress: $('progressFill'),
   progressGlow: $('progressGlow'), section: $('sectionName'), time: $('timeLabel'),
   keys: $('keysCount'), energy: $('energyFill'), comboHud: $('comboHud'), comboNum: $('comboNum'),
-  judge: $('judge'), pauseBtn: $('pauseBtn'), pause: $('pauseScreen'), result: $('resultScreen'),
+  judge: $('judge'), judgeTiming: $('judgeTiming'), pauseBtn: $('pauseBtn'), pause: $('pauseScreen'), result: $('resultScreen'),
   celebration: $('clearCelebration'), ceTitle: $('ceTitle'), ceSub: $('ceSub'),
   ceKicker: $('ceKicker'), ceBanner: $('ceBanner'), ceBannerText: $('ceBannerText'),
   ceStars: $('ceStars'),
-  toast: $('toast'), rank: $('rank'), finalScore: $('finalScore'), finalAcc: $('finalAcc'),
-  cPerfect: $('cPerfect'), cGreat: $('cGreat'), cGood: $('cGood'), cBad: $('cBad'),
+  toast: $('toast'), rank: $('rank'), finalScore: $('finalScore'), maxResult: $('maxResult'), finalAcc: $('finalAcc'),
+  cPerfectPlus: $('cPerfectPlus'), cPerfect: $('cPerfect'), cGreat: $('cGreat'), cGood: $('cGood'), cBad: $('cBad'),
   cMiss: $('cMiss'), fMaxCombo: $('fMaxCombo'), fcBadge: $('fcBadge'), resultTag: $('resultTag'),
   bestScoreLabel: $('bestScoreLabel'), bestBadge: $('bestBadge'), bestNote: $('bestNote'),
   bestLine: $('bestLine'), hudTrack: $('hudTrack'), hudBpm: $('hudBpm'), clearCount: $('clearCount'),
   resultTrack: $('resultTrack'), resultDiff: $('resultDiff'), resultBpm: $('resultBpm'),
   footTrack: $('footTrack'), footLanes: $('footLanes'),
-  barPerfect: $('barPerfect'), barGreat: $('barGreat'), barGood: $('barGood'),
+  barPerfectPlus: $('barPerfectPlus'), barPerfect: $('barPerfect'), barGreat: $('barGreat'), barGood: $('barGood'),
   barBad: $('barBad'), barMiss: $('barMiss'), peakCombo: $('peakCombo'),
   comboLine: $('comboLine'), comboFill: $('comboFill'), accRing: $('accRing'),
   scoreDelta: $('scoreDelta'), resultLoading: $('resultLoading'), loadTrack: $('loadTrack'),
@@ -221,13 +223,26 @@ function chartMaxCombo(chartData = chart) {
   return (chartData.notes?.length || 0) + (chartData.swings?.length || 0);
 }
 function scoreFor(_maxCombo, total = chartNoteTotal()) {
-  const judgedGoodNotes = stats.perfect + stats.great + stats.good;
+  const judgedGoodNotes = stats.perfectPlus + stats.perfect + stats.great + stats.good;
   return total > 0 ? Math.round((judgedGoodNotes / total) * 1000000) : 0;
+}
+function maxPenaltyFor(state = stats) {
+  let penalty = 0;
+  for (const [kind, cost] of Object.entries(MAX_COST)) penalty += (state[kind] || 0) * cost;
+  return penalty;
+}
+function setMaxBadge(el, penalty) {
+  if (!el) return;
+  const text = penalty > 0 ? `[ MAX - ${penalty} ]` : 'MAX';
+  if (el.textContent !== text) el.textContent = text;
+  el.classList.toggle('is-max', penalty === 0);
+  el.classList.toggle('has-deduction', penalty > 0);
+  el.setAttribute('aria-label', penalty > 0 ? `MAX minus ${penalty}` : 'MAX');
 }
 
 const stats = {
   score: 0, combo: 0, maxCombo: 0, judged: 0, weight: 0,
-  perfect: 0, great: 0, good: 0, bad: 0, miss: 0, dropped: 0,
+  perfectPlus: 0, perfect: 0, great: 0, good: 0, bad: 0, miss: 0, dropped: 0,
   health: 100,
 };
 const held = new Array(8).fill(false);
@@ -882,7 +897,7 @@ function resetGame() {
   }
   Object.assign(stats, {
     score: 0, combo: 0, maxCombo: 0, judged: 0, weight: 0,
-    perfect: 0, great: 0, good: 0, bad: 0, miss: 0, dropped: 0, health: 100,
+    perfectPlus: 0, perfect: 0, great: 0, good: 0, bad: 0, miss: 0, dropped: 0, health: 100,
   });
   held.fill(false);
   holdNote.fill(null);
@@ -940,6 +955,7 @@ function updateHUD(t) {
     if (comboHistory.length > COMBO_CAP) comboHistory.shift();
   }
   dom.score.textContent = String(stats.score).padStart(7, '0');
+  setMaxBadge(dom.maxReadout, maxPenaltyFor(stats));
   const acc = stats.judged ? (stats.weight / stats.judged) * 100 : 100;
   dom.acc.textContent = acc.toFixed(2) + '%';
   dom.maxCombo.textContent = stats.maxCombo;
@@ -954,13 +970,45 @@ function updateHUD(t) {
   if (dom.energyPct) dom.energyPct.textContent = Math.round(gauge) + '%';
 }
 
-function showJudge(kind, text) {
+function judgeKindFor(offset) {
+  const a = Math.abs(offset);
+  if (a <= WIN.perfectPlus) return 'perfectPlus';
+  if (a <= WIN.perfect) return 'perfect';
+  if (a <= WIN.great) return 'great';
+  if (a <= WIN.good) return 'good';
+  return 'bad';
+}
+
+function timingForOffset(offset) {
+  if (Math.abs(offset) < 0.001) return '';
+  return offset < 0 ? 'EARLY' : 'LATE';
+}
+
+function judgeLabel(kind) {
+  return kind === 'perfectPlus' ? 'PERFECT+'
+    : kind === 'perfect' ? 'PERFECT'
+    : kind === 'great' ? 'GREAT'
+    : kind === 'good' ? 'GOOD'
+    : kind === 'bad' ? 'BAD'
+    : 'MISS';
+}
+
+function showJudge(kind, text, timing = '') {
   const el = dom.judge;
   el.textContent = text || kind.toUpperCase();
   el.className = kind;
   // restart the CSS animation
   void el.offsetWidth;
   el.classList.add('pop');
+  const timingEl = dom.judgeTiming;
+  if (timingEl) {
+    timingEl.textContent = timing ? `<${timing}>` : '';
+    timingEl.className = timing ? timing.toLowerCase() : '';
+    if (timing) {
+      void timingEl.offsetWidth;
+      timingEl.classList.add('pop');
+    }
+  }
 }
 
 function setCombo(value, bump = true) {
@@ -1284,7 +1332,7 @@ function applyIntentEvent(ev) {
 
 function intentJudged(kind) {
   if (!intent.guiltOn || intent.fakeGuilt) return;
-  const gain = kind === 'perfect' ? 1.35
+  const gain = (kind === 'perfectPlus' || kind === 'perfect') ? 1.35
     : kind === 'great' ? 0.95
     : kind === 'good' ? 0.5
     : kind === 'bad' ? -2.2
@@ -1383,17 +1431,14 @@ function findSection(t) {
 
 // ---------------------------------------------------------------- judging
 function judgeHit(note, offset) {
-  const a = Math.abs(offset);
-  let kind;
-  if (a <= WIN.perfect) kind = 'perfect';
-  else if (a <= WIN.great) kind = 'great';
-  else if (a <= WIN.good) kind = 'good';
-  else kind = 'bad';
+  const kind = judgeKindFor(offset);
+  const timing = timingForOffset(offset);
+  const perfect = kind === 'perfectPlus' || kind === 'perfect';
 
   stats[kind]++;
   stats.judged++;
   stats.weight += WEIGHT[kind];
-  stats.health = Math.min(100, stats.health + (kind === 'perfect' ? 1.1 : kind === 'great' ? .8 : kind === 'good' ? .4 : -1.6));
+  stats.health = Math.min(100, stats.health + (perfect ? 1.1 : kind === 'great' ? .8 : kind === 'good' ? .4 : -1.6));
   intentJudged(kind);
 
   if (kind === 'bad') {
@@ -1413,14 +1458,13 @@ function judgeHit(note, offset) {
     note.group.visible = false;
   }
 
-  const text = kind === 'perfect' ? 'PERFECT' : kind === 'great' ? 'GREAT' : kind === 'good' ? 'GOOD' : 'BAD';
-  showJudge(kind, text);
+  showJudge(kind, judgeLabel(kind), timing);
   scene.hitFx(note.lane, kind);
-  audio.click(note.lane, kind === 'perfect' ? 0.52 : 0.38);
+  audio.click(note.lane, kind === 'perfectPlus' ? 0.56 : perfect ? 0.52 : 0.38);
   // Full-combo means no BAD and no MISS, so SUDDEN FAIL ends on a BAD.
-  // ASTONISHING PLAY demands perfection: ANY judgement below PERFECT (GREAT,
-  // GOOD, BAD, or a later MISS) immediately ends the run.
-  if (mods.perfectPlay && kind !== 'perfect') startGameOver();
+  // ASTONISHING PLAY demands perfection: ANY judgement below PERFECT/PERFECT+
+  // (GREAT, GOOD, BAD, or a later MISS) immediately ends the run.
+  if (mods.perfectPlay && !perfect) startGameOver();
   else if (mods.suddenFail && kind === 'bad') startGameOver();
 }
 
@@ -1587,26 +1631,23 @@ function alignCenterPad() {
 }
 
 function judgeSwing(note, offset) {
-  const a = Math.abs(offset);
-  let kind;
-  if (a <= WIN.perfect) kind = 'perfect';
-  else if (a <= WIN.great) kind = 'great';
-  else if (a <= WIN.good) kind = 'good';
-  else kind = 'bad';
+  const kind = judgeKindFor(offset);
+  const timing = timingForOffset(offset);
+  const perfect = kind === 'perfectPlus' || kind === 'perfect';
 
   note.state = 'done';
   stats[kind]++;
   stats.judged++;
   stats.weight += WEIGHT[kind];
-  stats.health = Math.min(100, stats.health + (kind === 'perfect' ? 1.2 : kind === 'great' ? .9 : kind === 'good' ? .5 : -1.4));
+  stats.health = Math.min(100, stats.health + (perfect ? 1.2 : kind === 'great' ? .9 : kind === 'good' ? .5 : -1.4));
 
   if (kind === 'bad') setCombo(0, false);
   else setCombo(stats.combo + 1);
 
-  showJudge(kind, kind === 'perfect' ? 'PERFECT' : kind === 'great' ? 'GREAT' : kind === 'good' ? 'GOOD' : 'BAD');
+  showJudge(kind, judgeLabel(kind), timing);
   scene.swingResolve(note.index, 'hit');
-  audio.click(3, kind === 'perfect' ? 0.56 : 0.4);
-  if (mods.perfectPlay && kind !== 'perfect') startGameOver();
+  audio.click(3, kind === 'perfectPlus' ? 0.6 : perfect ? 0.56 : 0.4);
+  if (mods.perfectPlay && !perfect) startGameOver();
   else if (mods.suddenFail && kind === 'bad') startGameOver();
 }
 
@@ -1768,7 +1809,7 @@ function updateNotes(t) {
 }
 
 // Autoplay performs the same hit path as the player, one frame before the
-// note passes the line, so it produces honest PERFECT judgements in demos.
+// note passes the line, so it produces honest PERFECT+ judgements in demos.
 function autoPlayStep(t) {
   if (!settings.autoplay) return;
   if (gameState !== 'playing') return;
@@ -2082,17 +2123,21 @@ function showResults(data) {
   };
   requestAnimationFrame(accTick);
 
-  dom.cPerfect.textContent = data.counts.perfect;
-  dom.cGreat.textContent = data.counts.great;
-  dom.cGood.textContent = data.counts.good;
-  dom.cBad.textContent = data.counts.bad;
-  dom.cMiss.textContent = data.counts.miss;
+  const counts = data.counts || {};
+  dom.cPerfectPlus.textContent = counts.perfectPlus || 0;
+  dom.cPerfect.textContent = counts.perfect || 0;
+  dom.cGreat.textContent = counts.great || 0;
+  dom.cGood.textContent = counts.good || 0;
+  dom.cBad.textContent = counts.bad || 0;
+  dom.cMiss.textContent = counts.miss || 0;
+  setMaxBadge(dom.maxResult, data.maxPenalty ?? maxPenaltyFor(counts));
   const total = Math.max(1, judgeTotals);
-  dom.barPerfect.style.width = ((data.counts.perfect / total) * 100).toFixed(1) + '%';
-  dom.barGreat.style.width = ((data.counts.great / total) * 100).toFixed(1) + '%';
-  dom.barGood.style.width = ((data.counts.good / total) * 100).toFixed(1) + '%';
-  dom.barBad.style.width = ((data.counts.bad / total) * 100).toFixed(1) + '%';
-  dom.barMiss.style.width = ((data.counts.miss / total) * 100).toFixed(1) + '%';
+  dom.barPerfectPlus.style.width = (((counts.perfectPlus || 0) / total) * 100).toFixed(1) + '%';
+  dom.barPerfect.style.width = (((counts.perfect || 0) / total) * 100).toFixed(1) + '%';
+  dom.barGreat.style.width = (((counts.great || 0) / total) * 100).toFixed(1) + '%';
+  dom.barGood.style.width = (((counts.good || 0) / total) * 100).toFixed(1) + '%';
+  dom.barBad.style.width = (((counts.bad || 0) / total) * 100).toFixed(1) + '%';
+  dom.barMiss.style.width = (((counts.miss || 0) / total) * 100).toFixed(1) + '%';
 
   const graph = comboGraphPath(comboHistory, stats.maxCombo);
   dom.comboLine.setAttribute('d', graph.line);
@@ -2375,7 +2420,7 @@ function finishGame(failed = false) {
   comboHistory.push(stats.combo);
   if (comboHistory.length > COMBO_CAP) comboHistory.shift();
   const full = !failed && stats.miss === 0 && stats.bad === 0 && stats.judged > 0;
-  const ap = full && stats.perfect === stats.judged;
+  const ap = full && (stats.perfectPlus + stats.perfect) === stats.judged;
   const runScore = scoreFor();
   const rank = rankFor(acc, stats.judged, full, runScore);
   const scored = runScore > 0 && !failed;
@@ -2422,7 +2467,8 @@ function finishGame(failed = false) {
 
   const data = {
     score: runScore, acc, rank, full, ap, isBest, prevBest, scored, cleared, failed,
-    assisted, autoplay: autoplayRun, maxCombo: stats.maxCombo, counts: { ...stats }, judgeTotals: stats.judged,
+    assisted, autoplay: autoplayRun, maxCombo: stats.maxCombo,
+    maxPenalty: maxPenaltyFor(stats), counts: { ...stats }, judgeTotals: stats.judged,
   };
 
   const token = ++resultToken;
@@ -3010,6 +3056,7 @@ window.__cryout = {
   selectPartner, setChaosMode, showStoryCard, startGame, retryGame,
   settings, setAutoplay, setNoteSpeed, openSettings, closeSettings,
   rankFor, scoreFor, chartNoteTotal, rankGlyph,
+  judgeKindFor, timingForOffset, maxPenaltyFor, maxPenalty: maxPenaltyFor,
   mods, setMod, modsActive, openMods, closeMods,
   get chart() { return chart; },
   get partner() { return partner; },

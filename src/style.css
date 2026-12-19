@@ -133,6 +133,13 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
   line-height:1;font-variant-numeric:tabular-nums;
   text-shadow:0 0 24px rgba(94,231,255,.28);
 }
+.max-readout{
+  margin-top:5px;font-family:var(--display);font-size:12px;letter-spacing:.16em;line-height:1;
+  color:#ffe2a0;white-space:nowrap;font-variant-numeric:tabular-nums;
+  text-shadow:0 0 14px rgba(255,209,102,.72),0 0 28px rgba(255,95,210,.25);
+  transition:color .2s ease,text-shadow .2s ease;
+}
+.max-readout.has-deduction{color:#ffb2cf;text-shadow:0 0 12px rgba(255,95,210,.55)}
 .acc{margin-top:8px;font-family:var(--mono);font-size:9px;letter-spacing:.16em;color:var(--muted)}
 .acc .dot{margin:0 6px;color:rgba(255,255,255,.3)}
 #acc{color:#cfeaff}
@@ -211,11 +218,38 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
   62%{opacity:1;transform:translate(-50%,-62%) scale(1)}
   100%{opacity:0;transform:translate(-50%,-80%) scale(.98)}
 }
+#judge.perfectPlus{
+  color:transparent;
+  background:linear-gradient(90deg,#fff6c8,#ffd166 36%,#ff7ad9 70%,#65e5ff);
+  -webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;
+  text-shadow:none;
+  filter:drop-shadow(0 0 10px rgba(255,209,102,.85)) drop-shadow(0 0 22px rgba(255,122,217,.45));
+}
+#judge.perfectPlus::before,#judge.perfectPlus::after{
+  background:linear-gradient(90deg,transparent,#fff6c8,#ffd166,#ff7ad9);
+}
+#judge.perfectPlus::after{background:linear-gradient(270deg,transparent,#fff6c8,#ffd166,#ff7ad9)}
 #judge.perfect{color:#a9f6ff}
 #judge.great{color:#73e6ff}
 #judge.good{color:#a8a5ff}
 #judge.bad{color:#ff9b6a}
 #judge.miss{color:#ff4e75}
+
+#judgeTiming{
+  position:absolute;left:50%;top:calc(57% + 32px);transform:translateX(-50%);
+  font-family:var(--mono);font-size:10px;font-weight:600;letter-spacing:.28em;text-indent:.28em;
+  color:#ffd166;text-transform:uppercase;white-space:nowrap;opacity:0;pointer-events:none;
+  text-shadow:0 0 12px currentColor,0 0 24px rgba(255,209,102,.35);
+}
+#judgeTiming.pop{animation:judgeTimingPop .72s cubic-bezier(.2,.75,.2,1) both}
+@keyframes judgeTimingPop{
+  0%{opacity:0;transform:translate(-50%,-2px)}
+  12%{opacity:1;transform:translate(-50%,0)}
+  70%{opacity:1;transform:translate(-50%,0)}
+  100%{opacity:0;transform:translate(-50%,4px)}
+}
+#judgeTiming.early{color:#ffd166}
+#judgeTiming.late{color:#ff9bd2;text-shadow:0 0 12px currentColor,0 0 24px rgba(255,95,210,.4)}
 
 #pauseBtn{
   position:absolute;right:clamp(14px,2.2vw,30px);bottom:clamp(14px,2.2vw,30px);
@@ -633,6 +667,12 @@ kbd:hover{
 }
 .hero-score span,.hero-combo span{display:block;font-family:var(--mono);font-size:8px;letter-spacing:.28em;color:var(--muted);margin-bottom:8px}
 .hero-score b{display:block;font-family:var(--mono);font-size:clamp(32px,4.2vw,54px);line-height:1;letter-spacing:.04em;font-weight:800;color:#fff;font-variant-numeric:tabular-nums;text-shadow:0 0 30px rgba(94,231,255,.35)}
+.result-max{
+  display:inline-block;margin-top:6px;font-family:var(--display);font-size:14px;letter-spacing:.14em;line-height:1;
+  color:#ffe2a0;font-variant-numeric:tabular-nums;
+  text-shadow:0 0 16px rgba(255,209,102,.75),0 0 34px rgba(255,95,210,.3);
+}
+.result-max.has-deduction{color:#ffb2cf;text-shadow:0 0 14px rgba(255,95,210,.55)}
 .hero-score em{display:block;margin-top:9px;font-style:normal;font-family:var(--mono);font-size:8px;letter-spacing:.18em;color:var(--cyan);min-height:12px}
 .hero-acc{display:flex;justify-content:center}
 .acc-ring{
@@ -656,6 +696,12 @@ kbd:hover{
 .judge-row i{height:5px;background:rgba(140,190,255,.1);position:relative;overflow:hidden;border-radius:1px}
 .judge-row i b{position:absolute;inset:0 auto 0 0;width:0;background:currentColor;box-shadow:0 0 10px currentColor;transition:width .7s cubic-bezier(.2,.8,.2,1)}
 .judge-row em{font-style:normal;text-align:right;font-size:10px;color:#e2f1ff}
+.judge-row.perfect-plus{color:#ffd166}
+.judge-row.perfect-plus span{
+  background:linear-gradient(90deg,#fff6c8,#ffd166 38%,#ff7ad9 72%,#65e5ff);
+  -webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-fill-color:transparent;
+}
+.judge-row.perfect-plus em{color:#ffe6a0}
 .judge-row.perfect{color:#a9f6ff}.judge-row.great{color:#73e6ff}.judge-row.good{color:#a8a5ff}.judge-row.bad{color:#ffb07a}.judge-row.miss{color:#ff4e75}
 .combo-panel svg{width:100%;height:104px;display:block;border:1px solid rgba(148,190,255,.12);background:rgba(4,8,20,.5)}
 .combo-meta{display:flex;justify-content:space-between;margin-top:10px;font-family:var(--mono);font-size:8px;letter-spacing:.16em;color:var(--muted)}
@@ -745,6 +791,7 @@ kbd:hover{
   .left-hud{bottom:clamp(100px,14vh,150px)}
   #comboHud{left:24%;top:41%}
   #judge{top:52%}
+  #judgeTiming{top:calc(52% + 27px)}
 }
 
 /* short desktop/laptop windows: keep the whole start screen on one page */
@@ -792,6 +839,8 @@ kbd:hover{
   #pauseBtn{width:34px;height:34px;bottom:max(10px,env(safe-area-inset-bottom));right:12px}
   #comboHud b{font-size:42px}
   #judge{font-size:11px;letter-spacing:.28em}
+  #judgeTiming{top:calc(52% + 22px);font-size:8px;letter-spacing:.2em;text-indent:.2em}
+  .max-readout{font-size:10px;margin-top:3px}
 
   /* compact modal + result layouts so they fit without scrolling */
   .results{padding:20px}
@@ -933,6 +982,7 @@ kbd:hover{
   .hero-score span,.hero-combo span{font-size:7px;margin-bottom:4px}
   .hero-score b{font-size:24px}
   .hero-score em{margin-top:4px;font-size:7px;min-height:9px}
+  .result-max{margin-top:3px;font-size:11px}
   .acc-ring{width:64px;height:64px}
   .acc-ring::before{inset:4px}
   .acc-ring b{font-size:13px}
@@ -1017,6 +1067,7 @@ body.pendulum .pad{opacity:.2}
 body.pendulum .pad.pressed{opacity:.32}
 /* Keep hit feedback clear of the centre target while the pendulum runs. */
 body.pendulum #judge{color:#ffe6a3;top:33%}
+body.pendulum #judgeTiming{top:calc(33% + 30px)}
 
 /* ---------------- THE UNTOUCHABLE boss stage ---------------- */
 .track-card.boss{
@@ -1316,6 +1367,7 @@ body.heartbeat-on #hud .lane-count,
 body.heartbeat-on #hud .sync-label,
 body.heartbeat-on #hud #comboHud,
 body.heartbeat-on #hud #judge,
+body.heartbeat-on #hud #judgeTiming,
 body.heartbeat-on #hud #pads,
 body.heartbeat-on #hud .pad .pk,
 body.heartbeat-on #toast{
@@ -1505,6 +1557,7 @@ body.intent-clean #hud .lane-count,
 body.intent-clean #hud .sync-label,
 body.intent-clean #hud #comboHud,
 body.intent-clean #hud #judge,
+body.intent-clean #hud #judgeTiming,
 body.intent-clean #hud .pad .pk,
 body.intent-clean #hud #centerPad .cp-label,
 body.intent-clean #guiltHud .guilt-head,

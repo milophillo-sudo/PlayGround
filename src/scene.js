@@ -5387,16 +5387,17 @@ export function createScene(canvasEl) {
   function hitFx(lane, quality) {
     const l = lanes[lane];
     l.flash = 1;
+    const perfectPlus = quality === 'perfectPlus';
     const seculoHit = boss.palette === 'seculo' && !boss.active;
     if (seculoHit) {
       seculo.hitBop[lane] = 1;
-      seculo.kick = Math.max(seculo.kick, quality === 'perfect' ? 0.62 : 0.42);
+      seculo.kick = Math.max(seculo.kick, perfectPlus ? 0.72 : quality === 'perfect' ? 0.62 : 0.42);
     }
-    const perfect = quality === 'perfect';
+    const perfect = quality === 'perfect' || perfectPlus;
     const great = quality === 'great';
     const good = quality === 'good';
     const bad = quality === 'bad';
-    state.shake = Math.min(0.16, state.shake + (perfect ? 0.03 : great ? 0.02 : good ? 0.014 : 0.01));
+    state.shake = Math.min(0.16, state.shake + (perfectPlus ? 0.036 : perfect ? 0.03 : great ? 0.02 : good ? 0.014 : 0.01));
     const pos = worldPoint(lane, 0.05);
     const sleeve = boss.palette === 'sleeve';
     const primary = sleeve ? 0xff7188 : l.color;
@@ -5420,6 +5421,18 @@ export function createScene(canvasEl) {
       spawnShape(pos, primaryHex, TEX.star, {
         from: 0.18, to: 2.3, dur: 0.48, alpha: 0.8, spin: -1.2,
       });
+      if (perfectPlus) {
+        // PERFECT+ (within 20 ms) — S+ palette halo: extra gold/cyan shards
+        // and a bright counter-spinning star layered over the PERFECT bloom.
+        spawnBurst(pos, 0xffd166, 16, sleeve ? 5.4 : 4.8);
+        spawnBurst(pos, 0x65e5ff, 10, sleeve ? 5.8 : 5.2);
+        spawnShape(pos, 0xfff6c8, TEX.ring, {
+          from: 0.5, to: 4.8, dur: 0.56, alpha: 0.82,
+        });
+        spawnShape(pos, 0xffd166, TEX.star, {
+          from: 0.34, to: 3.2, dur: 0.58, alpha: 0.92, spin: 2.25,
+        });
+      }
     } else if (great) {
       // GREAT — single crisp circle splash with a counter-spinning diamond.
       spawnBurst(pos, primary, 16, sleeve ? 4.0 : 3.4);

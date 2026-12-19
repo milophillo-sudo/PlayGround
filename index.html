@@ -23,6 +23,7 @@
         </div>
         <div class="scoreblock">
           <div class="score" id="score">0000000</div>
+          <div class="max-readout is-max" id="maxReadout" aria-label="MAX">MAX</div>
           <div class="acc"><span id="acc">100.00%</span><span class="dot">·</span><span id="maxCombo">0</span> MAX</div>
         </div>
       </div>
@@ -64,6 +65,7 @@
 
       <div id="comboHud"><b id="comboNum">0</b><span>COMBO</span></div>
       <div id="judge" aria-live="polite"></div>
+      <div id="judgeTiming" aria-hidden="true"></div>
 
       <button id="pauseBtn" aria-label="Pause">❚❚</button>
 
@@ -552,6 +554,7 @@
           <div class="hero-score">
             <span>SCORE</span>
             <b id="finalScore">0000000</b>
+            <div class="result-max is-max" id="maxResult" aria-label="MAX">MAX</div>
             <em id="scoreDelta"></em>
           </div>
           <div class="hero-acc">
@@ -571,6 +574,7 @@
           <div class="judge-panel">
             <div class="panel-title">JUDGEMENT</div>
             <div class="judge-list">
+              <div class="judge-row perfect-plus"><span>PERFECT+</span><i><b id="barPerfectPlus"></b></i><em id="cPerfectPlus">0</em></div>
               <div class="judge-row perfect"><span>PERFECT</span><i><b id="barPerfect"></b></i><em id="cPerfect">0</em></div>
               <div class="judge-row great"><span>GREAT</span><i><b id="barGreat"></b></i><em id="cGreat">0</em></div>
               <div class="judge-row good"><span>GOOD</span><i><b id="barGood"></b></i><em id="cGood">0</em></div>
