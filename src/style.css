@@ -479,6 +479,7 @@ kbd:hover{
 .picker-head b{color:var(--cyan);font-weight:500}
 .picker-head em{margin-left:auto;margin-right:12px;font-style:normal;font-weight:500;color:#6d7b93}
 .picker-head em.all{color:var(--cyan);text-shadow:0 0 12px rgba(94,231,255,.5)}
+.track-card[hidden]{display:none !important}
 .track-card{
   --card-accent:var(--cyan);
   --art-w:82px;
@@ -1346,6 +1347,82 @@ body.heartbeat-on #toast{
 #blackout,#whiteout{position:fixed;inset:0;pointer-events:none;z-index:1;opacity:0;transition:opacity .35s ease}
 #blackout{background:#010104}
 #blackout.on{opacity:1}
+
+/* Secret unlock: black cut, one music-synced beat of static, then straight
+   into NO TRICK LEFT without a READY card. */
+#secretUnlock{
+  position:fixed;inset:0;z-index:90;pointer-events:none;background:#000;
+  opacity:0;visibility:hidden;overflow:hidden;
+  transition:opacity .14s ease, visibility 0s linear .14s;
+}
+#secretUnlock.on{opacity:1;visibility:visible;transition:opacity .14s ease}
+#secretUnlock .su-static{
+  position:absolute;inset:-8%;opacity:0;
+  background-image:
+    repeating-linear-gradient(0deg,rgba(255,255,255,.14) 0 1px,transparent 1px 4px),
+    repeating-linear-gradient(90deg,rgba(255,180,190,.07) 0 2px,transparent 2px 7px),
+    radial-gradient(circle at 34% 58%,rgba(255,35,60,.34),transparent 30%),
+    radial-gradient(circle at 68% 34%,rgba(255,255,255,.22),transparent 24%),
+    linear-gradient(180deg,rgba(255,20,50,.1),transparent 42%,rgba(255,20,50,.14));
+  background-size:100% 100%,100% 100%,130% 130%,150% 150%,100% 100%;
+  mix-blend-mode:screen;
+}
+#secretUnlock.on.static .su-static{
+  opacity:.9;
+  animation:secretUnlockStatic .21s steps(2,end) infinite;
+}
+#secretUnlock.on.static.beat .su-static{
+  animation:secretUnlockStatic .21s steps(2,end) infinite, secretUnlockBeat .667s ease-out 1;
+}
+@keyframes secretUnlockStatic{
+  0%{transform:translate(0,0);background-position:0 0,0 0,0 0,0 0,0 0}
+  50%{transform:translate(-1.2%,0.6%);background-position:0 3px,4px 0,5% 7%,-4% 3%,0 0}
+  100%{transform:translate(0.8%,-0.5%);background-position:0 0,0 0,0 0,0 0,0 0}
+}
+@keyframes secretUnlockBeat{
+  0%{filter:brightness(1.9) contrast(1.35)}
+  35%{filter:brightness(1.15) contrast(1.15)}
+  100%{filter:brightness(1) contrast(1)}
+}
+#secretUnlock .su-bars{
+  position:absolute;inset:0;opacity:0;display:flex;flex-direction:column;justify-content:space-around;
+  mix-blend-mode:screen;
+}
+#secretUnlock.on.static .su-bars{opacity:.7}
+#secretUnlock .su-bars i{
+  display:block;height:2px;width:100%;background:rgba(255,255,255,.55);
+  transform:translateX(-100%);animation:suBar .42s steps(3,end) infinite;
+}
+#secretUnlock .su-bars i:nth-child(2n){height:5px;background:rgba(255,45,70,.65);animation-duration:.27s}
+#secretUnlock .su-bars i:nth-child(3n){height:1px;animation-delay:.1s}
+@keyframes suBar{
+  0%{transform:translateX(-100%)}
+  50%{transform:translateX(22%)}
+  100%{transform:translateX(100%)}
+}
+#secretUnlock .su-copy{
+  position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);
+  display:flex;flex-direction:column;align-items:center;gap:12px;text-align:center;
+  opacity:0;transition:opacity .08s ease;
+}
+#secretUnlock.on.static .su-copy{opacity:.88}
+#secretUnlock .su-copy span{
+  font-family:var(--mono);font-size:clamp(7px,1.2vw,11px);letter-spacing:.42em;
+  color:#ff9aa8;text-shadow:0 0 16px rgba(255,30,60,.7);
+  animation:suJitter .18s steps(2,end) infinite;
+}
+#secretUnlock .su-copy b{
+  font-family:var(--sans);font-weight:900;font-size:clamp(30px,7vw,88px);
+  letter-spacing:.08em;color:#fff;
+  text-shadow:2px 0 0 rgba(255,0,45,.72),-2px 0 0 rgba(255,255,255,.42),0 0 42px rgba(255,25,55,.55);
+  animation:suJitter .23s steps(2,end) infinite reverse;
+}
+@keyframes suJitter{
+  0%,100%{transform:translate(0,0)}
+  33%{transform:translate(2px,-1px)}
+  66%{transform:translate(-2px,1px)}
+}
+body.secret-unlock #vignette,body.secret-unlock #app{visibility:hidden}
 #whiteout{background:#fff;z-index:30;transition:opacity .12s ease}
 #whiteout.on{opacity:1}
 body.intent-whiteout #hud,body.intent-whiteout #vignette{opacity:0}
@@ -2228,6 +2305,15 @@ body.chaos-mode #pauseBtn{border-color:rgba(255,59,92,.4)}
     drop-shadow(0 0 54px rgba(111,232,255,.34));
 }
 .rank-glyph.rg-p .rg-main{animation:pHue 5.5s linear infinite}
+.rank-glyph.rg-aplus{
+  filter:drop-shadow(0 0 12px rgba(225,244,255,.6))
+    drop-shadow(0 0 32px rgba(145,200,255,.5))
+    drop-shadow(0 0 58px rgba(255,255,255,.28));
+}
+.rank-glyph.rg-bplus{
+  filter:drop-shadow(0 0 12px rgba(190,224,255,.5))
+    drop-shadow(0 0 30px rgba(110,165,255,.44));
+}
 .rank-glyph.rg-p .rg-p-prism{
   animation:pSpin 6.5s linear infinite;
   transform-box:fill-box;transform-origin:center;

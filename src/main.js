@@ -76,6 +76,7 @@ const dom = {
   settingsBtn: $('settingsBtn'), settingsScreen: $('settingsScreen'), settingsClose: $('settingsClose'),
   autoplayToggle: $('autoplayToggle'), noteSpeedRange: $('noteSpeedRange'), noteSpeedValue: $('noteSpeedValue'),
   ceBloom: $('ceBloom'),
+  secretUnlock: $('secretUnlock'),
 };
 
 // ---------------------------------------------------------------- state
@@ -100,6 +101,7 @@ let chartEnd = chart.song.chartEnd;
 let trackDuration = chart.song.duration;
 let loadToken = 0;
 let resultToken = 0;
+let secretTransitionToken = 0;
 let celebrationTimer = 0;
 let lastPrefetch = null;
 let comboHistory = [];
@@ -224,9 +226,13 @@ let eventCursor = 0;
 // ---------------------------------------------------------------- personal best
 function readBestMap() {
   const map = {};
+  let hadLegacy = false;
   try {
     const legacy = localStorage.getItem(LEGACY_BEST_KEY);
-    if (legacy) map.cryout = JSON.parse(legacy);
+    if (legacy) {
+      map.cryout = JSON.parse(legacy);
+      hadLegacy = true;
+    }
   } catch { /* ignore */ }
   try {
     const raw = localStorage.getItem(BEST_KEY);
@@ -246,12 +252,20 @@ function readBestMap() {
     // 1,000,000 / 100% run, S+ is reserved for a full combo. Legacy P emblems
     // meant max-combo/precision, so without the perfect score they fall back
     // to the accuracy rank instead of keeping P.
-    if (best.score >= 1000000 && best.acc >= 99.999) best.rank = 'P';
+    if (best.score === 1000000 && best.acc === 100) best.rank = 'P';
     else if (best.full) best.rank = 'S+';
-    else if (best.rank === 'S+' || best.rank === 'P') {
-      best.rank = best.acc >= 98 ? 'S' : best.acc >= 93 ? 'A' : best.acc >= 86 ? 'B'
-        : best.acc >= 76 ? 'C' : best.acc >= 50 ? 'D' : 'F';
+    else {
+      best.rank = best.acc >= 98 ? 'S'
+        : best.acc >= 96 ? 'A+'
+        : best.acc >= 93 ? 'A'
+        : best.acc >= 90 ? 'B+'
+        : best.acc >= 86 ? 'B' : 'F';
     }
+  }
+  // Persist the migrated/merged map under v2; the legacy key is left intact
+  // so older builds and the original cryout entry are never dropped.
+  if (hadLegacy) {
+    try { localStorage.setItem(BEST_KEY, JSON.stringify(map)); } catch { /* storage unavailable */ }
   }
   return map;
 }
@@ -308,6 +322,12 @@ function bestIdFor() {
   if (chaosMode && selectedTrack.id === 'intention') return 'intention-chaos';
   if (selectedTrack.id === 'no-trick-left') return 'no-trick-left-secret';
   return selectedTrack.id;
+}
+function songTimeFor(t) {
+  // AudioEngine.time already runs on the absolute transport clock: when the
+  // secret starts at the 36s audio offset, time is 36 there and the absolute
+  // chart (first note 36.54s) lines up without a second offset.
+  return t;
 }
 function isChaos() {
   return !!chaosMode && selectedTrack.id === 'intention';
@@ -602,7 +622,7 @@ function setChaosMode(on) {
 }
 
 function isCleared(best) {
-  return !!best && (best.acc || 0) >= 50;
+  return !!best && (best.acc || 0) >= 86;
 }
 
 function renderSecretCard() {
@@ -622,9 +642,10 @@ function renderBest() {
   if (dom.bestLine) dom.bestLine.innerHTML = `PERSONAL BEST <b>${text}</b>`;
   for (const card of dom.trackCards) {
     const id = card.dataset.track;
-    const best = bestMap[id]
+    const key = id === 'no-trick-left' ? 'no-trick-left-secret' : id;
+    const best = bestMap[key]
       || (id === 'intention' && chaosMode ? bestMap['intention-chaos'] : null);
-    const prog = progressMap[id]
+    const prog = progressMap[key]
       || (id === 'intention' ? progressMap['intention-chaos'] : null);
     const marks = [];
     if (prog?.ap) marks.push('AP');
@@ -909,7 +930,9 @@ function syncPreview() {
   const blockingModal = dom.modScreen?.classList.contains('show')
     || dom.settingsScreen?.classList.contains('show')
     || dom.storyScreen?.classList.contains('show');
-  if (gameState === 'menu' && audio.loaded && !blockingModal && Array.isArray(selectedTrack.preview)) {
+  if (gameState === 'menu' && audio.loaded && !blockingModal
+    && !dom.secretUnlock?.classList.contains('on')
+    && Array.isArray(selectedTrack.preview)) {
     const [start, end] = selectedTrack.preview;
     audio.startPreview(start, end, 0.42);
   } else {
@@ -1668,6 +1691,7 @@ async function startGame() {
   if (!audio.loaded) return;
   if (gameState === 'ready') return;
   audio.stopPreview();
+  audio.stopResultMusic?.();
   const token = ++readyToken;
   resultToken++;
   hideCelebration();
@@ -1781,9 +1805,14 @@ async function resumeGame() {
 function quitToMenu() {
   resultToken++;
   readyToken++;
+  secretTransitionToken++;
   hideReady();
   hideCelebration();
   audio.stopStinger();
+  audio.stopResultMusic?.();
+  dom.secretUnlock?.classList.remove('on', 'static', 'beat');
+  dom.secretUnlock?.setAttribute('aria-hidden', 'true');
+  document.body.classList.remove('secret-unlock');
   dom.settingsScreen?.classList.remove('show');
   dom.settingsScreen?.setAttribute('aria-hidden', 'true');
   dom.settingsBtn?.setAttribute('aria-expanded', 'false');
@@ -1963,6 +1992,7 @@ function showResults(data) {
   dom.result.classList.add('show');
   setTimeout(() => { dom.resultLoading.classList.remove('show'); }, 60);
   dom.resultLoading.setAttribute('aria-hidden', 'true');
+  audio.playResultTheme?.(data.rank, { failed: data.failed, full: data.full, ap: data.ap });
 }
 
 function startGameOver() {
@@ -1973,7 +2003,7 @@ function startGameOver() {
   gameOver.finished = false;
   gameOver.elapsed = 0;
   gameOver.wallStart = performance.now();
-  gameOver.t0 = audio.time;
+  gameOver.t0 = songTimeFor(audio.time);
   gameOver.visualT = gameOver.t0;
   gameState = 'gameover';
   audio.pitchDrop(0.5, 2.4);
@@ -2081,10 +2111,68 @@ function startResultLoading(data, token) {
   requestAnimationFrame(tick);
 }
 
+function cancelSecretTransition() {
+  secretTransitionToken++;
+  dom.secretUnlock?.classList.remove('on', 'static', 'beat');
+  dom.secretUnlock?.setAttribute('aria-hidden', 'true');
+  document.body.classList.remove('secret-unlock');
+}
+
+// Unlocking the hidden track is a hard cut: black screen, one beat of
+// music-synced static, then straight into NO TRICK LEFT with no READY card.
+async function playSecretUnlockTransition() {
+  const token = ++secretTransitionToken;
+  audio.stopPreview();
+  audio.stopStinger();
+  audio.stopResultMusic?.();
+  audio.stop();
+  hideCelebration();
+  hideReady();
+  dom.result.classList.remove('show');
+  dom.resultLoading.classList.remove('show');
+  dom.pause.classList.remove('show');
+  dom.start.classList.remove('show');
+  dom.hud.classList.add('hidden');
+  dom.hud.setAttribute('aria-hidden', 'true');
+  document.body.classList.remove('playing', 'game-over', 'chaos-mode');
+  setIntentPresentation(false);
+  setBossIntro(false);
+  hideCaption();
+  hideStoryCard();
+  scene.resetGameOver();
+
+  dom.secretUnlock?.classList.add('on');
+  dom.secretUnlock?.setAttribute('aria-hidden', 'false');
+  document.body.classList.add('secret-unlock');
+  // Decode the hidden track under the black screen so the teleport never
+  // lands on a loading or preview screen.
+  gameState = 'menu';
+  await selectTrack('no-trick-left', { autoLoad: true });
+  if (token !== secretTransitionToken) return;
+  await new Promise((resolve) => setTimeout(resolve, 140));
+  if (token !== secretTransitionToken) return;
+
+  dom.secretUnlock?.classList.add('static', 'beat');
+  audio.playStaticBurst?.({ bpm: 90, duration: 0.78, volume: 0.32 });
+  await new Promise((resolve) => setTimeout(resolve, 760));
+  if (token !== secretTransitionToken) return;
+
+  dom.secretUnlock?.classList.remove('beat');
+  const startPromise = startGame();
+  setTimeout(() => {
+    if (token !== secretTransitionToken) return;
+    dom.secretUnlock?.classList.remove('on', 'static');
+    dom.secretUnlock?.setAttribute('aria-hidden', 'true');
+    document.body.classList.remove('secret-unlock');
+  }, 70);
+  await startPromise;
+}
+
 function finishGame(failed = false) {
   if (gameState !== 'playing' && gameState !== 'paused' && gameState !== 'gameover') return;
   gameState = 'results';
   audio.stopPreview();
+  audio.stopResultMusic?.();
   setEclipseText(false);
   audio.stop();
   audio.resume();
@@ -2108,7 +2196,7 @@ function finishGame(failed = false) {
   const runScore = scoreFor();
   const rank = rankFor(acc, stats.judged, full, runScore);
   const scored = runScore > 0 && !failed;
-  const cleared = scored && (full || acc >= 50);
+  const cleared = scored && (full || acc >= 86);
   const autoplayRun = settings.autoplay;
   // Only NO FAIL and autoplay are assistance: they make the run easier or
   // play it for the player, so they never touch personal bests or progress.
@@ -2132,12 +2220,22 @@ function finishGame(failed = false) {
 
   // Unlock the hidden ending by failing at least ten times on ONE TRICK LEFT
   // in a run that never reaches the chart's maximum combo.
-  if (selectedTrack.id === 'sleeve' && stats.miss >= 10 && stats.maxCombo !== chartMaxCombo(chart)) {
+  const unlockQualified = selectedTrack.id === 'sleeve'
+    && stats.miss >= 10 && stats.maxCombo !== chartMaxCombo(chart);
+  const wasUnlocked = secretUnlocked;
+  if (unlockQualified) {
     secretUnlocked = true;
     try { localStorage.setItem(SECRET_UNLOCK_KEY, 'true'); } catch { /* storage unavailable */ }
   }
   renderSecretCard();
   renderBest();
+
+  // The first qualifying ONE TRICK LEFT run cuts straight into the secret
+  // track. Replaying after unlock keeps the regular results flow.
+  if (unlockQualified && !wasUnlocked) {
+    playSecretUnlockTransition();
+    return;
+  }
 
   const data = {
     score: runScore, acc, rank, full, ap, isBest, prevBest, scored, cleared, failed,
@@ -2164,6 +2262,7 @@ function finishGame(failed = false) {
 }
 function retryGame() {
   resultToken++;
+  audio.stopResultMusic?.();
   hideCelebration();
   dom.result.classList.remove('show');
   startGame();
@@ -2562,6 +2661,7 @@ async function selectTrack(id, { autoLoad = true } = {}) {
   const next = TRACK_BY_ID[id];
   if (!next) return;
   audio.stopPreview();
+  audio.stopResultMusic?.();
   setEclipseText(false);
   selectedTrack = next;
   chaosMode = false;
@@ -2639,7 +2739,7 @@ function frame(now) {
 
   if (gameState === 'playing') {
     const absoluteT = audio.time;
-    const t = selectedTrack.secret ? absoluteT + (selectedTrack.secretStart ?? 36) : absoluteT;
+    const t = songTimeFor(absoluteT);
     refreshSection(t);
     const ahead = lanesAhead(t);
     scene.setPreviewLanes(ahead);
@@ -2664,7 +2764,7 @@ function frame(now) {
     scene.animate(dt, gameOver.visualT, true);
     alignPads(new Set());
   } else if (gameState === 'paused') {
-    const t = audio.time;
+    const t = songTimeFor(audio.time);
     updateEclipseText(t);
     scene.animate(dt, t, true);
   } else if (gameState === 'results') {

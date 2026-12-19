@@ -53,6 +53,13 @@ const PLANET_LANE_COLORS = [
   '#b78cff', '#6fe8ff', '#ff8ad8', '#ffd166',
 ];
 
+// NO TRICK LEFT: the corrupted city's stolen palette -- white edges burned
+// down through crimson to a black-red core.
+const SECRET_LANE_COLORS = [
+  '#ffdfe4', '#ff93a5', '#ff3557', '#b80028',
+  '#b80028', '#ff3557', '#ff93a5', '#ffdfe4',
+];
+
 const SPACING = 1.75;
 const ARC = 0.015;
 
@@ -475,6 +482,102 @@ function cityTexture(seed, horizon) {
   t.wrapS = THREE.RepeatWrapping;
   t.wrapT = THREE.ClampToEdgeWrapping;
   return t;
+}
+
+// NO TRICK LEFT: the city after it has been swallowed by the red corruption.
+// Broken rooflines, fractured seams, sparse red/white windows and heavy
+// horizontal static replace the neon skyline of the normal night city.
+function corruptCityTexture(seed, horizon) {
+  const [c, x] = canvas(2048, 512);
+  let s = seed >>> 0;
+  const rand = () => {
+    s = (Math.imul(s, 1664525) + 1013904223) >>> 0;
+    return s / 4294967296;
+  };
+  x.clearRect(0, 0, 2048, 512);
+  const haze = x.createLinearGradient(0, 120, 0, 512);
+  haze.addColorStop(0, 'rgba(255,20,55,0)');
+  haze.addColorStop(0.72, 'rgba(190,8,34,.12)');
+  haze.addColorStop(1, 'rgba(255,40,70,.2)');
+  x.fillStyle = haze; x.fillRect(0, 0, 2048, 512);
+
+  let px = -50;
+  while (px < 2100) {
+    const w = 26 + Math.floor(rand() * 82);
+    const h = 80 + Math.floor(rand() * 330);
+    const top = 512 - h;
+    x.save();
+    // darkened building mass
+    x.fillStyle = rand() < 0.35 ? 'rgba(24,2,7,.94)' : 'rgba(10,1,4,.94)';
+    x.fillRect(px, top, w, h);
+    // bitten-away corners and collapsed sections
+    if (rand() < 0.7) {
+      x.clearRect(px + w * (rand() < 0.5 ? 0 : 0.6), top, w * 0.4, 12 + rand() * 36);
+    }
+    if (rand() < 0.4) {
+      x.clearRect(px + w * 0.28, top + 20 + rand() * 40, w * 0.32, 6 + rand() * 20);
+    }
+    // red neon rim, uneven and flickering
+    x.strokeStyle = rand() < 0.3 ? 'rgba(255,210,220,.6)' : 'rgba(255,38,68,.72)';
+    x.lineWidth = 2;
+    x.shadowColor = '#ff1744'; x.shadowBlur = 12;
+    x.beginPath();
+    x.moveTo(px + 1, top + h);
+    x.lineTo(px + 1, top + 4 + rand() * 14);
+    x.lineTo(px + w - 2, top + 4 + rand() * 14);
+    x.lineTo(px + w - 2, top + h);
+    x.stroke();
+    x.shadowBlur = 0;
+    // cracked diagonal seams across the facade
+    if (rand() < 0.55) {
+      x.strokeStyle = 'rgba(255,42,74,.5)'; x.lineWidth = 1.5;
+      const sx = px + 4 + rand() * (w - 8);
+      x.beginPath();
+      x.moveTo(sx, top + 10);
+      x.lineTo(sx + (rand() - .5) * 28, top + h * (0.35 + rand() * 0.3));
+      x.lineTo(sx + (rand() - .5) * 40, top + h);
+      x.stroke();
+    }
+    // windows: mostly dead, a few crimson/white survivors
+    const cols = Math.max(1, Math.floor((w - 10) / 13));
+    const rows = Math.max(2, Math.floor((h - 16) / 18));
+    for (let ry = 0; ry < rows; ry++) {
+      for (let cx = 0; cx < cols; cx++) {
+        if (rand() < 0.83) continue;
+        x.fillStyle = rand() < 0.2
+          ? 'rgba(255,238,240,.9)'
+          : rand() < 0.55 ? 'rgba(255,46,78,.9)' : 'rgba(255,112,128,.75)';
+        x.fillRect(px + 6 + cx * 13, top + 10 + ry * 18, 5, 7);
+      }
+    }
+    // jagged antenna / mast
+    if (rand() < 0.5) {
+      x.strokeStyle = 'rgba(255,80,104,.7)'; x.lineWidth = 1.4;
+      const ax = px + w * (0.25 + rand() * 0.5);
+      const ah = 16 + rand() * 40;
+      x.beginPath(); x.moveTo(ax, top + 5); x.lineTo(ax + (rand() - .5) * 16, top - ah); x.stroke();
+      x.fillStyle = 'rgba(255,230,234,.92)';
+      x.fillRect(ax - 1.5, top - ah, 3, 3);
+    }
+    x.restore();
+    px += w + 3 + Math.floor(rand() * 16);
+  }
+  // horizontal corruption tears / static bands
+  for (let i = 0; i < 24; i++) {
+    const y = 30 + rand() * 440;
+    x.fillStyle = rand() < 0.3 ? 'rgba(255,235,238,.16)' : 'rgba(255,30,62,.2)';
+    x.fillRect(rand() * 1200, y, 120 + rand() * 760, 1 + rand() * 3);
+  }
+  if (horizon) {
+    const g = x.createLinearGradient(0, 330, 0, 512);
+    g.addColorStop(0, 'rgba(255,20,55,0)');
+    g.addColorStop(1, 'rgba(255,36,70,.2)');
+    x.fillStyle = g; x.fillRect(0, 280, 2048, 232);
+  }
+  const tx = tex(c);
+  tx.wrapS = THREE.RepeatWrapping;
+  tx.wrapT = THREE.ClampToEdgeWrapping;
+  return tx;
 }
 
 function clockFaceTexture() {
@@ -1363,6 +1466,7 @@ export function createScene(canvasEl) {
     planetA: planetTexture(0x51a7e2, ['#b7f5ff', '#5ee7ff', '#7d8bff', '#ff7ad9']),
     planetB: planetTexture(0x8f31c4, ['#ffe3a8', '#ffd166', '#ff8f70', '#c46cff']),
     cityFar: cityTexture(0x1f3c5a, false), cityNear: cityTexture(0x6b2a44, true),
+    secretCityFar: corruptCityTexture(0x2f0f3a, false), secretCityNear: corruptCityTexture(0x6a0917, true),
     clockFace: clockFaceTexture(), clockHand: clockHandTexture(), clockDial: clockDialTexture(),
     floatNote: floatNoteTexture(), pendulumRod: pendulumRodTexture(),
     seculoFlower: seculoFlowerTexture(), seculoFloor: seculoFloorTexture(),
@@ -1381,6 +1485,8 @@ export function createScene(canvasEl) {
   TEX.eclipseWall.repeat.set(4, 2.2);
   TEX.saynoFloor.wrapS = TEX.saynoFloor.wrapT = THREE.RepeatWrapping;
   TEX.saynoFloor.repeat.set(5, 5);
+  TEX.secretCityFar.repeat.set(1.5, 1);
+  TEX.secretCityNear.repeat.set(1.2, 1);
 
   // ------------------------------------------------------------ background
   const bg = new THREE.Group();
@@ -2650,6 +2756,527 @@ export function createScene(canvasEl) {
     sayno.dustMat.opacity = f * (0.42 + pulse * 0.16 + kick * 0.16);
   }
 
+  // ------------------------------------------------------------ secret stage
+  // NO TRICK LEFT: the neon city has been stolen and left to rot in crimson.
+  // A corrupted skyline breaks apart under a giant sky ring, debris and white
+  // particles spiral into the ring's core and disappear, and an autonomous
+  // camera score orbits the field without reacting to the hit lanes.
+  const clamp01 = (v) => Math.max(0, Math.min(1, v));
+  const secretRoot = new THREE.Group();
+  secretRoot.name = 'secretStage';
+  secretRoot.visible = false;
+  bg.add(secretRoot);
+
+  const secretMats = [];
+  const secretMat = (mat, base = 1) => {
+    mat.transparent = true;
+    mat.opacity = 0;
+    mat.depthWrite = false;
+    mat.depthTest = false;
+    mat.fog = false;
+    secretMats.push({ mat, base });
+    return mat;
+  };
+
+  // Corrupted city layers.
+  const sCityFarMat = secretMat(new THREE.MeshBasicMaterial({
+    map: TEX.secretCityFar, color: 0xffffff,
+  }), 0.66);
+  const sCityFar = new THREE.Mesh(new THREE.PlaneGeometry(176, 48), sCityFarMat);
+  sCityFar.position.set(-12, 19, -58);
+  sCityFar.renderOrder = -14;
+  secretRoot.add(sCityFar);
+
+  const sCityNearMat = secretMat(new THREE.MeshBasicMaterial({
+    map: TEX.secretCityNear, color: 0xffffff,
+  }), 0.88);
+  const sCityNear = new THREE.Mesh(new THREE.PlaneGeometry(138, 38), sCityNearMat);
+  sCityNear.position.set(14, 12, -43);
+  sCityNear.renderOrder = -13.2;
+  secretRoot.add(sCityNear);
+
+  // Giant sky ring: a black swallowed core inside a glowing red torus with
+  // broken orbiting arcs and a soft crimson halo.
+  const secretRingGroup = new THREE.Group();
+  secretRingGroup.position.set(0, 13, -41);
+  secretRoot.add(secretRingGroup);
+
+  const sRingVoidMat = secretMat(new THREE.MeshBasicMaterial({
+    color: 0x020003,
+  }), 0.92);
+  const sRingVoid = new THREE.Mesh(new THREE.CircleGeometry(9.25, 64), sRingVoidMat);
+  sRingVoid.position.z = -0.25;
+  sRingVoid.renderOrder = -12.9;
+  secretRingGroup.add(sRingVoid);
+
+  const sRingGlowMat = secretMat(new THREE.SpriteMaterial({
+    map: TEX.ring, color: 0xff2448, blending: THREE.AdditiveBlending,
+  }), 0.2);
+  const sRingGlow = new THREE.Sprite(sRingGlowMat);
+  sRingGlow.scale.set(33, 33, 1);
+  sRingGlow.position.z = -0.4;
+  sRingGlow.renderOrder = -12.8;
+  secretRingGroup.add(sRingGlow);
+
+  const sRingMainMat = secretMat(new THREE.MeshBasicMaterial({
+    color: 0xff2a4d, blending: THREE.AdditiveBlending,
+  }), 0.95);
+  const sRingMain = new THREE.Mesh(new THREE.TorusGeometry(9.65, 0.5, 8, 96), sRingMainMat);
+  sRingMain.renderOrder = -12.5;
+  secretRingGroup.add(sRingMain);
+
+  const sRingThinMat = secretMat(new THREE.MeshBasicMaterial({
+    color: 0xffdce2, blending: THREE.AdditiveBlending,
+  }), 0.62);
+  const sRingThin = new THREE.Mesh(new THREE.TorusGeometry(8.15, 0.14, 6, 84), sRingThinMat);
+  sRingThin.renderOrder = -12.4;
+  secretRingGroup.add(sRingThin);
+
+  const sRingArcMatA = secretMat(new THREE.MeshBasicMaterial({
+    color: 0xff4260, blending: THREE.AdditiveBlending,
+  }), 0.7);
+  const sRingArcA = new THREE.Mesh(new THREE.TorusGeometry(11.2, 0.3, 6, 60, Math.PI * 0.62), sRingArcMatA);
+  sRingArcA.rotation.z = 0.28;
+  sRingArcA.position.z = 0.12;
+  sRingArcA.renderOrder = -12.2;
+  secretRingGroup.add(sRingArcA);
+
+  const sRingArcMatB = secretMat(new THREE.MeshBasicMaterial({
+    color: 0xffe9ed, blending: THREE.AdditiveBlending,
+  }), 0.48);
+  const sRingArcB = new THREE.Mesh(new THREE.TorusGeometry(12.1, 0.18, 6, 60, Math.PI * 0.42), sRingArcMatB);
+  sRingArcB.rotation.z = Math.PI + 0.55;
+  sRingArcB.position.z = 0.2;
+  sRingArcB.renderOrder = -12.1;
+  secretRingGroup.add(sRingArcB);
+
+  const sRingCoreMat = secretMat(new THREE.SpriteMaterial({
+    map: TEX.glow, color: 0xffc6d0, blending: THREE.AdditiveBlending,
+  }), 0.2);
+  const sRingCore = new THREE.Sprite(sRingCoreMat);
+  sRingCore.scale.set(10, 10, 1);
+  sRingCore.position.z = 0.35;
+  sRingCore.renderOrder = -12.0;
+  secretRingGroup.add(sRingCore);
+
+  const sAuraAMat = secretMat(new THREE.SpriteMaterial({
+    map: TEX.glow, color: 0xff1034, blending: THREE.AdditiveBlending,
+  }), 0.18);
+  const sAuraA = new THREE.Sprite(sAuraAMat);
+  sAuraA.position.set(-25, 18, -52);
+  sAuraA.scale.set(56, 44, 1);
+  sAuraA.renderOrder = -14.5;
+  secretRoot.add(sAuraA);
+  const sAuraBMat = secretMat(new THREE.SpriteMaterial({
+    map: TEX.glow, color: 0xff4f66, blending: THREE.AdditiveBlending,
+  }), 0.13);
+  const sAuraB = new THREE.Sprite(sAuraBMat);
+  sAuraB.position.set(23, 8, -47);
+  sAuraB.scale.set(48, 38, 1);
+  sAuraB.renderOrder = -14.4;
+  secretRoot.add(sAuraB);
+
+  // Swallowed white particles: they drift in white spirals toward the sky
+  // ring, brighten as they fall inward, then vanish at the swallowed core.
+  const SECRET_PARTICLES = 240;
+  const sPartPos = new Float32Array(SECRET_PARTICLES * 3);
+  const sPartCol = new Float32Array(SECRET_PARTICLES * 3);
+  const sPartAngle = new Float32Array(SECRET_PARTICLES);
+  const sPartRad = new Float32Array(SECRET_PARTICLES);
+  const sPartPhase = new Float32Array(SECRET_PARTICLES);
+  const sPartSpeed = new Float32Array(SECRET_PARTICLES);
+  const sPartZ = new Float32Array(SECRET_PARTICLES);
+  const sPartTwist = new Float32Array(SECRET_PARTICLES);
+  let secSeed = 0x5ec7e7;
+  const secRnd = () => {
+    secSeed = (Math.imul(secSeed, 1664525) + 1013904223) >>> 0;
+    return secSeed / 4294967296;
+  };
+  for (let i = 0; i < SECRET_PARTICLES; i++) {
+    sPartAngle[i] = secRnd() * Math.PI * 2;
+    sPartRad[i] = 9.6 + secRnd() * 27;
+    sPartPhase[i] = secRnd();
+    sPartSpeed[i] = 0.07 + secRnd() * 0.09;
+    sPartZ[i] = (secRnd() - 0.5) * 15;
+    sPartTwist[i] = 1.7 + secRnd() * 2.6;
+    const o = i * 3;
+    sPartPos[o] = Math.cos(sPartAngle[i]) * sPartRad[i];
+    sPartPos[o + 1] = 13 + Math.sin(sPartAngle[i]) * sPartRad[i] * 0.72;
+    sPartPos[o + 2] = -41 + sPartZ[i];
+  }
+  const sPartGeo = new THREE.BufferGeometry();
+  sPartGeo.setAttribute('position', new THREE.BufferAttribute(sPartPos, 3));
+  sPartGeo.setAttribute('color', new THREE.BufferAttribute(sPartCol, 3));
+  const sPartMat = new THREE.PointsMaterial({
+    size: 0.62, map: TEX.glow, vertexColors: true, transparent: true, opacity: 0,
+    depthWrite: false, depthTest: false, blending: THREE.AdditiveBlending,
+    sizeAttenuation: true, fog: false,
+  });
+  const sParts = new THREE.Points(sPartGeo, sPartMat);
+  sParts.frustumCulled = false;
+  sParts.renderOrder = -9.6;
+  secretRoot.add(sParts);
+
+  // Destroyed skyline monoliths framing the field; they lean, crack and sink
+  // as the corruption progresses through the song.
+  const sMonoBodyMat = secretMat(new THREE.MeshBasicMaterial({ color: 0x180309 }), 0.94);
+  const sMonoEdgeMat = secretMat(new THREE.LineBasicMaterial({
+    color: 0xff304f, blending: THREE.AdditiveBlending,
+  }), 0.56);
+  const secretMonoliths = [];
+  for (let i = 0; i < 18; i++) {
+    const side = i % 2 ? 1 : -1;
+    const w = 2.1 + secRnd() * 3.8;
+    const h = 4.5 + secRnd() * 13;
+    const geo = new THREE.BoxGeometry(w, h, w * 0.9);
+    const group = new THREE.Group();
+    group.position.set(side * (8.4 + secRnd() * 12), -3.6, -8 - secRnd() * 24);
+    const body = new THREE.Mesh(geo, sMonoBodyMat);
+    body.position.y = h / 2;
+    body.renderOrder = -11;
+    group.add(body);
+    const edges = new THREE.LineSegments(new THREE.EdgesGeometry(geo), sMonoEdgeMat);
+    edges.position.y = h / 2;
+    edges.renderOrder = -10.9;
+    group.add(edges);
+    secretRoot.add(group);
+    secretMonoliths.push({
+      group, h, baseX: group.position.x, baseZ: group.position.z, side,
+      phase: secRnd() * Math.PI * 2, threshold: 0.08 + secRnd() * 0.72,
+      lean: (secRnd() - 0.5) * 0.18, spin: 0.35 + secRnd() * 0.55,
+    });
+  }
+
+  // City debris caught in the ring's pull.
+  const sDebrisDark = secretMat(new THREE.MeshBasicMaterial({ color: 0x26040c }), 0.92);
+  const sDebrisRed = secretMat(new THREE.MeshBasicMaterial({ color: 0xff2f50 }), 0.86);
+  const sDebrisWhite = secretMat(new THREE.MeshBasicMaterial({ color: 0xffe9ed }), 0.8);
+  const sDebrisMats = [sDebrisDark, sDebrisRed, sDebrisWhite];
+  const secretDebris = [];
+  for (let i = 0; i < 26; i++) {
+    const kind = i % 5;
+    const geo = kind < 2
+      ? new THREE.BoxGeometry(0.55 + secRnd() * 0.9, 0.35 + secRnd() * 0.7, 0.45 + secRnd() * 0.8)
+      : kind < 4
+        ? new THREE.OctahedronGeometry(0.4 + secRnd() * 0.65, 0)
+        : new THREE.TetrahedronGeometry(0.55 + secRnd() * 0.75, 0);
+    const mat = sDebrisMats[i % 3];
+    const mesh = new THREE.Mesh(geo, mat);
+    mesh.renderOrder = -10.5;
+    secretRoot.add(mesh);
+    secretDebris.push({
+      mesh, angle: secRnd() * Math.PI * 2, rad: 12 + secRnd() * 22,
+      phase: secRnd(), speed: 0.1 + secRnd() * 0.1, zoff: (secRnd() - 0.5) * 18,
+      tilt: secRnd() * Math.PI * 2, spin: new THREE.Vector3(
+        (secRnd() - 0.5) * 2.4, (secRnd() - 0.5) * 2.0, (secRnd() - 0.5) * 2.6,
+      ), base: 0.75 + secRnd() * 0.85,
+    });
+  }
+
+  // Corrupted static seams and fracture columns in the air.
+  const secretStrips = [];
+  for (let i = 0; i < 12; i++) {
+    const white = i % 4 === 0;
+    const mat = new THREE.MeshBasicMaterial({
+      color: white ? 0xffeef1 : (i % 3 ? 0xff2547 : 0x8f0b21),
+      transparent: true, opacity: 0, depthWrite: false, depthTest: false,
+      blending: THREE.AdditiveBlending, fog: false,
+    });
+    const strip = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), mat);
+    strip.position.set((i % 2 ? 1 : -1) * (6 + secRnd() * 18), 7 + secRnd() * 12, -18 - secRnd() * 22);
+    strip.rotation.z = (secRnd() - 0.5) * 0.45;
+    strip.scale.set(0.12 + secRnd() * 0.34, 7 + secRnd() * 22, 1);
+    strip.renderOrder = -10.2;
+    strip.userData = {
+      x: strip.position.x, y: strip.position.y, z: strip.position.z,
+      w: strip.scale.x, h: strip.scale.y, rot: strip.rotation.z,
+      phase: secRnd() * Math.PI * 2, speed: 0.7 + secRnd() * 1.8,
+    };
+    secretRoot.add(strip);
+    secretStrips.push({ mesh: strip, mat });
+  }
+
+  // Corrupted ground grid.
+  const secretGrid = new THREE.GridHelper(92, 46, 0xff2748, 0x260108);
+  secretGrid.position.set(0, -3.62, -12);
+  secretGrid.material.transparent = true;
+  secretGrid.material.opacity = 0;
+  secretGrid.material.depthWrite = false;
+  secretGrid.material.depthTest = false;
+  secretGrid.material.fog = false;
+  secretGrid.renderOrder = -8.5;
+  secretRoot.add(secretGrid);
+
+  const secret = {
+    root: secretRoot,
+    fade: 0, wasActive: false, kick: 0, glitch: 0,
+    destroy: 0, blackout: 0, skyBoost: 0,
+    sectionName: '', sectionProgress: 0,
+    cityFar: sCityFar, cityNear: sCityNear,
+    cityFarMat: sCityFarMat, cityNearMat: sCityNearMat,
+    ringGroup: secretRingGroup, ringMain: sRingMain, ringThin: sRingThin,
+    ringMainMat: sRingMainMat, ringThinMat: sRingThinMat,
+    ringGlowMat: sRingGlowMat, ringVoidMat: sRingVoidMat, ringCoreMat: sRingCoreMat,
+    ringArcA: sRingArcA, ringArcB: sRingArcB,
+    ringArcMatA: sRingArcMatA, ringArcMatB: sRingArcMatB,
+    auraAMat: sAuraAMat, auraBMat: sAuraBMat,
+    partGeo: sPartGeo, partPos: sPartPos, partCol: sPartCol,
+    partMat: sPartMat, partData: {
+      angle: sPartAngle, rad: sPartRad, phase: sPartPhase,
+      speed: sPartSpeed, z: sPartZ, twist: sPartTwist,
+    },
+    monoliths: secretMonoliths, monoBodyMat: sMonoBodyMat, monoEdgeMat: sMonoEdgeMat,
+    debris: secretDebris, debrisMats: sDebrisMats,
+    strips: secretStrips, grid: secretGrid,
+    bgBase: new THREE.Color(0x050106), bgTint: new THREE.Color(0x2a010a),
+    colorTmp: new THREE.Color(),
+    whiteTmp: new THREE.Color(0xffffff),
+  };
+
+  function resetSecret() {
+    secret.kick = 0;
+    secret.glitch = 0;
+    secret.destroy = 0;
+    secret.blackout = 0;
+    secret.skyBoost = 0;
+  }
+
+  function updateSecret(dt, t, pulse) {
+    const active = !boss.active && boss.theme === 'no-trick-left';
+    if (!active) {
+      if (secret.wasActive) {
+        secretRoot.visible = false;
+        const themedBg = boss.theme === 'sayno' || boss.theme === 'eclipse' || boss.theme === 'seculo';
+        if (!themedBg) {
+          scene.background.setHex(0x03030b);
+          scene.fog.color.setHex(0x03030b);
+          scene.fog.density = 0.0115;
+        }
+        secret.wasActive = false;
+      }
+      secret.fade = 0;
+      secret.target = 0;
+      secret.kick = 0;
+      secret.glitch = 0;
+      secretRoot.visible = false;
+      return;
+    }
+    secret.wasActive = true;
+    secret.fade += (1 - secret.fade) * (1 - Math.exp(-dt * 2.3));
+    const f = secret.fade;
+    secretRoot.visible = f > 0.004;
+    secret.kick *= Math.exp(-dt * 4.4);
+    secret.glitch *= Math.exp(-dt * 5.2);
+    if (!secretRoot.visible) return;
+
+    const sec = state.section;
+    const secName = sec?.name || '';
+    const secP = sec ? clamp01((t - sec.start) / Math.max(0.001, sec.end - sec.start)) : 0;
+    const overall = clamp01((t - 36) / (222.985 - 36));
+    secret.sectionName = secName;
+    secret.sectionProgress = secP;
+
+    const blackoutTarget = secName === 'BLACKOUT' ? 1 : 0;
+    const skyTarget = secName === 'SKY RING' ? 1 : secName === 'NO TRICK' ? 0.75 : 0.24;
+    const destroyTarget = clamp01(Math.max(
+      overall,
+      secName === 'FRACTURE' ? 0.52 + secP * 0.42 : 0,
+      secName === 'NO TRICK' ? 0.72 + secP * 0.28 : 0,
+    ));
+    secret.blackout += (blackoutTarget - secret.blackout) * (1 - Math.exp(-dt * 2.1));
+    secret.skyBoost += (skyTarget - secret.skyBoost) * (1 - Math.exp(-dt * 2.0));
+    secret.destroy += (destroyTarget - secret.destroy) * (1 - Math.exp(-dt * 1.4));
+    const blackout = secret.blackout;
+    const sky = secret.skyBoost;
+    const destroy = secret.destroy;
+    const kick = secret.kick;
+    const glitch = secret.glitch;
+
+    // Own the background: hide the neon void and tint the sky blood-red.
+    for (const obj of [neb1, neb2, neb3, grid, ...bgRings, ...shards]) obj.visible = false;
+    cityGroup.visible = false;
+    scene.background.copy(secret.bgBase);
+    scene.background.lerp(secret.bgTint, f * (0.42 + destroy * 0.5 + sky * 0.18));
+    scene.background.lerp(secret.colorTmp.setHex(0x7c081d), f * (0.045 + pulse * 0.055 + kick * 0.06) * (1 - blackout * 0.8));
+    scene.background.lerp(secret.colorTmp.setHex(0x010002), f * blackout * 0.62);
+    scene.fog.color.copy(scene.background);
+    scene.fog.density = 0.0115 + f * (0.0020 + destroy * 0.0016) - f * blackout * 0.0009;
+
+    // Shared static opacity pass; animated pieces override their own below.
+    for (const entry of secretMats) entry.mat.opacity = entry.base * f;
+
+    // City scrolls and shears; corruption makes it twitch faster and lean.
+    const citySpeed = 0.012 + destroy * 0.026 + kick * 0.03;
+    TEX.secretCityFar.offset.x = (TEX.secretCityFar.offset.x + dt * citySpeed) % 1;
+    TEX.secretCityNear.offset.x = (TEX.secretCityNear.offset.x + dt * citySpeed * 1.9) % 1;
+    const cityGlitch = glitch * 0.9 + Math.max(0, pulse - 0.65) * 0.12;
+    sCityFarMat.opacity = f * 0.66 * (1 - blackout * 0.5) * (0.86 + 0.14 * Math.sin(t * 0.8));
+    sCityNearMat.opacity = f * 0.88 * (1 - blackout * 0.65) * (0.9 + 0.1 * Math.sin(t * 1.1 + 1));
+    sCityFar.position.x = -12 + Math.sin(t * 0.17) * 2.1
+      + (Math.floor(t * 13) % 2 ? 1 : -1) * cityGlitch * 0.85;
+    sCityFar.position.y = 19 + Math.sin(t * 0.23 + 0.4) * 0.35;
+    sCityFar.rotation.z = Math.sin(t * 0.07) * 0.012 + destroy * 0.035;
+    sCityNear.position.x = 14 + Math.sin(t * 0.13 + 1) * 2.6
+      + (Math.floor(t * 19 + 2) % 2 ? 1 : -1) * cityGlitch * 1.4;
+    sCityNear.position.y = 12 + Math.sin(t * 0.19 + 1.3) * 0.45;
+    sCityNear.rotation.z = -0.012 + Math.sin(t * 0.09 + 1) * 0.014 - destroy * 0.045;
+
+    // Giant sky ring pulses with the beat and swallows the stage during
+    // SKY RING / NO TRICK.
+    const rp = 1 + sky * 0.2 + kick * 0.07 + pulse * 0.035;
+    secretRingGroup.scale.setScalar(rp);
+    secretRingGroup.position.set(
+      (Math.floor(t * 9) % 2 ? 1 : -1) * glitch * 0.5 + Math.sin(t * 0.29) * 0.35,
+      13 + Math.sin(t * 0.43) * 0.45 + sky * 0.4,
+      -41,
+    );
+    secretRingGroup.rotation.z = t * 0.085 + destroy * 0.35;
+    sRingVoidMat.opacity = f * (0.9 - blackout * 0.15);
+    sRingGlowMat.opacity = f * (0.13 + sky * 0.15 + pulse * 0.08 + kick * 0.1);
+    sRingMainMat.opacity = f * (0.86 + sky * 0.1 + pulse * 0.09 + kick * 0.14);
+    sRingMainMat.color.setHex(0xff2447).lerp(secret.whiteTmp, 0.08 + pulse * 0.3 + kick * 0.18);
+    sRingThinMat.opacity = f * (0.46 + pulse * 0.22 + sky * 0.12);
+    sRingArcMatA.opacity = f * (0.6 + pulse * 0.24 + kick * 0.2);
+    sRingArcMatB.opacity = f * (0.38 + pulse * 0.18 + sky * 0.12);
+    sRingArcA.rotation.z = 0.28 - t * 0.23;
+    sRingArcB.rotation.z = Math.PI + 0.55 + t * 0.31;
+    sRingCoreMat.opacity = f * (0.09 + sky * 0.1 + kick * 0.22 + pulse * 0.1);
+    const coreScale = 8 + sky * 3 + kick * 4 + pulse * 1.6;
+    sRingCore.scale.set(coreScale, coreScale, 1);
+    sAuraAMat.opacity = f * (0.1 + pulse * 0.06 + blackout * 0.03);
+    sAuraBMat.opacity = f * (0.08 + pulse * 0.05);
+    sAuraA.position.x = -25 + Math.sin(t * 0.11) * 2.4;
+    sAuraB.position.x = 23 + Math.cos(t * 0.13) * 2.6;
+
+    // White particles spiral in and are swallowed by the ring core.
+    const flow = 0.72 + destroy * 0.62 + sky * 0.18;
+    const pullKick = 1 - Math.min(0.25, kick * 0.12 + pulse * 0.03);
+    for (let i = 0; i < SECRET_PARTICLES; i++) {
+      const o = i * 3;
+      const p = ((t * sPartSpeed[i] * flow + sPartPhase[i]) % 1 + 1) % 1;
+      const a = sPartAngle[i] + p * sPartTwist[i] + t * 0.06;
+      const r = sPartRad[i] * Math.pow(1 - p, 1.32) * pullKick;
+      sPartPos[o] = Math.cos(a) * r * 1.12;
+      sPartPos[o + 1] = 13 + Math.sin(a) * r * 0.72;
+      sPartPos[o + 2] = -41 + sPartZ[i] * (1 - p) + Math.sin(a * 1.6 + i) * 1.4 * (1 - p);
+      // Bright white stream, then extinguished completely at the core.
+      const fade = Math.pow(Math.max(0, 1 - p), 0.52) * Math.min(1, p * 9);
+      const hot = fade * (0.85 + pulse * 0.25 + kick * 0.3);
+      sPartCol[o] = hot;
+      sPartCol[o + 1] = hot * 0.94;
+      sPartCol[o + 2] = hot * 0.96;
+    }
+    sPartGeo.attributes.position.needsUpdate = true;
+    sPartGeo.attributes.color.needsUpdate = true;
+    sPartMat.opacity = f * (0.82 + pulse * 0.12 + kick * 0.12);
+    sPartMat.size = 0.56 + sky * 0.12 + kick * 0.14 + pulse * 0.05;
+
+    // Skyline monoliths tilt and collapse as the corruption spreads.
+    sMonoBodyMat.opacity = f * 0.94 * (1 - blackout * 0.22);
+    sMonoEdgeMat.opacity = f * (0.42 + pulse * 0.1 + kick * 0.22);
+    for (let i = 0; i < secretMonoliths.length; i++) {
+      const m = secretMonoliths[i];
+      const fall = clamp01((destroy - m.threshold) / 0.42);
+      const eased = fall * fall * (3 - 2 * fall);
+      const g = m.group;
+      g.position.x = m.baseX + m.side * eased * 2.4 + Math.sin(t * 0.7 + m.phase) * 0.14 + (Math.floor(t * 17 + i) % 2 ? 1 : -1) * glitch * 0.35 * eased;
+      g.position.z = m.baseZ + eased * (3 + (i % 3) * 1.8);
+      g.position.y = -3.6 - eased * m.h * 0.72;
+      g.rotation.z = m.lean + m.side * eased * (0.58 + (i % 4) * 0.1)
+        + Math.sin(t * 0.8 + m.phase) * 0.025;
+      g.rotation.x = Math.sin(t * 0.55 + m.phase * 1.3) * 0.035 + eased * 0.28;
+      g.scale.y = 1 - eased * 0.18;
+    }
+
+    // Debris and city fragments orbit and fall into the sky ring.
+    const debrisFlow = 0.55 + destroy * 1.05;
+    for (let i = 0; i < secretDebris.length; i++) {
+      const d = secretDebris[i];
+      const p = ((t * d.speed * debrisFlow + d.phase) % 1 + 1) % 1;
+      const a = d.angle + p * 1.55 + t * 0.05;
+      const r = d.rad * Math.pow(1 - p, 0.9) * pullKick;
+      d.mesh.position.set(
+        Math.cos(a) * r * 1.15,
+        13 + Math.sin(a) * r * 0.72,
+        -41 + d.zoff * (1 - p) + Math.sin(a * 1.3 + d.tilt) * 1.2 * (1 - p),
+      );
+      const s = d.base * Math.max(0.001, 1 - p) * (0.8 + pulse * 0.12 + kick * 0.18);
+      d.mesh.scale.setScalar(s);
+      d.mesh.rotation.set(
+        d.tilt + t * d.spin.x,
+        t * d.spin.y,
+        t * d.spin.z,
+      );
+    }
+    const debrisOp = f * (0.86 + pulse * 0.08);
+    sDebrisDark.opacity = debrisOp;
+    sDebrisRed.opacity = debrisOp;
+    sDebrisWhite.opacity = debrisOp;
+
+    // Fracture seams flicker and shear around the sides of the field.
+    for (let i = 0; i < secretStrips.length; i++) {
+      const st = secretStrips[i];
+      const u = st.mesh.userData;
+      const flick = 0.35 + 0.65 * Math.abs(Math.sin(t * u.speed * 2.2 + u.phase));
+      const energy = 0.06 + pulse * 0.2 + kick * 0.28 + glitch * 0.5 + destroy * 0.16;
+      st.mat.opacity = f * Math.min(0.75, energy * flick) * (1 - blackout * 0.25);
+      st.mesh.position.x = u.x + (Math.floor(t * 21 + i * 3) % 2 ? 1 : -1) * (glitch * 0.9 + destroy * 0.15);
+      st.mesh.position.y = u.y + Math.sin(t * 0.6 + u.phase) * 0.7;
+      const stretch = 0.75 + 0.35 * Math.abs(Math.sin(t * 0.9 + u.phase));
+      st.mesh.scale.set(u.w, u.h * stretch, 1);
+      st.mesh.rotation.z = u.rot + Math.sin(t * 0.4 + u.phase) * 0.06;
+    }
+
+    secretGrid.material.opacity = f * (0.15 + pulse * 0.07 + kick * 0.1 + destroy * 0.06) * (1 - blackout * 0.35);
+    secretGrid.position.x = Math.sin(t * 0.23) * 0.8 + (Math.floor(t * 11) % 2 ? 1 : -1) * glitch * 0.6;
+    secretGrid.position.z = -12 + Math.cos(t * 0.19) * 1.2;
+  }
+
+  // Autonomous camera score for the secret stage. It is driven purely by
+  // song time, the current section and the beat pulse -- never by which lane
+  // the player hits -- then bossPlayFraming keeps the live lane field readable.
+  function secretCamera(t, pulse) {
+    const amp = state.playing ? 1 : 0.45;
+    const sec = state.section;
+    const secName = sec?.name || '';
+    const sp = sec ? clamp01((t - sec.start) / Math.max(0.001, sec.end - sec.start)) : 0;
+    const ease = Math.sin(sp * Math.PI);
+    const orbitX = Math.sin(t * 0.31) * 1.9 + Math.sin(t * 0.77 + 0.6) * 0.55;
+    const driftY = Math.sin(t * 0.27 + 1.1) * 0.7 + Math.sin(t * 0.61) * 0.25;
+    const driftZ = Math.cos(t * 0.29) * 1.35 + Math.sin(t * 0.53 + 0.8) * 0.35;
+    let lift = 0, pull = 0, pan = 0, rollBase = 0.035;
+    switch (secName) {
+      case 'CORRUPTION': lift = 0.15; pull = -0.2; pan = Math.sin(t * 0.2) * 0.5; rollBase = 0.022; break;
+      case 'CITY': lift = 0.35; pull = -0.5; pan = Math.cos(t * 0.17) * 0.8; break;
+      case 'VEIN': lift = 0.1; pull = -0.7; pan = Math.sin(t * 0.24 + 0.5) * 1.1; rollBase = 0.05; break;
+      case 'SKY RING': lift = 1.5; pull = -1.1; pan = Math.sin(t * 0.2) * 0.4; rollBase = 0.04; break;
+      case 'FRACTURE': lift = 0.45; pull = -0.4; pan = Math.sin(t * 0.55) * 1.4; rollBase = 0.06; break;
+      case 'BLACKOUT': lift = -0.35; pull = 1.0; pan = Math.sin(t * 0.16) * 0.6; rollBase = 0.03; break;
+      case 'NO TRICK': lift = 0.85; pull = -1.4; pan = Math.sin(t * 0.33) * 1.6; rollBase = 0.075; break;
+      default: break;
+    }
+    const v = state.view;
+    camera.position.set(
+      orbitX + pan + Math.sin(t * 0.9 + sp * 6) * 0.35 * ease,
+      v.camY + driftY + lift * (0.4 + 0.6 * ease) + pulse * 0.1,
+      v.camZ - state.zoomKick * 1.05 + driftZ + pull * (0.4 + 0.6 * ease) + Math.cos(t * 0.7) * 0.3,
+    );
+    camera.position.x *= amp;
+    camera.position.y = v.camY + (camera.position.y - v.camY) * amp;
+    camera.position.z = v.camZ - state.zoomKick * 1.05 + (camera.position.z - (v.camZ - state.zoomKick * 1.05)) * amp;
+    const lookX = Math.sin(t * 0.26 + 0.9) * 0.95 * amp + pan * 0.35;
+    const lookY = 4.05 + Math.sin(t * 0.37) * 0.45 * amp
+      + (secName === 'SKY RING' ? 0.9 * amp : 0)
+      + (secName === 'NO TRICK' ? 0.55 * amp : 0) + pulse * 0.06;
+    camera.lookAt(lookX, lookY, -2.0);
+    if (secret.glitch > 0.02) {
+      camera.position.x += (Math.random() - 0.5) * secret.glitch * 0.3;
+      camera.position.y += (Math.random() - 0.5) * secret.glitch * 0.2;
+    }
+    return (Math.sin(t * 0.47) * rollBase + Math.sin(t * 0.91 + 0.4) * 0.018
+      + (secret.glitch > 0.02 ? (Math.random() - 0.5) * secret.glitch * 0.06 : 0)) * amp;
+  }
+
   // ------------------------------------------------------------ city skyline
   // A pair of parallax skyline planes. They are procedural textures, so the
   // whole city is only two draw calls; it scrolls behind the field for the
@@ -3622,6 +4249,7 @@ export function createScene(canvasEl) {
     if (boss.theme === 'seculo') return SECULO_LANE_COLORS;
     if (boss.theme === 'eclipse') return ECLIPSE_LANE_COLORS;
     if (boss.theme === 'sayno') return SAYNO_LANE_COLORS;
+    if (boss.theme === 'no-trick-left') return SECRET_LANE_COLORS;
     return LANE_COLORS;
   }
 
@@ -3633,9 +4261,11 @@ export function createScene(canvasEl) {
     else if (boss.theme === 'seculo') boss.palette = 'seculo';
     else if (boss.theme === 'eclipse') boss.palette = 'eclipse';
     else if (boss.theme === 'sayno') boss.palette = 'sayno';
+    else if (boss.theme === 'no-trick-left') boss.palette = 'secret';
     else boss.palette = 'normal';
     const pure = boss.palette === 'sleeve' || boss.palette === 'planet'
       || boss.palette === 'seculo' || boss.palette === 'eclipse' || boss.palette === 'sayno'
+      || boss.palette === 'secret'
       || (boss.active && boss.theme === 'intention');
     const secColor = state.section?.color;
     for (let i = 0; i < 8; i++) {
@@ -3652,7 +4282,8 @@ export function createScene(canvasEl) {
       : theme === 'sleeve' ? 'sleeve'
       : theme === 'seculo' ? 'seculo'
       : theme === 'eclipse' ? 'eclipse'
-      : theme === 'sayno' ? 'sayno' : 'untouchable';
+      : theme === 'sayno' ? 'sayno'
+      : theme === 'no-trick-left' ? 'no-trick-left' : 'untouchable';
     const themeChanged = boss.theme !== nextTheme;
     boss.theme = nextTheme;
     const isIntent = nextTheme === 'intention';
@@ -3969,6 +4600,7 @@ export function createScene(canvasEl) {
 
   function bossGlitch(power = 1) {
     boss.glitch = Math.min(1.5, boss.glitch + power);
+    if (boss.theme === 'no-trick-left') secret.glitch = Math.min(1.4, secret.glitch + power * 0.7);
     boss.windBoost = Math.min(2.4, boss.windBoost + power * 0.7);
     state.shake = Math.min(0.24, state.shake + power * 0.035);
     state.zoomKick = Math.min(1.5, state.zoomKick + power * 0.3);
@@ -3987,6 +4619,7 @@ export function createScene(canvasEl) {
 
   function bossTick(hand = 'fast', power = 1) {
     boss.handKick = Math.max(boss.handKick, 0.35 + power * 0.55);
+    if (boss.theme === 'no-trick-left') secret.kick = Math.max(secret.kick, 0.35 + power * 0.55);
     boss.hubKick = Math.max(boss.hubKick, 0.25 + power * 0.4);
     if (boss.theme === 'intention') intention.beat(power);
     if (power > 0.9 && boss.clockFade > 0.3) {
@@ -4674,6 +5307,7 @@ export function createScene(canvasEl) {
   function pulseFx(power = 1) {
     state.energyPulse = Math.min(1.5, state.energyPulse + 0.35 * power);
     state.shake = Math.min(0.18, state.shake + 0.008 * power);
+    if (boss.theme === 'no-trick-left') secret.kick = Math.max(secret.kick, 0.3 + power * 0.55);
     if (boss.active && boss.theme === 'intention') intention.beat(power * 0.85);
     if (boss.palette === 'seculo' && !boss.active) {
       seculo.kick = Math.max(seculo.kick, 0.42 + power * 0.46);
@@ -4878,12 +5512,15 @@ export function createScene(canvasEl) {
       bloom.strength = Math.min(bloom.strength, 0.48);
     } else if (boss.theme === 'sayno') {
       bloom.strength = Math.min(bloom.strength, 0.42);
+    } else if (boss.theme === 'no-trick-left') {
+      bloom.strength = Math.min(bloom.strength, 0.46);
     }
     updateBoss(dt, t);
     updatePlanet(dt, t, pulse, beatPhase);
     updateSeculo(dt, t, pulse, beatPhase);
     updateEclipse(dt, t, pulse, beatPhase);
     updateSayno(dt, t, pulse, beatPhase);
+    updateSecret(dt, t, pulse);
 
     // stage motion
     stage.position.y = v.y + Math.sin(t * 0.65) * 0.035
@@ -5042,6 +5679,19 @@ export function createScene(canvasEl) {
         camera.position.y += (Math.random() - .5) * state.shake;
         state.shake *= Math.exp(-dt * 10);
       }
+    } else if (boss.theme === 'no-trick-left') {
+      // Autonomous secret camera score, then the gameplay framing guard so
+      // the lanes stay readable no matter where the orbit drifts.
+      const roll = secretCamera(t, state.pulse);
+      camera.fov += ((state.portrait ? 52 : 46) - camera.fov) * (1 - Math.exp(-dt * 3));
+      camera.updateProjectionMatrix();
+      if (state.playing) bossPlayFraming(roll, dt);
+      camera.rotation.z += roll;
+      if (state.shake > 0.0005) {
+        camera.position.x += (Math.random() - .5) * state.shake;
+        camera.position.y += (Math.random() - .5) * state.shake;
+        state.shake *= Math.exp(-dt * 10);
+      }
     } else {
       const camX = state.mouse.x * 0.55;
       const camY = v.camY + state.mouse.y * 0.18;
@@ -5085,7 +5735,8 @@ export function createScene(canvasEl) {
       bgRings[i].rotation.y += dt * 0.008;
     }
     state.city += (state.cityTarget - state.city) * (1 - Math.exp(-dt * 1.6));
-    cityGroup.visible = state.city > 0.012;
+    const secretActive = !boss.active && boss.theme === 'no-trick-left';
+    cityGroup.visible = state.city > 0.012 && !secretActive;
     if (cityGroup.visible) {
       cityGroup.position.x = state.mouse.x * 1.4;
       for (let i = 0; i < cityLayers.length; i++) {
@@ -5269,7 +5920,8 @@ export function createScene(canvasEl) {
         : theme === 'sleeve' ? 'sleeve'
         : theme === 'seculo' ? 'seculo'
         : theme === 'eclipse' ? 'eclipse'
-        : theme === 'sayno' ? 'sayno' : 'untouchable';
+        : theme === 'sayno' ? 'sayno'
+        : theme === 'no-trick-left' ? 'no-trick-left' : 'untouchable';
       applyBossPalette();
     },
     setClock, clockTick, clockReset,

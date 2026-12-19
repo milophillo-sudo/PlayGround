@@ -15,14 +15,14 @@ const TIERS = {
   A: {
     a: '#ffd0f0', b: '#ff6bcb', c: '#b78cff', d: '#ff5fd2', glow: '#ff5fd2', accent: '#ffd6f2',
   },
+  'A+': {
+    a: '#ffffff', b: '#d8efff', c: '#9bc7ff', d: '#eef8ff', glow: '#bfe4ff', accent: '#ffffff',
+  },
   B: {
     a: '#d9fbff', b: '#5ee7ff', c: '#4f7cff', d: '#5ee7ff', glow: '#5ee7ff', accent: '#e3fcff',
   },
-  C: {
-    a: '#fff0c2', b: '#ffc45c', c: '#ff7a59', d: '#ffb347', glow: '#ffb347', accent: '#ffe9bd',
-  },
-  D: {
-    a: '#e8edff', b: '#98abff', c: '#5b6cff', d: '#8fa7ff', glow: '#8fa7ff', accent: '#eef1ff',
+  'B+': {
+    a: '#f7fbff', b: '#c2dcff', c: '#7aa8ff', d: '#dbeaff', glow: '#93c2ff', accent: '#f2faff',
   },
   F: {
     a: '#ffd0d8', b: '#ff5c82', c: '#b3123d', d: '#ff4e75', glow: '#ff4e75', accent: '#ffe0e6',
@@ -107,6 +107,22 @@ const GLYPHS = {
       <path d="M58 144 H78 M146 144 H172" stroke="${t.accent}" stroke-width="2.4" opacity=".85"/>
       <circle cx="110" cy="48" r="3" fill="${t.accent}"/>
     </g>`,
+  'A+': (id, t) => `
+    ${frame(id)}
+    <g class="rg-main" transform="translate(2 0) scale(.82 1)">
+      <path fill-rule="evenodd" d="M110 18 L30 152 H72 L84 124 H136 L148 152 H190 Z
+        M110 64 L90 100 H130 Z"
+        fill="url(#${id}-main)" stroke="url(#${id}-acc)" stroke-width="2.5" stroke-linejoin="miter"/>
+      <path d="M110 18 L30 152 H52 L104 52 Z" fill="${t.accent}" opacity=".3"/>
+      <path d="M84 124 H136" stroke="#050712" stroke-width="5" opacity=".42"/>
+      <path d="M58 144 H78 M146 144 H172" stroke="${t.accent}" stroke-width="2.4" opacity=".88"/>
+      <circle cx="110" cy="48" r="3" fill="${t.accent}"/>
+    </g>
+    <g class="rg-plus" transform="translate(199 86)">
+      <path d="M0 -32V32M-24 0H24" stroke="url(#${id}-plus)" stroke-width="14" stroke-linecap="square"/>
+      <path d="M0 -32V32M-24 0H24" stroke="#fff" stroke-width="2.6" opacity=".68"/>
+      <circle cx="0" cy="0" r="6" fill="#070b1f" stroke="${t.accent}" stroke-width="1.8"/>
+    </g>`,
   B: (id, t) => `
     ${frame(id)}
     <g class="rg-main">
@@ -119,27 +135,22 @@ const GLYPHS = {
       <path d="M60 34 H70 M60 124 H70" stroke="${t.accent}" stroke-width="2.4" opacity=".9"/>
       <circle cx="158" cy="84" r="3.2" fill="${t.accent}"/>
     </g>`,
-  C: (id, t) => `
+  'B+': (id, t) => `
     ${frame(id)}
-    <g class="rg-main">
-      <path d="M180 42 L142 24 H76 L42 54 V116 L76 148 H142 L180 130"
-        fill="none" stroke="url(#${id}-main)" stroke-width="27" stroke-linejoin="miter"/>
-      <path d="M180 42 L142 24 H76 L42 54 V116 L76 148 L180 130"
-        fill="none" stroke="${t.accent}" stroke-width="3" opacity=".55"/>
-      <path d="M170 48 H146 M170 124 H146" stroke="#050712" stroke-width="5" opacity=".4"/>
-      <rect x="166" y="78" width="20" height="12" fill="${t.accent}" opacity=".82"/>
-      <circle cx="58" cy="84" r="3.2" fill="${t.accent}"/>
-    </g>`,
-  D: (id, t) => `
-    ${frame(id)}
-    <g class="rg-main">
-      <path fill-rule="evenodd" d="M42 26 H112 L176 58 V112 L112 148 H42 Z
-        M86 54 V120 H110 L140 102 V70 L110 54 Z"
+    <g class="rg-main" transform="translate(2 0) scale(.82 1)">
+      <path fill-rule="evenodd" d="M44 24 H128 L170 48 V72 L146 88 L176 108 V138 L136 154 H44 Z
+        M84 50 V74 H122 L136 64 V58 L122 50 Z
+        M84 104 V130 H128 L142 120 V114 L128 104 Z"
         fill="url(#${id}-main)" stroke="url(#${id}-acc)" stroke-width="2.5" stroke-linejoin="miter"/>
-      <path d="M42 26 H64 V148 H42 Z" fill="${t.accent}" opacity=".24"/>
-      <path d="M154 62 V108" stroke="${t.accent}" stroke-width="2.5" opacity=".85"/>
-      <path d="M56 36 H68 M56 136 H68" stroke="${t.accent}" stroke-width="2.2"/>
-      <circle cx="162" cy="58" r="2.8" fill="${t.accent}"/>
+      <path d="M44 24 H66 V154 H44 Z" fill="${t.accent}" opacity=".28"/>
+      <path d="M98 28 V150" stroke="#050712" stroke-width="3.4" opacity=".28"/>
+      <path d="M60 34 H70 M60 124 H70" stroke="${t.accent}" stroke-width="2.4" opacity=".92"/>
+      <circle cx="158" cy="84" r="3.2" fill="${t.accent}"/>
+    </g>
+    <g class="rg-plus" transform="translate(198 86)">
+      <path d="M0 -31V31M-23 0H23" stroke="url(#${id}-plus)" stroke-width="14" stroke-linecap="square"/>
+      <path d="M0 -31V31M-23 0H23" stroke="#fff" stroke-width="2.5" opacity=".64"/>
+      <circle cx="0" cy="0" r="6" fill="#070b1f" stroke="${t.accent}" stroke-width="1.8"/>
     </g>`,
   F: (id, t) => `
     ${frame(id)}
@@ -157,7 +168,10 @@ export function rankGlyph(rank) {
   const key = TIERS[rank] ? rank : 'S';
   const t = TIERS[key];
   const id = `rg${++seq}`;
-  const cls = key === 'S+' ? 'splus' : key.toLowerCase();
+  const cls = key === 'S+' ? 'splus'
+    : key === 'A+' ? 'aplus'
+    : key === 'B+' ? 'bplus'
+    : key.toLowerCase();
   const rainbow = key === 'P';
   const mainStops = rainbow
     ? ['#ff4d6d', '#ff9a4d', '#ffe66d', '#6dffb0', '#55e6ff', '#6b8dff', '#b07cff', '#ff6bd6']
@@ -165,18 +179,16 @@ export function rankGlyph(rank) {
   const accStops = rainbow
     ? ['#ff6b8a', '#ffd166', '#6dffb0', '#5ee7ff', '#b388ff', '#ff8ad8']
     : [t.a, t.glow, t.c];
+  const plusStops = key === 'S+'
+    ? ['#fff6c8', '#ffd166', '#ff7ad9', '#65e5ff']
+    : [t.a, t.glow, t.b, t.c];
   const stopTags = (stops) => stops.map((color, i) =>
     `<stop offset="${(i / (stops.length - 1)).toFixed(3)}" stop-color="${color}"/>`).join('');
   return `<svg class="rank-glyph rg-${cls}" viewBox="0 0 222 170" role="img" aria-label="Rank ${key}" xmlns="http://www.w3.org/2000/svg">
     <defs>
       <linearGradient id="${id}-main" x1="0" y1="0" x2="1" y2="1">${stopTags(mainStops)}</linearGradient>
       <linearGradient id="${id}-acc" x1="0" y1="0" x2="1" y2="0">${stopTags(accStops)}</linearGradient>
-      <linearGradient id="${id}-plus" x1="0" y1="0" x2="1" y2="1">
-        <stop offset="0" stop-color="#fff6c8"/>
-        <stop offset=".45" stop-color="#ffd166"/>
-        <stop offset=".75" stop-color="#ff7ad9"/>
-        <stop offset="1" stop-color="#65e5ff"/>
-      </linearGradient>
+      <linearGradient id="${id}-plus" x1="0" y1="0" x2="1" y2="1">${stopTags(plusStops)}</linearGradient>
       <filter id="${id}-blur" x="-30%" y="-30%" width="160%" height="160%">
         <feGaussianBlur stdDeviation="7"/>
       </filter>
