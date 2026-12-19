@@ -270,7 +270,9 @@ function readBestMap() {
         : best.acc >= 96 ? 'A+'
         : best.acc >= 93 ? 'A'
         : best.acc >= 90 ? 'B+'
-        : best.acc >= 86 ? 'B' : 'F';
+        : best.acc >= 86 ? 'B'
+        : best.acc >= 76 ? 'C'
+        : best.acc >= 50 ? 'D' : 'F';
     }
   }
   // Persist the migrated/merged map under v2; the legacy key is left intact
@@ -633,7 +635,7 @@ function setChaosMode(on) {
 }
 
 function isCleared(best) {
-  return !!best && (best.acc || 0) >= 86;
+  return !!best && (best.acc || 0) >= 50;
 }
 
 function renderSecretCard() {
@@ -1918,6 +1920,8 @@ function rankFor(acc, judged, full = false, score = 0) {
   if (acc >= 93) return 'A';
   if (acc >= 90) return 'B+';
   if (acc >= 86) return 'B';
+  if (acc >= 76) return 'C';
+  if (acc >= 50) return 'D';
   return 'F';
 }
 
@@ -2272,7 +2276,7 @@ function finishGame(failed = false) {
   const runScore = scoreFor();
   const rank = rankFor(acc, stats.judged, full, runScore);
   const scored = runScore > 0 && !failed;
-  const cleared = scored && (full || acc >= 86);
+  const cleared = scored && (full || acc >= 50);
   const autoplayRun = settings.autoplay;
   // Only NO FAIL and autoplay are assistance: they make the run easier or
   // play it for the player, so they never touch personal bests or progress.

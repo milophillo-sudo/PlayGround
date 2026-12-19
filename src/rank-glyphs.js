@@ -24,6 +24,12 @@ const TIERS = {
   'B+': {
     a: '#f7fbff', b: '#c2dcff', c: '#7aa8ff', d: '#dbeaff', glow: '#93c2ff', accent: '#f2faff',
   },
+  C: {
+    a: '#e9ffe9', b: '#6dff9b', c: '#12b76a', d: '#a8ffbe', glow: '#42ff8f', accent: '#eafff0',
+  },
+  D: {
+    a: '#e8edff', b: '#98abff', c: '#5b6cff', d: '#8fa7ff', glow: '#8fa7ff', accent: '#eef1ff',
+  },
   F: {
     a: '#ffd0d8', b: '#ff5c82', c: '#b3123d', d: '#ff4e75', glow: '#ff4e75', accent: '#ffe0e6',
   },
@@ -151,6 +157,28 @@ const GLYPHS = {
       <path d="M0 -31V31M-23 0H23" stroke="url(#${id}-plus)" stroke-width="14" stroke-linecap="square"/>
       <path d="M0 -31V31M-23 0H23" stroke="#fff" stroke-width="2.5" opacity=".64"/>
       <circle cx="0" cy="0" r="6" fill="#070b1f" stroke="${t.accent}" stroke-width="1.8"/>
+    </g>`,
+  C: (id, t) => `
+    ${frame(id)}
+    <g class="rg-main">
+      <path d="M180 42 L142 24 H76 L42 54 V116 L76 148 H142 L180 130"
+        fill="none" stroke="url(#${id}-main)" stroke-width="27" stroke-linejoin="miter"/>
+      <path d="M180 42 L142 24 H76 L42 54 V116 L76 148 L180 130"
+        fill="none" stroke="${t.accent}" stroke-width="3" opacity=".55"/>
+      <path d="M170 48 H146 M170 124 H146" stroke="#050712" stroke-width="5" opacity=".4"/>
+      <rect x="166" y="78" width="20" height="12" fill="${t.accent}" opacity=".82"/>
+      <circle cx="58" cy="84" r="3.2" fill="${t.accent}"/>
+    </g>`,
+  D: (id, t) => `
+    ${frame(id)}
+    <g class="rg-main">
+      <path fill-rule="evenodd" d="M42 26 H112 L176 58 V112 L112 148 H42 Z
+        M86 54 V120 H110 L140 102 V70 L110 54 Z"
+        fill="url(#${id}-main)" stroke="url(#${id}-acc)" stroke-width="2.5" stroke-linejoin="miter"/>
+      <path d="M42 26 H64 V148 H42 Z" fill="${t.accent}" opacity=".24"/>
+      <path d="M154 62 V108" stroke="${t.accent}" stroke-width="2.5" opacity=".85"/>
+      <path d="M56 36 H68 M56 136 H68" stroke="${t.accent}" stroke-width="2.2"/>
+      <circle cx="162" cy="58" r="2.8" fill="${t.accent}"/>
     </g>`,
   F: (id, t) => `
     ${frame(id)}
