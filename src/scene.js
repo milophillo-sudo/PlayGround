@@ -5963,6 +5963,7 @@ export function createScene(canvasEl) {
         secret.kick = 0;
         secret.glitch = Math.max(secret.glitch, 0.25);
         noteRoot.visible = false;
+        laneRoot.visible = false;
       } else if (boss.theme === 'no-trick-left') {
         noteRoot.visible = true;
       }

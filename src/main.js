@@ -641,6 +641,10 @@ function renderSecretCard() {
   if (!card) return;
   card.hidden = !secretUnlocked;
   card.setAttribute('aria-hidden', String(!secretUnlocked));
+  // Keep the picker count in step with the cards that can actually be browsed.
+  const visibleCount = TRACKS.filter((track) => !track.secret || secretUnlocked).length;
+  const count = $('trackCount');
+  if (count) count.textContent = String(visibleCount).padStart(2, '0');
 }
 
 function renderBest() {
@@ -2699,8 +2703,6 @@ function applyTrackUI() {
   if (dom.featureDifficulty) dom.featureDifficulty.textContent = chaos ? 'CHAOS' : formatChartDifficulty(chart);
   if (dom.featureBlurb) dom.featureBlurb.textContent = chaos ? '1200 notes · 150 holds · 204.5s DAWN' : t.blurb;
   if (dom.featureLanes) dom.featureLanes.textContent = chaos ? '8 · 6 · 4' : t.laneLabel;
-  const count = $('trackCount');
-  if (count) count.textContent = String(TRACKS.length).padStart(2, '0');
   document.body.classList.toggle('boss-track', !!t.boss);
   document.body.classList.toggle('chaos-mode', chaos);
   const canChaos = t.id === 'intention';
