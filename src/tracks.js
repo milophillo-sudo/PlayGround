@@ -10,6 +10,7 @@ import { CHART as seculo } from './charts/seculo.js';
 import { CHART as eclipse } from './charts/eclipse.js';
 import { CHART as iMustSayNo } from './charts/i-must-say-no.js';
 import { CHART as noTrickLeft } from './charts/no-trick-left.js';
+import { CHART as sixtyIn } from './charts/60-in.js';
 
 // Track metadata is intentionally separate from the generated chart: the menu
 // can show a track before its audio has been decoded.
@@ -206,6 +207,24 @@ export const TRACKS = [
     fadeStart: 111.5,
     fadeEnd: 115.8,
     preview: [93.5, 109.5],
+  },
+  {
+    id: '60-in',
+    title: '60 IN',
+    shortTitle: '60 IN',
+    artist: 'SPIN ETERNALLY',
+    bpm: 112.35,
+    bpmLabel: '112 BPM',
+    duration: 228.4089342403628,
+    audio: './audio/spin-eternally.mp3',
+    laneLabel: '1 · 2 · 3 · 4 · 5',
+    blurb: 'Dizzy chibi REI • lollipop chaos • 5-lane sugar storm',
+    accent: '#ff7ad9',
+    chart: sixtyIn,
+    theme: '60-in',
+    fadeStart: 219.895,
+    fadeEnd: 223.895,
+    preview: [154.2, 170.2],
   },
 ];
 

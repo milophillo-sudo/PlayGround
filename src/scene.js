@@ -60,6 +60,14 @@ const SECRET_LANE_COLORS = [
   '#b80028', '#ff3557', '#ff93a5', '#ffdfe4',
 ];
 
+// 60 IN: lollipop candy stripes. Playable compact lanes 0..4 map onto physical
+// lanes 1..5 so the five-lane field stays centred while outer slots hold the
+// pink and mint candy edges.
+const SIXTY_IN_LANE_COLORS = [
+  '#ff9be3', '#ff7ad9', '#ffd166', '#62f2ff',
+  '#b79cff', '#7dffb2', '#ffb06e', '#ffe6a8',
+];
+
 const SPACING = 1.75;
 const ARC = 0.015;
 
@@ -1433,6 +1441,95 @@ function saynoFloorTexture() {
   return tex(c);
 }
 
+// 60 IN: glossy spiral lollipops used as the looping background candy storm.
+function lollipopTexture(base, light, dark) {
+  const [c, x] = canvas(512, 512);
+  // stick
+  const stick = x.createLinearGradient(236, 0, 282, 0);
+  stick.addColorStop(0, '#f8e7c2');
+  stick.addColorStop(0.5, '#fffaf0');
+  stick.addColorStop(1, '#c99a58');
+  x.fillStyle = stick;
+  x.beginPath(); x.roundRect(238, 292, 36, 208, 18); x.fill();
+  x.strokeStyle = 'rgba(80,45,22,.35)'; x.lineWidth = 4;
+  x.beginPath(); x.roundRect(238, 292, 36, 208, 18); x.stroke();
+  x.fillStyle = 'rgba(255,255,255,.55)';
+  x.beginPath(); x.roundRect(247, 300, 8, 176, 4); x.fill();
+
+  // candy disc
+  const cy = 196, r = 136;
+  const g = x.createRadialGradient(210, 146, 12, 256, 204, r * 1.12);
+  g.addColorStop(0, light);
+  g.addColorStop(0.42, base);
+  g.addColorStop(1, dark);
+  x.save();
+  x.shadowColor = light; x.shadowBlur = 34;
+  x.fillStyle = g;
+  x.beginPath(); x.arc(256, cy, r, 0, Math.PI * 2); x.fill();
+  x.restore();
+
+  // swirl clipped to the disc
+  x.save();
+  x.beginPath(); x.arc(256, cy, r - 4, 0, Math.PI * 2); x.clip();
+  x.lineCap = 'round';
+  const spiral = (offset, width, color) => {
+    x.beginPath();
+    for (let i = 0; i <= 260; i++) {
+      const u = i / 260;
+      const a = offset + u * Math.PI * 2 * 4.6;
+      const rr = 8 + u * (r - 14);
+      const px = 256 + Math.cos(a) * rr;
+      const py = cy + Math.sin(a) * rr;
+      if (i === 0) x.moveTo(px, py); else x.lineTo(px, py);
+    }
+    x.strokeStyle = color; x.lineWidth = width; x.stroke();
+  };
+  spiral(0.4, 24, 'rgba(70,25,60,.22)');
+  spiral(0.4, 18, 'rgba(255,250,240,.88)');
+  spiral(2.7, 14, 'rgba(255,250,240,.55)');
+  x.restore();
+
+  // rim, shine and sparkle
+  x.strokeStyle = 'rgba(255,255,255,.72)'; x.lineWidth = 8;
+  x.beginPath(); x.arc(256, cy, r - 4, 0, Math.PI * 2); x.stroke();
+  x.fillStyle = 'rgba(255,255,255,.44)';
+  x.beginPath(); x.ellipse(208, 142, 42, 19, -0.58, 0, Math.PI * 2); x.fill();
+  x.fillStyle = 'rgba(255,255,255,.9)';
+  x.beginPath(); x.arc(320, 110, 7, 0, Math.PI * 2); x.fill();
+  return tex(c);
+}
+
+function candySwirlTexture() {
+  const [c, x] = canvas(512, 512);
+  x.translate(256, 256);
+  x.lineCap = 'round';
+  const draw = (color, width, blur, turns, start) => {
+    x.save();
+    x.strokeStyle = color; x.lineWidth = width;
+    x.shadowColor = '#fff'; x.shadowBlur = blur;
+    x.beginPath();
+    const steps = 360;
+    for (let i = 0; i <= steps; i++) {
+      const u = i / steps;
+      const a = start + u * Math.PI * 2 * turns;
+      const rr = 12 + u * 226;
+      const px = Math.cos(a) * rr, py = Math.sin(a) * rr;
+      if (i === 0) x.moveTo(px, py); else x.lineTo(px, py);
+    }
+    x.stroke();
+    x.restore();
+  };
+  draw('rgba(255,255,255,.9)', 20, 22, 3.6, 0);
+  draw('rgba(255,255,255,.32)', 8, 10, 5.2, Math.PI);
+  x.fillStyle = 'rgba(255,255,255,.9)';
+  for (let i = 0; i < 10; i++) {
+    const a = i * 2.39996;
+    const rr = 70 + (i % 5) * 34;
+    x.beginPath(); x.arc(Math.cos(a) * rr, Math.sin(a) * rr, 4 + (i % 3) * 2, 0, Math.PI * 2); x.fill();
+  }
+  return tex(c);
+}
+
 // ---------------------------------------------------------------- scene
 export function createScene(canvasEl) {
   const isMobile = matchMedia('(pointer: coarse)').matches;
@@ -1475,6 +1572,12 @@ export function createScene(canvasEl) {
     eclipseKeys: eclipseKeyTexture(),
     saynoTape: saynoTapeTexture(), saynoBanner: saynoBannerTexture(),
     saynoEyes: saynoEyesTexture(), saynoFloor: saynoFloorTexture(),
+    lollipopPink: lollipopTexture('#ff6fce', '#ffe0f7', '#a3268d'),
+    lollipopGold: lollipopTexture('#ffc94f', '#fff6c7', '#c97418'),
+    lollipopCyan: lollipopTexture('#4fe5ff', '#e2fbff', '#2373c9'),
+    lollipopViolet: lollipopTexture('#9b7cff', '#efe6ff', '#4d2eb8'),
+    lollipopMint: lollipopTexture('#62f2b5', '#e5fff2', '#1b9a78'),
+    candySwirl: candySwirlTexture(),
     gothicA: gothicWindowTexture(1), gothicB: gothicWindowTexture(2),
     rose: roseWindowTexture(), bossClock: bossClockTexture(), bossBack: bossClockBackTexture(),
     bossFloor: bossFloorTexture(), naveSide: naveWallTexture(3), naveEnd: naveWallTexture(7),
@@ -2756,6 +2859,265 @@ export function createScene(canvasEl) {
     sayno.dustMat.opacity = f * (0.42 + pulse * 0.16 + kick * 0.16);
   }
 
+  // ------------------------------------------------------------ 60 IN stage
+  // A candy storm for the 60 IN chart: spinning lollipops, neon spirals and
+  // the original dizzy chibi REI loop through the back of the field while
+  // pastel washes pulse with the section beat. Everything fades in only for
+  // this theme so every other track keeps its own backdrop untouched.
+  const sixtyInRoot = new THREE.Group();
+  sixtyInRoot.name = 'sixtyInStage';
+  sixtyInRoot.visible = false;
+  bg.add(sixtyInRoot);
+  const sixtyIn = {
+    target: 0, fade: 0, kick: 0, wasActive: false, prevBeatPhase: 0,
+    bgBase: new THREE.Color(0x03030b),
+    bgTint: new THREE.Color(0x2d1046),
+    fogTint: new THREE.Color(0x24103b),
+    colorTmp: new THREE.Color(),
+  };
+  const sixtyInHaze = [];
+  const sixtyInSwirls = [];
+  const sixtyInLollipops = [];
+  const sixtyInChibis = [];
+  const sixtyInSparks = [];
+
+  const hazeDefs = [
+    [-17.5, 10.8, -36, 48, 0xff5fb8, 0.2, 0.0],
+    [17.5, 12.2, -37, 50, 0x5ee7ff, 0.18, 1.7],
+    [0.5, 17.2, -42, 44, 0xffd166, 0.13, 3.1],
+    [-5.5, 2.0, -29, 36, 0xb68cff, 0.12, 4.4],
+  ];
+  for (const [x, y, z, size, color, base, phase] of hazeDefs) {
+    const mat = new THREE.SpriteMaterial({
+      map: TEX.glow, color, transparent: true, opacity: 0,
+      depthWrite: false, depthTest: false, blending: THREE.AdditiveBlending, fog: false,
+    });
+    const sprite = new THREE.Sprite(mat);
+    sprite.position.set(x, y, z);
+    sprite.scale.set(size, size, 1);
+    sprite.renderOrder = -8;
+    sixtyInRoot.add(sprite);
+    sixtyInHaze.push({ sprite, mat, x, size, base, phase });
+  }
+
+  const swirlDefs = [
+    [-14.6, 8.7, -32, 22, 0xff7ad9, 0.18, 0.21, 0.2],
+    [15.4, 12.1, -34, 24, 0x62f2ff, 0.16, -0.17, 1.8],
+    [0.8, 4.0, -29, 20, 0xffd166, 0.12, 0.14, 3.2],
+    [-9.8, 15.4, -38, 18, 0xb79cff, 0.14, -0.12, 4.1],
+    [11.2, 2.2, -26, 16, 0x7dffb2, 0.13, 0.18, 5.3],
+  ];
+  for (const [x, y, z, size, color, base, spin, phase] of swirlDefs) {
+    const mat = new THREE.SpriteMaterial({
+      map: TEX.candySwirl, color, transparent: true, opacity: 0,
+      depthWrite: false, depthTest: false, blending: THREE.AdditiveBlending, fog: false,
+    });
+    const sprite = new THREE.Sprite(mat);
+    sprite.position.set(x, y, z);
+    sprite.scale.set(size, size, 1);
+    sprite.renderOrder = -7;
+    sixtyInRoot.add(sprite);
+    sixtyInSwirls.push({ sprite, mat, x, size, base, spin, phase });
+  }
+
+  const lolliMaps = [
+    TEX.lollipopPink, TEX.lollipopGold, TEX.lollipopCyan,
+    TEX.lollipopViolet, TEX.lollipopMint,
+  ];
+  // x, y, z, size, map, phase, spin, drift, tilt
+  const lolliDefs = [
+    [-17.2, 4.2, -24, 8.2, 0, 0.2, 0.3, 0.26, 0.32],
+    [17.4, 6.2, -25, 8.8, 2, 1.4, -0.26, 0.22, -0.34],
+    [-12.2, 13.8, -31, 6.0, 1, 2.7, 0.34, 0.18, 0.28],
+    [12.0, 14.9, -30, 6.6, 3, 3.8, -0.3, 0.2, -0.3],
+    [-6.8, 2.2, -20, 4.8, 4, 4.6, 0.38, 0.14, 0.22],
+    [7.2, 1.7, -21, 5.1, 0, 5.5, -0.35, 0.16, -0.24],
+    [-19.2, 10.6, -28, 4.6, 2, 0.9, 0.42, 0.12, -0.3],
+    [19.8, 2.8, -24, 5.0, 1, 2.2, -0.4, 0.16, 0.3],
+    [-8.8, 16.6, -36, 4.1, 4, 3.3, 0.3, 0.14, -0.18],
+    [8.6, 17.0, -37, 4.3, 0, 5.9, -0.32, 0.15, 0.2],
+    [-21.0, 5.4, -30, 3.6, 3, 1.1, 0.45, 0.18, 0.26],
+    [21.2, 9.0, -31, 3.8, 4, 4.1, -0.44, 0.17, -0.26],
+  ];
+  for (const [x, y, z, size, mapIndex, phase, spin, drift, tilt] of lolliDefs) {
+    const mat = new THREE.SpriteMaterial({
+      map: lolliMaps[mapIndex % lolliMaps.length], transparent: true, opacity: 0,
+      depthWrite: false, depthTest: false, fog: false,
+    });
+    const sprite = new THREE.Sprite(mat);
+    sprite.position.set(x, y, z);
+    sprite.scale.set(size, size, 1);
+    sprite.renderOrder = -5;
+    sixtyInRoot.add(sprite);
+    sixtyInLollipops.push({
+      sprite, mat, home: new THREE.Vector3(x, y, z),
+      size, phase, spin, drift, tilt,
+    });
+  }
+
+  // The original dizzy chibi REI art ships as a transparent vector sprite.
+  const chibiTex = new THREE.TextureLoader().load('./art/rei-chibi-dizzy.svg');
+  chibiTex.colorSpace = THREE.SRGBColorSpace;
+  const chibiDefs = [
+    { x: -14.2, y: 9.1, z: -27, w: 8.8, phase: 0.0, dir: 1, speed: 1.58, halo: 0xffd166 },
+    { x: 14.3, y: 10.0, z: -29, w: 6.8, phase: 2.1, dir: -1, speed: 1.42, halo: 0x62f2ff },
+  ];
+  for (const spec of chibiDefs) {
+    const haloMat = new THREE.SpriteMaterial({
+      map: TEX.ring, color: spec.halo, transparent: true, opacity: 0,
+      depthWrite: false, depthTest: false, blending: THREE.AdditiveBlending, fog: false,
+    });
+    const halo = new THREE.Sprite(haloMat);
+    halo.position.set(spec.x, spec.y, spec.z - 0.2);
+    halo.scale.set(spec.w * 1.42, spec.w * 1.42, 1);
+    halo.renderOrder = -6;
+    sixtyInRoot.add(halo);
+    const mat = new THREE.SpriteMaterial({
+      map: chibiTex, transparent: true, opacity: 0,
+      depthWrite: false, depthTest: false, fog: false,
+    });
+    const sprite = new THREE.Sprite(mat);
+    sprite.position.set(spec.x, spec.y, spec.z);
+    sprite.scale.set(spec.w, spec.w * (4 / 3), 1);
+    sprite.renderOrder = -4;
+    sixtyInRoot.add(sprite);
+    sixtyInChibis.push({ sprite, mat, ...spec, halo, haloMat, h: spec.w * (4 / 3) });
+  }
+
+  const sparkColors = [0xff7ad9, 0xffd166, 0x62f2ff, 0xb79cff, 0x7dffb2, 0xffffff];
+  for (let i = 0; i < 30; i++) {
+    const mat = new THREE.SpriteMaterial({
+      map: TEX.star, color: sparkColors[i % sparkColors.length], transparent: true,
+      opacity: 0, depthWrite: false, depthTest: false, blending: THREE.AdditiveBlending, fog: false,
+    });
+    const sprite = new THREE.Sprite(mat);
+    sprite.renderOrder = -3;
+    sixtyInRoot.add(sprite);
+    sixtyInSparks.push({
+      sprite, mat,
+      cx: i % 2 ? 11.2 : -11.2,
+      cy: 5.0 + (i % 7) * 1.7,
+      z: -21 - (i % 4) * 3,
+      radius: 3.1 + (i % 5) * 1.25,
+      angle: i * 2.39996,
+      speed: (i % 2 ? -1 : 1) * (0.17 + (i % 5) * 0.035),
+      size: 0.5 + (i % 4) * 0.2,
+      phase: i * 1.37,
+    });
+  }
+
+  function updateSixtyIn(dt, t, pulse, beatPhase) {
+    const active = !boss.active && boss.theme === '60-in';
+    if (!active) {
+      if (sixtyIn.wasActive) {
+        sixtyInRoot.visible = false;
+        const otherTheme = boss.theme === 'eclipse' || boss.theme === 'sayno'
+          || boss.theme === 'seculo' || boss.theme === 'no-trick-left';
+        if (!otherTheme) {
+          scene.background.setHex(0x03030b);
+          scene.fog.color.setHex(0x03030b);
+          scene.fog.density = 0.0115;
+        }
+        sixtyIn.wasActive = false;
+      }
+      sixtyIn.fade = 0;
+      sixtyIn.target = 0;
+      sixtyIn.kick = 0;
+      sixtyInRoot.visible = false;
+      return;
+    }
+    sixtyIn.wasActive = true;
+    sixtyIn.target = 1;
+    sixtyIn.fade += (1 - sixtyIn.fade) * (1 - Math.exp(-dt * 2.6));
+    sixtyIn.kick *= Math.exp(-dt * 4.2);
+    const f = sixtyIn.fade;
+    sixtyInRoot.visible = f > 0.004;
+    if (!sixtyInRoot.visible) return;
+
+    // Own the backdrop while active: hide the regular neon void.
+    for (const obj of [neb1, neb2, neb3, grid, ...bgRings, ...shards]) obj.visible = false;
+    if (state.playing && beatPhase < sixtyIn.prevBeatPhase) {
+      sixtyIn.kick = Math.max(sixtyIn.kick, 0.42 + pulse * 0.22);
+    }
+    sixtyIn.prevBeatPhase = beatPhase;
+    const kick = sixtyIn.kick;
+
+    const fitX = state.portrait ? 0.3 : 1;
+    const fitS = state.portrait ? 0.64 : 1;
+    scene.background.copy(sixtyIn.bgBase).lerp(sixtyIn.bgTint, f * (0.4 + pulse * 0.08));
+    scene.background.lerp(sixtyIn.colorTmp.setHex(0xff4fc3), f * (0.014 + pulse * 0.03 + kick * 0.04));
+    scene.background.lerp(sixtyIn.colorTmp.setHex(0x36d7ff), f * (0.005 + pulse * 0.012));
+    scene.fog.color.copy(scene.background);
+    scene.fog.density = 0.0115 - f * 0.0012;
+
+    // Pastel sugar glows breathe behind the field.
+    for (const h of sixtyInHaze) {
+      const breathe = 0.72 + 0.28 * Math.sin(t * 0.55 + h.phase);
+      h.sprite.position.x = h.x * fitX;
+      const size = h.size * fitS * (1 + 0.05 * Math.sin(t * 0.4 + h.phase) + pulse * 0.035 + kick * 0.04);
+      h.sprite.scale.set(size, size, 1);
+      h.mat.opacity = f * h.base * (0.34 + 0.2 * breathe + pulse * 0.06 + kick * 0.05);
+    }
+
+    // Neon candy spirals turn slowly against the beat.
+    for (const s of sixtyInSwirls) {
+      s.sprite.position.x = s.x * fitX;
+      s.mat.rotation = s.phase + t * s.spin;
+      s.mat.opacity = f * s.base * (0.36 + 0.18 * Math.sin(t * 0.6 + s.phase) + pulse * 0.09 + kick * 0.05);
+      const size = s.size * fitS * (1 + 0.05 * Math.sin(t * 0.45 + s.phase) + pulse * 0.04);
+      s.sprite.scale.set(size, size, 1);
+    }
+
+    // Glossy lollipops loop in a bobbing, spinning ring around the lanes.
+    for (const l of sixtyInLollipops) {
+      const bob = Math.sin(t * 0.74 + l.phase * 1.3) * 0.62;
+      const sway = Math.sin(t * 0.42 + l.phase * 0.7) * l.drift * 2.4;
+      l.sprite.position.set(
+        l.home.x * fitX + sway * fitX,
+        l.home.y + bob + pulse * 0.16,
+        l.home.z + Math.sin(t * 0.33 + l.phase) * 0.7,
+      );
+      l.mat.rotation = l.phase + t * l.spin + Math.sin(t * 0.51 + l.phase) * 0.18;
+      const size = l.size * fitS * (1 + 0.045 * Math.sin(t * 1.3 + l.phase) + pulse * 0.05 + kick * 0.045);
+      l.sprite.scale.set(size, size, 1);
+      l.mat.opacity = f * (0.56 + 0.1 * Math.sin(t * 0.8 + l.phase) + pulse * 0.06 + kick * 0.05);
+    }
+
+    // Dizzy chibi REI loops along both sides of the field: each copy drifts
+    // around her side, tilts her head in a spiral wobble and hops on the beat.
+    for (const c of sixtyInChibis) {
+      const drift = t * c.speed * c.dir + c.phase;
+      const x = c.x * fitX + Math.cos(drift) * 1.9 * fitX;
+      const y = c.y + Math.sin(drift * 1.35 + 0.4) * 0.95 + pulse * 0.55;
+      const z = c.z + Math.sin(drift * 0.7) * 0.6;
+      c.sprite.position.set(x, y, z);
+      c.mat.rotation = Math.sin(drift * 0.95) * 0.2 * c.dir
+        + Math.sin(t * 2.7 + c.phase) * 0.045;
+      const size = c.w * fitS * (1 + 0.055 * Math.sin(drift * 1.1) + pulse * 0.08 + kick * 0.05);
+      c.sprite.scale.set(size, size * (4 / 3), 1);
+      c.mat.opacity = f * Math.min(1, 0.9 + 0.08 * Math.sin(t * 0.9 + c.phase) + pulse * 0.06);
+      c.halo.position.set(x, y - size * 0.08, z - 0.25);
+      const hs = size * 1.42 * (1 + pulse * 0.06 + kick * 0.05);
+      c.halo.scale.set(hs, hs, 1);
+      c.haloMat.rotation = -t * 0.55 * c.dir + c.phase;
+      c.haloMat.opacity = f * (0.16 + 0.07 * Math.sin(t * 1.3 + c.phase) + pulse * 0.1 + kick * 0.06);
+    }
+
+    // Star sprinkles orbit the chibis in two loose candy constellations.
+    for (const s of sixtyInSparks) {
+      const a = s.angle + t * s.speed;
+      s.sprite.position.set(
+        s.cx * fitX + Math.cos(a) * s.radius * fitX,
+        s.cy + Math.sin(a) * s.radius * 0.64 * (state.portrait ? 0.72 : 1),
+        s.z + Math.sin(a * 1.5) * 0.9,
+      );
+      const size = s.size * fitS * (0.82 + 0.24 * Math.sin(t * 2.2 + s.phase) + pulse * 0.22 + kick * 0.14);
+      s.sprite.scale.set(size, size, 1);
+      s.mat.rotation = t * 0.75 * (s.speed < 0 ? -1 : 1) + s.phase;
+      s.mat.opacity = f * Math.min(1, 0.34 + 0.26 * Math.abs(Math.sin(t * 1.6 + s.phase)) + pulse * 0.14 + kick * 0.08);
+    }
+  }
+
   // ------------------------------------------------------------ secret stage
   // NO TRICK LEFT: the neon city has been stolen and left to rot in crimson.
   // A corrupted skyline breaks apart under a giant sky ring, debris and white
@@ -3046,7 +3408,8 @@ export function createScene(canvasEl) {
     if (!active) {
       if (secret.wasActive) {
         secretRoot.visible = false;
-        const themedBg = boss.theme === 'sayno' || boss.theme === 'eclipse' || boss.theme === 'seculo';
+        const themedBg = boss.theme === 'sayno' || boss.theme === 'eclipse'
+          || boss.theme === 'seculo' || boss.theme === '60-in';
         if (!themedBg) {
           scene.background.setHex(0x03030b);
           scene.fog.color.setHex(0x03030b);
@@ -4275,6 +4638,7 @@ export function createScene(canvasEl) {
     if (boss.theme === 'eclipse') return ECLIPSE_LANE_COLORS;
     if (boss.theme === 'sayno') return SAYNO_LANE_COLORS;
     if (boss.theme === 'no-trick-left') return SECRET_LANE_COLORS;
+    if (boss.theme === '60-in') return SIXTY_IN_LANE_COLORS;
     return LANE_COLORS;
   }
 
@@ -4287,10 +4651,11 @@ export function createScene(canvasEl) {
     else if (boss.theme === 'eclipse') boss.palette = 'eclipse';
     else if (boss.theme === 'sayno') boss.palette = 'sayno';
     else if (boss.theme === 'no-trick-left') boss.palette = 'secret';
+    else if (boss.theme === '60-in') boss.palette = '60-in';
     else boss.palette = 'normal';
     const pure = boss.palette === 'sleeve' || boss.palette === 'planet'
       || boss.palette === 'seculo' || boss.palette === 'eclipse' || boss.palette === 'sayno'
-      || boss.palette === 'secret'
+      || boss.palette === 'secret' || boss.palette === '60-in'
       || (boss.active && boss.theme === 'intention');
     const secColor = state.section?.color;
     for (let i = 0; i < 8; i++) {
@@ -4308,7 +4673,8 @@ export function createScene(canvasEl) {
       : theme === 'seculo' ? 'seculo'
       : theme === 'eclipse' ? 'eclipse'
       : theme === 'sayno' ? 'sayno'
-      : theme === 'no-trick-left' ? 'no-trick-left' : 'untouchable';
+      : theme === 'no-trick-left' ? 'no-trick-left'
+      : theme === '60-in' ? '60-in' : 'untouchable';
     const themeChanged = boss.theme !== nextTheme;
     boss.theme = nextTheme;
     const isIntent = nextTheme === 'intention';
@@ -4800,16 +5166,34 @@ export function createScene(canvasEl) {
     if (state.portrait) {
       if (keys <= 1) return { spacing: 2.3, ring: 2.35 };
       if (keys <= 2) return { spacing: 2.0, ring: 2.05 };
+      if (keys <= 3) return { spacing: 1.95, ring: 1.85 };
       if (keys <= 4) return { spacing: 1.72, ring: 1.62 };
+      if (keys <= 5) return { spacing: 1.55, ring: 1.46 };
       if (keys <= 6) return { spacing: 1.3, ring: 1.24 };
       return { spacing: 1.02, ring: 1.04 };
     }
     const wide = aspect > 1.9 ? 1.08 : 1;
     if (keys <= 1) return { spacing: 4.2 * wide, ring: 3.15 * wide };
     if (keys <= 2) return { spacing: 3.8 * wide, ring: 2.85 * wide };
+    if (keys <= 3) return { spacing: 3.4 * wide, ring: 2.55 * wide };
     if (keys <= 4) return { spacing: 3.15 * wide, ring: 2.35 * wide };
+    if (keys <= 5) return { spacing: 2.68 * wide, ring: 2.05 * wide };
     if (keys <= 6) return { spacing: 2.16 * wide, ring: 1.95 * wide };
     return { spacing: 1.75 * wide, ring: 1.65 * wide };
+  }
+
+  // Compact odd fields need explicit centring: the 3-lane field owns physical
+  // lanes 2-4 around lane 3, and the 5-lane field owns 1-5 around lane 3.
+  function laneSlotX(keys, i, spacing, spread = 1) {
+    if (keys === 1) return i === 3 ? 0 : (i < 3 ? -1 : 1) * spacing * 4;
+    if (keys === 2) {
+      if (i === 2) return -spacing * 0.78;
+      if (i === 4) return spacing * 0.78;
+      return (i - 3.5) * spacing;
+    }
+    if (keys === 3 && i >= 2 && i <= 4) return (i - 3) * spacing * spread;
+    if (keys === 5 && i >= 1 && i <= 5) return (i - 3) * spacing * spread;
+    return (i - 3.5) * spacing * spread;
   }
 
   function rememberFrame(keys, snap = false) {
@@ -4841,7 +5225,7 @@ export function createScene(canvasEl) {
     roseAura.scale.set(state.portrait ? 36 : 44, state.portrait ? 36 : 44, 1);
     pendulumLayout();
     for (let i = 0; i < 8; i++) {
-      const x = (i - 3.5) * state.spacing;
+      const x = laneSlotX(state.keyCount, i, state.spacing);
       lanes[i].baseX = x;
       lanes[i].group.position.x = x;
       lanes[i].group.position.z = ARC * x * x;
@@ -4901,14 +5285,15 @@ export function createScene(canvasEl) {
     // never a hard cut, while the lane spacing eases into its new width
     if (changed) state.zoomKick = Math.min(1.4, state.zoomKick + 0.85);
     const sets = {
-      1: [3], 2: [2, 4], 4: [2, 3, 4, 5], 6: [1, 2, 3, 4, 5, 6], 8: [0, 1, 2, 3, 4, 5, 6, 7],
+      1: [3], 2: [2, 4], 3: [2, 3, 4], 4: [2, 3, 4, 5],
+      5: [1, 2, 3, 4, 5], 6: [1, 2, 3, 4, 5, 6], 8: [0, 1, 2, 3, 4, 5, 6, 7],
     };
     state.active = new Set(sets[sec.keys] || sets[8]);
     state.live = new Set(state.active);
     const pureTheme = boss.active
       ? boss.theme === 'intention'
       : boss.theme === 'sleeve' || boss.theme === 'planet' || boss.theme === 'seculo'
-        || boss.theme === 'eclipse' || boss.theme === 'sayno';
+        || boss.theme === 'eclipse' || boss.theme === 'sayno' || boss.theme === '60-in';
     for (let i = 0; i < 8; i++) {
       const live = state.active.has(i);
       lanes[i].active = live ? 1 : 0;
@@ -5273,6 +5658,9 @@ export function createScene(canvasEl) {
       seculo.kick = Math.max(seculo.kick, 0.3);
       seculoCue('flower', pos, 0.5);
     }
+    if (boss.palette === '60-in' && !boss.active) {
+      sixtyIn.kick = Math.max(sixtyIn.kick, 0.28);
+    }
   }
 
   // Visual-only flourishes for lanes that are not part of the current section.
@@ -5333,6 +5721,7 @@ export function createScene(canvasEl) {
     state.energyPulse = Math.min(1.5, state.energyPulse + 0.35 * power);
     state.shake = Math.min(0.18, state.shake + 0.008 * power);
     if (boss.theme === 'no-trick-left') secret.kick = Math.max(secret.kick, 0.3 + power * 0.55);
+    if (boss.theme === '60-in' && !boss.active) sixtyIn.kick = Math.max(sixtyIn.kick, 0.35 + power * 0.45);
     if (boss.active && boss.theme === 'intention') intention.beat(power * 0.85);
     if (boss.palette === 'seculo' && !boss.active) {
       seculo.kick = Math.max(seculo.kick, 0.42 + power * 0.46);
@@ -5355,6 +5744,7 @@ export function createScene(canvasEl) {
       spawnShock(pos, lanes[lane].targetColor.getHex(), 2.4 + power);
     }
     state.shake = Math.min(0.2, state.shake + 0.02 * power);
+    if (boss.palette === '60-in' && !boss.active) sixtyIn.kick = Math.max(sixtyIn.kick, 0.32 + power * 0.38);
     if (boss.palette === 'seculo' && !boss.active) {
       seculo.kick = Math.max(seculo.kick, 0.4 + power * 0.4);
       if (lane !== undefined && lane !== null) {
@@ -5397,6 +5787,10 @@ export function createScene(canvasEl) {
     const great = quality === 'great';
     const good = quality === 'good';
     const bad = quality === 'bad';
+    const candyHit = boss.palette === '60-in' && !boss.active;
+    if (candyHit) {
+      sixtyIn.kick = Math.max(sixtyIn.kick, perfectPlus ? 0.82 : perfect ? 0.68 : great ? 0.52 : 0.4);
+    }
     state.shake = Math.min(0.16, state.shake + (perfectPlus ? 0.036 : perfect ? 0.03 : great ? 0.02 : good ? 0.014 : 0.01));
     const pos = worldPoint(lane, 0.05);
     const sleeve = boss.palette === 'sleeve';
@@ -5464,6 +5858,12 @@ export function createScene(canvasEl) {
       });
       spawnShape(pos, 0xff7a5c, TEX.ring, {
         from: 1.8, to: 0.45, dur: 0.34, alpha: 0.6,
+      });
+    }
+    if (candyHit && perfect) {
+      // A lollipop spins out of every sweet hit on the 60 IN candy stage.
+      spawnShape(pos, 0xffffff, [TEX.lollipopPink, TEX.lollipopGold, TEX.lollipopCyan, TEX.lollipopMint][lane % 4], {
+        from: 0.36, to: 1.72, dur: 0.56, alpha: 0.86, spin: 2.4, vy: 0.75,
       });
     }
     if (sleeve) {
@@ -5552,6 +5952,9 @@ export function createScene(canvasEl) {
       bloom.strength = Math.min(bloom.strength, 0.42);
     } else if (boss.theme === 'no-trick-left') {
       bloom.strength = Math.min(bloom.strength, 0.46);
+    } else if (boss.theme === '60-in') {
+      // Keep the candy storm colorful without washing out the lane rings.
+      bloom.strength = Math.min(bloom.strength, 0.3);
     }
     updateBoss(dt, t);
     updatePlanet(dt, t, pulse, beatPhase);
@@ -5559,30 +5962,28 @@ export function createScene(canvasEl) {
     updateEclipse(dt, t, pulse, beatPhase);
     updateSayno(dt, t, pulse, beatPhase);
     updateSecret(dt, t, pulse);
+    updateSixtyIn(dt, t, pulse, beatPhase);
 
     // stage motion
     stage.position.y = v.y + Math.sin(t * 0.65) * 0.035
       + pulse * (boss.palette === 'sleeve' ? 0.16 : 0.03)
-      + seculo.bop * 0.12;
+      + seculo.bop * 0.12
+      + (boss.theme === '60-in' && !boss.active
+        ? Math.sin(t * 2.1) * 0.04 + pulse * 0.08 : 0);
     stage.rotation.y = v.rotY + Math.sin(t * 0.22) * 0.02 + Math.sin(t * 0.09) * v.spin
       + (boss.palette === 'sleeve' ? pulse * Math.sin(t * 1.4) * 0.012 : 0)
       + (boss.glitch > 0.01 ? (Math.random() - 0.5) * boss.glitch * 0.012 : 0);
     stage.rotation.z = v.rotZ + Math.sin(t * 0.37) * 0.006
+      + (boss.theme === '60-in' && !boss.active ? Math.sin(t * 1.15) * 0.014 : 0)
       + (boss.glitch > 0.01 ? (Math.random() - 0.5) * boss.glitch * 0.01 : 0);
     stage.rotation.x = v.tilt + Math.sin(t * 0.29) * 0.006;
 
     // lane positions respond to spread and to the active lane count
     for (let i = 0; i < 8; i++) {
       const l = lanes[i];
-      let x = (i - 3.5) * v.spacing * v.spread;
-      // The 1-lane and 2-lane gimmick sections are centred as a group: lane 3
-      // becomes the single centre line, and lanes 2/4 straddle the middle.
-      if (state.keyCount === 1) {
-        x = i === 3 ? 0 : (i < 3 ? -1 : 1) * v.spacing * 4;
-      } else if (state.keyCount === 2) {
-        if (i === 2) x = -v.spacing * 0.78;
-        else if (i === 4) x = v.spacing * 0.78;
-      }
+      // Compact odd lane counts centre their active slots around lane 3;
+      // the 1- and 2-lane gimmick fields also spread as a centred group.
+      const x = laneSlotX(state.keyCount, i, v.spacing, v.spread);
       l.baseX = x;
       l.group.position.x = x;
       l.group.position.z = ARC * x * x;
@@ -5775,7 +6176,8 @@ export function createScene(canvasEl) {
     }
     state.city += (state.cityTarget - state.city) * (1 - Math.exp(-dt * 1.6));
     const secretActive = !boss.active && boss.theme === 'no-trick-left';
-    cityGroup.visible = state.city > 0.012 && !secretActive;
+    const sixtyInActive = !boss.active && boss.theme === '60-in';
+    cityGroup.visible = state.city > 0.012 && !secretActive && !sixtyInActive;
     if (cityGroup.visible) {
       cityGroup.position.x = state.mouse.x * 1.4;
       for (let i = 0; i < cityLayers.length; i++) {
@@ -5960,7 +6362,8 @@ export function createScene(canvasEl) {
         : theme === 'seculo' ? 'seculo'
         : theme === 'eclipse' ? 'eclipse'
         : theme === 'sayno' ? 'sayno'
-        : theme === 'no-trick-left' ? 'no-trick-left' : 'untouchable';
+        : theme === 'no-trick-left' ? 'no-trick-left'
+        : theme === '60-in' ? '60-in' : 'untouchable';
       applyBossPalette();
     },
     setSecretIntro(on) {

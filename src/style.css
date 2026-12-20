@@ -1118,6 +1118,19 @@ body.pendulum #judgeTiming{top:calc(33% + 30px)}
 .track-card.sayno.active .tc-art,
 .track-card.sayno:hover .tc-art{border-color:var(--card-accent,#ffd23f)}
 
+/* 60 IN — pastel lollipop-chaos track card. */
+.track-card.sixtyin{
+  border-color:rgba(255,122,217,.36);
+  background:linear-gradient(90deg,rgba(255,122,217,.11),rgba(98,242,255,.05));
+}
+.track-card.sixtyin .tc-copy b{letter-spacing:.14em}
+.track-card.sixtyin .tc-art{
+  border-color:rgba(255,122,217,.48);
+  box-shadow:0 0 18px rgba(255,122,217,.18);
+}
+.track-card.sixtyin.active .tc-art,
+.track-card.sixtyin:hover .tc-art{border-color:var(--card-accent,#ff7ad9)}
+
 /* During the cinematic the field and HUD are deliberately empty. */
 body.boss-intro #hud{opacity:0;pointer-events:none}
 body.boss-intro #hud .pad{pointer-events:none}

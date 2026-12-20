@@ -10,7 +10,10 @@ const KEYMAP = {
   KeyA: 0, KeyS: 1, KeyD: 2, KeyF: 3, KeyJ: 4, KeyK: 5, KeyL: 6, Semicolon: 7,
   Numpad1: 0, Numpad2: 1, Numpad3: 2, Numpad4: 3, Numpad5: 4, Numpad6: 5, Numpad7: 6, Numpad8: 7,
 };
-const ACTIVE = { 1: [3], 2: [2, 4], 4: [2, 3, 4, 5], 6: [1, 2, 3, 4, 5, 6], 8: [0, 1, 2, 3, 4, 5, 6, 7] };
+const ACTIVE = {
+  1: [3], 2: [2, 4], 3: [2, 3, 4], 4: [2, 3, 4, 5],
+  5: [1, 2, 3, 4, 5], 6: [1, 2, 3, 4, 5, 6], 8: [0, 1, 2, 3, 4, 5, 6, 7],
+};
 const HIT_WINDOW = 0.185;
 const EARLY_WINDOW = 0.16;
 const WIN = { perfectPlus: 0.02, perfect: 0.045, great: 0.09, good: 0.135, bad: 0.185 };
@@ -808,7 +811,7 @@ function renderBest() {
   // The clear counter keeps the seven original clear categories. Later
   // selectable tracks (SECULO, ECLIPSE, I MUST SAY NO) are exposed and keep
   // their own progress without changing the seven-category denominator.
-  const extraTracks = new Set(['seculo', 'eclipse', 'i-must-say-no', 'no-trick-left']);
+  const extraTracks = new Set(['seculo', 'eclipse', 'i-must-say-no', 'no-trick-left', '60-in']);
   const clearTracks = TRACKS.filter((t) => !extraTracks.has(t.id));
   if (dom.clearCount) {
     const cleared = clearTracks.filter((t) => isCleared(bestMap[t.id])
@@ -845,11 +848,19 @@ function buildNotes() {
     t: data.t, index, state: 'pending',
   }));
   const freeNotes = !!chart.song.freeNotes;
+  const compact = !!chart.song.compactLanes;
+  const laneAt = (lane, t) => {
+    if (!compact) return lane;
+    const sec = findSection(t).sec;
+    const active = activeLanesFor(sec.keys);
+    return active[lane] ?? lane;
+  };
   noteObjects = chart.notes.map((data, index) => {
-    const created = scene.makeNote(data.lane, data.type, freeNotes);
+    const lane = laneAt(data.lane, data.t);
+    const created = scene.makeNote(lane, data.type, freeNotes);
     created.group.visible = false;
     return {
-      data, index, lane: data.lane, type: data.type, free: freeNotes,
+      data, index, lane, logicalLane: data.lane, type: data.type, free: freeNotes,
       state: 'pending', endTime: data.t + (data.dur || 0),
       group: created.group, head: created.head, halo: created.halo, orbit: created.orbit,
       body: created.body, tail: created.tail,
@@ -2538,11 +2549,17 @@ function refreshSection(t) {
   }
 }
 
+function eventLane(lane, t) {
+  if (!chart.song.compactLanes) return lane;
+  const sec = findSection(t).sec;
+  return activeLanesFor(sec.keys)[lane] ?? lane;
+}
+
 function updateGhostEvents(t) {
   const list = chart.ghosts || [];
   while (ghostCursor < list.length && list[ghostCursor].t <= t) {
     const g = list[ghostCursor++];
-    scene.ghostFx(g.lane, g.type);
+    scene.ghostFx(eventLane(g.lane, g.t), g.type);
   }
 }
 
@@ -2551,9 +2568,16 @@ function updateChartEvents(t) {
   while (eventCursor < list.length && list[eventCursor].t <= t) {
     const ev = list[eventCursor++];
     switch (ev.type) {
-      case 'echo': scene.echoFx(ev.lane, ev.dir ?? (ev.lane < 3.5 ? -1 : 1), ev.power ?? 1); break;
+      case 'echo': {
+        const lane = eventLane(ev.lane, ev.t);
+        scene.echoFx(lane, ev.dir ?? (lane < 3.5 ? -1 : 1), ev.power ?? 1);
+        break;
+      }
       case 'pulse': scene.pulseFx(ev.power ?? 1); break;
-      case 'burst': scene.burstFx(ev.lane, ev.power ?? 1); break;
+      case 'burst': scene.burstFx(eventLane(ev.lane ?? 2, ev.t), ev.power ?? 1); break;
+      case 'lane_change':
+        scene.pulseFx(ev.keys >= 4 ? 0.5 : 0.32);
+        break;
       case 'vibe':
         scene.vibeFx(ev.power ?? 1);
         // PLANET's soft pastel field already blooms hard at the drop; keep
