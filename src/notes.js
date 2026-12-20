@@ -3,9 +3,10 @@ import {
   LANE_COLORS, LANE_GLOWS, makeNoteTexture, makeWideTexture, makeHoldBodyTexture,
   makeGlowTexture, makeArrowTexture, makePillarTexture,
 } from './textures.js';
-import { LANE_X, NOTE_Y, LANE_W } from './scene.js';
+import { LANE_X, NOTE_Y, LANE_W, NOTE_W, NOTE_H } from './layout.js';
 
 const WIDE_SIZE = { w: LANE_W + 0.25, h: (LANE_W + 0.25) / 4 };
+const HOLD_BODY_W = NOTE_W * 0.72;
 
 export class NoteManager {
   constructor(scene, camera) {
@@ -30,11 +31,11 @@ export class NoteManager {
       whiteGlow: makeGlowTexture('#ffffff'),
     };
 
-    // Shared geometries.
+    // Shared geometries built around the thin 3:1 note silhouette.
     this.geo = {
-      note: new THREE.PlaneGeometry(1.46, 1.46),
-      noteSmall: new THREE.PlaneGeometry(1.2, 1.2),
-      glow: new THREE.PlaneGeometry(2.75, 2.75),
+      note: new THREE.PlaneGeometry(NOTE_W, NOTE_H),
+      noteSmall: new THREE.PlaneGeometry(NOTE_W, NOTE_H * 0.82),
+      glow: new THREE.PlaneGeometry(NOTE_W * 1.7, NOTE_H * 2.9),
       wide: new THREE.PlaneGeometry(WIDE_SIZE.w, WIDE_SIZE.h),
       wideGlow: new THREE.PlaneGeometry(WIDE_SIZE.w + 2.0, WIDE_SIZE.h + 2.2),
       beamWall: new THREE.PlaneGeometry(WIDE_SIZE.w, 4.6),
@@ -108,8 +109,8 @@ export class NoteManager {
     if (note.type === 'tap' || note.type === 'hold') {
       const lane = note.lane;
       const shadow = new THREE.Mesh(this.geo.note, this.shadowMat);
-      shadow.position.z = -0.10;
-      shadow.scale.setScalar(1.05);
+      shadow.position.set(0, -0.05, -0.10);
+      shadow.scale.set(1.045, 1.14, 1);
       const glow = new THREE.Mesh(this.geo.glow, this.laneGlowMats[lane]);
       glow.position.z = -0.06;
       const main = new THREE.Mesh(this.geo.note, note.type === 'hold' ? this.holdMats[lane] : this.laneMats[lane]);
@@ -175,7 +176,7 @@ export class NoteManager {
       view.bodyMat = bodyMat;
 
       const tailMat = this.laneMats[lane];
-      // Tail uses the same crystal texture, scaled down, with its own group.
+      // Tail uses the same thin note texture, slightly slimmer, own group.
       const tail = new THREE.Group();
       const tailGlow = new THREE.Mesh(this.geo.noteSmall, this.laneGlowMats[lane]);
       tailGlow.scale.setScalar(1.3);
@@ -223,7 +224,7 @@ export class NoteManager {
       const dtNote = n.t - songTime;
       if (!n.spawned && dtNote <= approach + 0.35) {
         n.spawned = true;
-        if (n.skipView) {
+        if (n.skipView || (n.judged && !n.holdActive)) {
           n.skipView = false;
           continue;
         }
@@ -270,7 +271,7 @@ export class NoteManager {
         const midZ = (headZ + tailZ) / 2;
         view.body.position.x = x;
         view.body.position.z = midZ;
-        view.body.scale.set(0.76, length, 1);
+        view.body.scale.set(HOLD_BODY_W, length, 1);
         view.bodyTex.repeat.set(1, Math.max(0.15, length / 1.3));
         view.bodyTex.offset.y = -(time * 0.85) % 1;
         view.bodyMat.opacity = n.holdActive ? 0.95 + 0.05 * Math.sin(time * 18) : 0.8;
@@ -281,11 +282,11 @@ export class NoteManager {
         view.tail.scale.setScalar(0.86 + tailProx * 0.1);
         view.tailGlow.rotation.z = 0;
 
-        // Head crystal stays visible (pinned to receptor while held).
+        // Head bar stays visible (pinned to receptor while held).
         if (n.holdActive) {
           view.group.position.z = 0.1;
-          view.main.scale.setScalar(0.78 + 0.04 * Math.sin(time * 20));
-          view.glow.scale.setScalar(1.05);
+          view.main.scale.setScalar(1.02 + 0.05 * Math.sin(time * 20));
+          view.glow.scale.setScalar(1.15);
         }
       }
 

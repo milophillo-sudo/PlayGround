@@ -2,24 +2,63 @@ import * as THREE from 'three';
 import { Effects } from './effects.js';
 import {
   LANE_COLORS, LANE_GLOWS, makeNebulaTexture, makeGlowTexture, makeStarTexture,
+  makeReceptorTexture,
 } from './textures.js';
+import {
+  LANE_COUNT, LANE_WIDTH, LANE_W, LANE_HALF, NOTE_Y, LANE_FRONT, LANE_BACK,
+  LANE_LEN, LANE_CENTER_Z, LANE_X, NOTE_W, NOTE_H,
+} from './layout.js';
 
-export const LANE_COUNT = 5;
-export const LANE_WIDTH = 1.68;
-export const LANE_W = LANE_WIDTH * LANE_COUNT;
-export const LANE_HALF = LANE_W / 2;
-export const NOTE_Y = 0.95;
-export const LANE_FRONT = 2.0;
-export const LANE_BACK = -20.0;
-export const LANE_LEN = LANE_FRONT - LANE_BACK;
-export const LANE_CENTER_Z = (LANE_FRONT + LANE_BACK) / 2;
-
-export const LANE_X = Array.from({ length: LANE_COUNT }, (_, i) => (i - 2) * LANE_WIDTH);
+export {
+  LANE_COUNT, LANE_WIDTH, LANE_W, LANE_HALF, NOTE_Y, LANE_FRONT, LANE_BACK,
+  LANE_LEN, LANE_CENTER_Z, LANE_X, NOTE_W, NOTE_H,
+};
 
 const MENU_POSE = { pos: new THREE.Vector3(0, 10.8, 16.4), look: new THREE.Vector3(0, 1.3, -5.4), fov: 46 };
-const PLAY_POSE = { pos: new THREE.Vector3(0, 7.25, 10.8), look: new THREE.Vector3(0, 0.4, -4.8), fov: 40 };
-const INTRO_POSE = { pos: new THREE.Vector3(0, 19.5, 29), look: new THREE.Vector3(0, 2.8, -11), fov: 58 };
-const FAIL_POSE = { pos: new THREE.Vector3(0, 13.8, 23.5), look: new THREE.Vector3(0, 1.3, -7.0), fov: 52 };
+
+// Solved play-camera keyframes by aspect ratio.  Each row was probed so the
+// hit line spans the target share of the viewport width, sits at `hy` from the
+// top, and the far end of the lane lands at `fy` — keeping the playfield wide
+// and readable on portrait phones, landscape phones and desktop alike.
+const PLAY_CAM_KEYS = [
+  { aspect: 0.42, fov: 44, h: 26.19, z: 8.12, lz: -7.39 },
+  { aspect: 0.462, fov: 44, h: 23.72, z: 9.21, lz: -7.11 },
+  { aspect: 0.55, fov: 44, h: 19.02, z: 10.24, lz: -6.69 },
+  { aspect: 0.70, fov: 42, h: 15.07, z: 10.78, lz: -6.39 },
+  { aspect: 0.75, fov: 42, h: 14.14, z: 10.66, lz: -6.35 },
+  { aspect: 1.0, fov: 40, h: 11.54, z: 10.73, lz: -6.10 },
+  { aspect: 1.33, fov: 40, h: 8.93, z: 9.29, lz: -5.76 },
+  { aspect: 1.5, fov: 38, h: 8.14, z: 9.39, lz: -5.86 },
+  { aspect: 1.78, fov: 38, h: 6.70, z: 8.14, lz: -5.55 },
+  { aspect: 2.08, fov: 38, h: 5.74, z: 7.18, lz: -5.30 },
+  { aspect: 2.16, fov: 38, h: 5.60, z: 7.03, lz: -5.25 },
+  { aspect: 2.4, fov: 38, h: 5.05, z: 6.53, lz: -5.00 },
+];
+const PLAY_LOOK_Y = 0.4;
+
+function playPoseFor(aspect) {
+  const a = Math.min(2.4, Math.max(0.42, aspect || 1));
+  let i = 0;
+  while (i < PLAY_CAM_KEYS.length - 2 && a > PLAY_CAM_KEYS[i + 1].aspect) i++;
+  const k0 = PLAY_CAM_KEYS[i];
+  const k1 = PLAY_CAM_KEYS[i + 1];
+  const t = Math.min(1, Math.max(0, (a - k0.aspect) / (k1.aspect - k0.aspect)));
+  const mix = (p, q) => p + (q - p) * t;
+  const pos = new THREE.Vector3(0, mix(k0.h, k1.h), mix(k0.z, k1.z));
+  const look = new THREE.Vector3(0, PLAY_LOOK_Y, mix(k0.lz, k1.lz));
+  const fov = mix(k0.fov, k1.fov);
+  const intro = {
+    pos: new THREE.Vector3(0, pos.y + Math.min(9.5, 4.8 + pos.y * 0.28), pos.z + 11.5),
+    look: new THREE.Vector3(0, 2.3, look.z - 3.2),
+    fov: Math.min(58, fov + 15),
+  };
+  const fail = {
+    pos: new THREE.Vector3(0, pos.y + 4.6, pos.z + 8.8),
+    look: new THREE.Vector3(0, 1.0, look.z - 1.4),
+    fov: Math.min(52, fov + 10),
+  };
+  return { pos, look, fov, intro, fail };
+}
 
 const STAR_VERT = /* glsl */ `
   attribute float aSize;
@@ -189,6 +228,10 @@ export class AstralScene {
     this.camPos = MENU_POSE.pos.clone();
     this.camLook = MENU_POSE.look.clone();
     this.camFov = MENU_POSE.fov;
+    this.playPose = null;
+    this.introPose = null;
+    this.failPose = null;
+    this._updateCameraPoses();
     this.mode = 'menu';
     this.time = 0;
     this.pulse = 0;
@@ -204,12 +247,20 @@ export class AstralScene {
     this._buildBackground();
     this._buildLane();
     this._buildReceptors();
+    this._buildDecor();
     this._buildGate();
     this.effects = new Effects(this.scene, this.camera);
 
     this._onResize = () => this.resize();
     window.addEventListener('resize', this._onResize);
     this._applyCamera(0, true);
+  }
+
+  _updateCameraPoses() {
+    const pose = playPoseFor(this.camera.aspect);
+    this.playPose = { pos: pose.pos, look: pose.look, fov: pose.fov };
+    this.introPose = pose.intro;
+    this.failPose = pose.fail;
   }
 
   /* ── background ────────────────────────────────────────────────── */
@@ -519,39 +570,126 @@ export class AstralScene {
 
   _buildReceptors() {
     this.receptors = [];
-    const ringGeo = new THREE.RingGeometry(0.46, 0.56, 6);
-    const innerGeo = new THREE.RingGeometry(0.2, 0.24, 6);
+    // 3:1 rectangular receptor footprint shared by frame, floor pad and halo.
+    const frameW = NOTE_W * 1.16;
+    const frameH = frameW * (144 / 384);
+    const frameGeo = new THREE.PlaneGeometry(frameW, frameH);
+    const floorGeo = new THREE.PlaneGeometry(LANE_WIDTH * 0.94, LANE_WIDTH * 0.94 * (144 / 384));
+    const glowGeo = new THREE.PlaneGeometry(NOTE_W * 1.62, NOTE_H * 2.55);
     for (let i = 0; i < LANE_COUNT; i++) {
       const color = LANE_COLORS[i];
+      const frameTex = makeReceptorTexture(color);
       const mat = new THREE.MeshBasicMaterial({
-        color, transparent: true, opacity: 0.26, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide,
+        map: frameTex, transparent: true, opacity: 0.62, blending: THREE.AdditiveBlending,
+        depthWrite: false, toneMapped: false,
       });
-      const ring = new THREE.Mesh(ringGeo, mat);
-      ring.position.set(LANE_X[i], NOTE_Y, 0.01);
-      ring.rotation.z = Math.PI / 6;
-      ring.renderOrder = 3;
-      this.scene.add(ring);
+      const frame = new THREE.Mesh(frameGeo, mat);
+      frame.position.set(LANE_X[i], NOTE_Y, 0.012);
+      frame.renderOrder = 3;
+      this.scene.add(frame);
 
-      const innerMat = mat.clone();
-      innerMat.opacity = 0.28;
-      const inner = new THREE.Mesh(innerGeo, innerMat);
-      inner.position.copy(ring.position);
-      inner.rotation.z = Math.PI / 6;
-      inner.renderOrder = 3;
-      this.scene.add(inner);
+      const glowMat = new THREE.MeshBasicMaterial({
+        map: makeGlowTexture(color), color: new THREE.Color(LANE_GLOWS[i]), transparent: true,
+        opacity: 0.24, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false,
+      });
+      const glow = new THREE.Mesh(glowGeo, glowMat);
+      glow.position.set(LANE_X[i], NOTE_Y, 0.006);
+      glow.renderOrder = 2;
+      this.scene.add(glow);
 
       const floorMat = new THREE.MeshBasicMaterial({
-        color, transparent: true, opacity: 0.22, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide,
+        map: frameTex, transparent: true, opacity: 0.34, blending: THREE.AdditiveBlending,
+        depthWrite: false, side: THREE.DoubleSide, toneMapped: false,
       });
-      const floor = new THREE.Mesh(new THREE.RingGeometry(0.34, 0.42, 6), floorMat);
+      const floor = new THREE.Mesh(floorGeo, floorMat);
       floor.rotation.x = -Math.PI / 2;
-      floor.rotation.z = Math.PI / 6;
-      floor.position.set(LANE_X[i], 0.045, 0.02);
+      floor.position.set(LANE_X[i], 0.048, 0.02);
       floor.renderOrder = 3;
       this.scene.add(floor);
 
-      this.receptors.push({ mat, ring, inner, innerMat, floor, floorMat, color });
+      this.receptors.push({ frame, glow, floor, mat, glowMat, floorMat, color });
     }
+  }
+
+  _buildDecor() {
+    // Waveguide pylons flanking the lane (instanced: 2 draw calls total).
+    const perSide = 18;
+    const total = perSide * 2;
+    const postGeo = new THREE.BoxGeometry(0.075, 1, 0.075);
+    const postMat = new THREE.MeshBasicMaterial({
+      color: 0x9fefff, transparent: true, opacity: 0.46, blending: THREE.AdditiveBlending,
+      depthWrite: false, toneMapped: false,
+    });
+    const capGeo = new THREE.OctahedronGeometry(0.105, 0);
+    const capMat = new THREE.MeshBasicMaterial({
+      color: 0xd8fbff, transparent: true, opacity: 0.7, blending: THREE.AdditiveBlending,
+      depthWrite: false, toneMapped: false,
+    });
+    const posts = new THREE.InstancedMesh(postGeo, postMat, total);
+    const caps = new THREE.InstancedMesh(capGeo, capMat, total);
+    const m = new THREE.Matrix4();
+    const q = new THREE.Quaternion();
+    const e = new THREE.Euler();
+    const s = new THREE.Vector3();
+    const p = new THREE.Vector3();
+    const one = new THREE.Vector3(1, 1, 1);
+    let idx = 0;
+    for (const side of [-1, 1]) {
+      for (let i = 0; i < perSide; i++) {
+        const z = LANE_FRONT - 0.8 - i * 1.16;
+        const x = side * (LANE_HALF + 0.76 + (i % 3) * 0.26);
+        const h = 0.9 + Math.sin(i * 1.35 + (side > 0 ? 1.7 : 0)) * 0.22 + (i % 2) * 0.25;
+        p.set(x, h / 2, z);
+        s.set(1, h, 1);
+        m.compose(p, q, s);
+        posts.setMatrixAt(idx, m);
+        p.set(x, h + 0.1, z);
+        e.set(0, i * 0.7, Math.PI / 4);
+        q.setFromEuler(e);
+        m.compose(p, q, one);
+        caps.setMatrixAt(idx, m);
+        idx++;
+      }
+    }
+    posts.instanceMatrix.needsUpdate = true;
+    caps.instanceMatrix.needsUpdate = true;
+    posts.renderOrder = 1;
+    caps.renderOrder = 2;
+    this.scene.add(posts, caps);
+    this.decorPosts = posts;
+    this.decorCaps = caps;
+
+    // Floating astral shards drifting outside the corridor for depth.
+    const shardGeo = new THREE.OctahedronGeometry(1, 0);
+    this.shards = [];
+    const shardDefs = [
+      [-9.6, 4.6, -12, 0.95, '#7fe9ff', 0.34],
+      [10.4, 5.8, -15, 1.25, '#b68bff', 0.30],
+      [-12.2, 7.6, -23, 1.7, '#8a7dff', 0.24],
+      [13.4, 3.8, -25, 1.35, '#ff7bd5', 0.22],
+      [-7.8, 2.4, -8.5, 0.55, '#d5fbff', 0.38],
+      [8.4, 2.2, -7.5, 0.5, '#ff9be1', 0.34],
+      [-16.5, 10.2, -34, 2.3, '#5f9bff', 0.18],
+    ];
+    shardDefs.forEach(([x, y, z, scale, color, opacity], i) => {
+      const mesh = new THREE.Mesh(shardGeo, new THREE.MeshBasicMaterial({
+        color, transparent: true, opacity, blending: THREE.AdditiveBlending,
+        depthWrite: false, toneMapped: false,
+      }));
+      mesh.position.set(x, y, z);
+      mesh.scale.set(scale * 0.62, scale, scale * 0.62);
+      mesh.rotation.set(0.4, x, 0.2);
+      mesh.renderOrder = -1;
+      this.scene.add(mesh);
+      this.shards.push({ mesh, baseY: y, phase: x * 0.7 + z * 0.2, spin: 0.14 + i * 0.03 });
+    });
+
+    // Small moon orbiting the planet in the background.
+    this.moon = new THREE.Mesh(
+      new THREE.SphereGeometry(0.9, 24, 16),
+      new THREE.MeshBasicMaterial({ color: 0xbfe9ff, transparent: true, opacity: 0.85, toneMapped: false }),
+    );
+    this.scene.add(this.moon);
   }
 
   _buildGate() {
@@ -619,6 +757,7 @@ export class AstralScene {
     this.renderer.setSize(w, h, false);
     this.camera.aspect = w / h;
     this.camera.updateProjectionMatrix();
+    this._updateCameraPoses();
   }
 
   update(dt, meta) {
@@ -652,20 +791,34 @@ export class AstralScene {
     this.planet.rotation.y = Math.sin(this.time * 0.08) * 0.16;
     this.leftRing.rotation.z = 0.25 + this.time * 0.02;
     if (this.planetMat) this.planetMat.uniforms.uTime.value = this.time;
+    if (this.decorCaps) this.decorCaps.material.opacity = 0.58 + this.pulse * 0.28;
+
+    for (const sh of this.shards) {
+      sh.mesh.position.y = sh.baseY + Math.sin(this.time * 0.35 + sh.phase) * 0.55;
+      sh.mesh.rotation.y += dt * sh.spin;
+      sh.mesh.rotation.x = 0.42 + Math.sin(this.time * 0.22 + sh.phase) * 0.18;
+    }
+    if (this.moon) {
+      const ma = this.time * 0.16;
+      this.moon.position.set(
+        15.5 + Math.cos(ma) * 8.3,
+        13.0 + Math.sin(ma * 1.4) * 1.8,
+        -42 + Math.sin(ma) * 3.2,
+      );
+    }
 
     // Receptor pulses and visuals.
     for (let i = 0; i < LANE_COUNT; i++) {
       const p = this.receptorPulse[i];
       this.receptorPulse[i] = Math.max(0, p - dt * 5.2);
       const r = this.receptors[i];
-      const s = 1 + p * 0.22 + this.pulse * 0.035;
-      r.ring.scale.setScalar(s);
-      r.inner.scale.setScalar(1 + p * 0.4);
-      r.floor.scale.setScalar(1 + p * 0.2);
-      r.mat.opacity = 0.20 + p * 0.62 + this.pulse * 0.05;
-      r.innerMat.opacity = 0.22 + p * 0.5;
-      r.floorMat.opacity = 0.18 + p * 0.6;
-      r.ring.rotation.z = Math.PI / 6 + Math.sin(this.time * 0.6 + i) * 0.08;
+      const s = 1 + p * 0.14 + this.pulse * 0.025;
+      r.frame.scale.setScalar(s);
+      r.glow.scale.setScalar(1 + p * 0.28 + this.pulse * 0.04);
+      r.floor.scale.setScalar(1 + p * 0.12);
+      r.mat.opacity = 0.55 + p * 0.45 + this.pulse * 0.05;
+      r.glowMat.opacity = 0.2 + p * 0.5 + this.pulse * 0.07;
+      r.floorMat.opacity = 0.28 + p * 0.45;
     }
   }
 
@@ -680,23 +833,23 @@ export class AstralScene {
       pose.fov = MENU_POSE.fov;
     } else if (mode === 'ready') {
       const e = easeOut(this.intro);
-      pose.pos.lerpVectors(INTRO_POSE.pos, PLAY_POSE.pos, e);
-      pose.look.lerpVectors(INTRO_POSE.look, PLAY_POSE.look, e);
-      pose.fov = INTRO_POSE.fov + (PLAY_POSE.fov - INTRO_POSE.fov) * e;
+      pose.pos.lerpVectors(this.introPose.pos, this.playPose.pos, e);
+      pose.look.lerpVectors(this.introPose.look, this.playPose.look, e);
+      pose.fov = this.introPose.fov + (this.playPose.fov - this.introPose.fov) * e;
     } else if (mode === 'failing') {
       const e = easeOut(this.fail);
-      pose.pos.lerpVectors(PLAY_POSE.pos, FAIL_POSE.pos, e);
-      pose.look.lerpVectors(PLAY_POSE.look, FAIL_POSE.look, e);
-      pose.fov = PLAY_POSE.fov + (FAIL_POSE.fov - PLAY_POSE.fov) * e;
+      pose.pos.lerpVectors(this.playPose.pos, this.failPose.pos, e);
+      pose.look.lerpVectors(this.playPose.look, this.failPose.look, e);
+      pose.fov = this.playPose.fov + (this.failPose.fov - this.playPose.fov) * e;
     } else if (mode === 'playing' || mode === 'paused') {
       const t = this.time;
       pose.pos.set(
-        PLAY_POSE.pos.x + Math.sin(t * 0.33) * 0.16,
-        PLAY_POSE.pos.y + Math.sin(t * 0.47) * 0.07 - this.pulse * 0.03,
-        PLAY_POSE.pos.z + Math.sin(t * 0.27) * 0.10 - this.pulse * 0.07,
+        this.playPose.pos.x + Math.sin(t * 0.33) * 0.16,
+        this.playPose.pos.y + Math.sin(t * 0.47) * 0.07 - this.pulse * 0.03,
+        this.playPose.pos.z + Math.sin(t * 0.27) * 0.10 - this.pulse * 0.07,
       );
-      pose.look.copy(PLAY_POSE.look);
-      pose.fov = PLAY_POSE.fov - this.pulse * 0.35;
+      pose.look.copy(this.playPose.look);
+      pose.fov = this.playPose.fov - this.pulse * 0.35;
     } else {
       // results: hold last framed pose
       pose.pos.copy(this.camPos);
