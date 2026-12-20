@@ -1,16 +1,15 @@
 import * as THREE from 'three';
 import { Effects } from './effects.js';
 import {
-  LANE_COLORS, LANE_GLOWS, makeNebulaTexture, makeGlowTexture, makeStarTexture,
-  makeReceptorTexture,
+  makeNebulaTexture, makeGlowTexture, makeStarTexture,
 } from './textures.js';
 import {
-  LANE_COUNT, LANE_WIDTH, LANE_W, LANE_HALF, NOTE_Y, LANE_FRONT, LANE_BACK,
+  LANE_COUNT, LANE_WIDTH, LANE_W, LANE_HALF, NOTE_Y, HIT_Y, HIT_Z, LANE_FRONT, LANE_BACK,
   LANE_LEN, LANE_CENTER_Z, LANE_X, NOTE_W, NOTE_H,
 } from './layout.js';
 
 export {
-  LANE_COUNT, LANE_WIDTH, LANE_W, LANE_HALF, NOTE_Y, LANE_FRONT, LANE_BACK,
+  LANE_COUNT, LANE_WIDTH, LANE_W, LANE_HALF, NOTE_Y, HIT_Y, HIT_Z, LANE_FRONT, LANE_BACK,
   LANE_LEN, LANE_CENTER_Z, LANE_X, NOTE_W, NOTE_H,
 };
 
@@ -90,44 +89,6 @@ const STAR_FRAG = /* glsl */ `
     a = a * a;
     if (a < 0.006) discard;
     gl_FragColor = vec4(vColor * (1.0 + a * 0.5), a * vTwinkle);
-  }
-`;
-
-const LANE_STAR_VERT = /* glsl */ `
-  attribute float aSize;
-  attribute float aPhase;
-  attribute float aSpeed;
-  attribute vec3 aColor;
-  uniform float uTime;
-  uniform float uPixelRatio;
-  uniform float uPulse;
-  varying vec3 vColor;
-  varying float vTwinkle;
-  varying float vFade;
-  void main() {
-    vec3 p = position;
-    p.z = mod(p.z + uTime * aSpeed + 20.0, 22.0) - 20.0;
-    p.x += sin(uTime * 0.4 + aPhase * 12.0) * 0.10;
-    p.y += sin(uTime * 0.55 + aPhase * 17.0) * 0.05;
-    vec4 mv = modelViewMatrix * vec4(p, 1.0);
-    gl_Position = projectionMatrix * mv;
-    gl_PointSize = aSize * uPixelRatio * (80.0 / max(1.6, -mv.z));
-    vColor = aColor;
-    vTwinkle = (0.42 + 0.58 * pow(0.5 + 0.5 * sin(uTime * (1.0 + aPhase * 1.6) + aPhase * 33.0), 1.5)) * (0.78 + uPulse * 0.45);
-    vFade = smoothstep(-20.8, -17.0, p.z) * (1.0 - smoothstep(0.4, 2.1, p.z));
-  }
-`;
-const LANE_STAR_FRAG = /* glsl */ `
-  varying vec3 vColor;
-  varying float vTwinkle;
-  varying float vFade;
-  void main() {
-    vec2 p = gl_PointCoord - 0.5;
-    float d = length(p);
-    float a = smoothstep(0.5, 0.0, d);
-    a = pow(a, 1.7);
-    if (a < 0.008) discard;
-    gl_FragColor = vec4(vColor + vec3(0.2) * smoothstep(0.14, 0.0, d), a * vTwinkle * vFade);
   }
 `;
 
@@ -242,11 +203,18 @@ export class AstralScene {
     this._lookCurrent = new THREE.Vector3().copy(this.camLook);
 
     this.receptorPulse = [0, 0, 0, 0, 0];
+    this.hitPulse = 0;
     this.shake = 0;
+
+    // Frustum visibility culling: anything fully outside the camera view is
+    // hidden and stops updating until it re-enters the frame.
+    this._frustum = new THREE.Frustum();
+    this._projScreenMatrix = new THREE.Matrix4();
+    this._cullSphere = new THREE.Sphere();
+    this._cullItems = [];
 
     this._buildBackground();
     this._buildLane();
-    this._buildReceptors();
     this._buildDecor();
     this._buildGate();
     this.effects = new Effects(this.scene, this.camera);
@@ -254,6 +222,32 @@ export class AstralScene {
     this._onResize = () => this.resize();
     window.addEventListener('resize', this._onResize);
     this._applyCamera(0, true);
+    this._updateCulling();
+  }
+
+  /* ── visibility culling ────────────────────────────────────────── */
+  _addCullSphere(object, x, y, z, radius) {
+    this._cullItems.push({ object, x, y, z, radius });
+  }
+
+  _updateFrustum() {
+    this.camera.updateMatrixWorld();
+    this._projScreenMatrix.multiplyMatrices(this.camera.projectionMatrix, this.camera.matrixWorldInverse);
+    this._frustum.setFromProjectionMatrix(this._projScreenMatrix);
+  }
+
+  _isVisible(x, y, z, radius) {
+    this._cullSphere.center.set(x, y, z);
+    this._cullSphere.radius = radius;
+    return this._frustum.intersectsSphere(this._cullSphere);
+  }
+
+  _updateCulling() {
+    this._updateFrustum();
+    for (let i = 0; i < this._cullItems.length; i++) {
+      const it = this._cullItems[i];
+      it.object.visible = this._isVisible(it.x, it.y, it.z, it.radius);
+    }
   }
 
   _updateCameraPoses() {
@@ -282,6 +276,8 @@ export class AstralScene {
       s.scale.setScalar(nebulaPos[i][3]);
       s.renderOrder = -8;
       scene.add(s);
+      // Generous sphere around the full sprite quad so culling never clips it early.
+      this._addCullSphere(s, nebulaPos[i][0], nebulaPos[i][1], nebulaPos[i][2], nebulaPos[i][3] * 0.76);
     });
 
     // Bright core glow behind the horizon.
@@ -293,6 +289,7 @@ export class AstralScene {
     core.scale.set(70, 46, 1);
     core.renderOrder = -7;
     scene.add(core);
+    this._addCullSphere(core, 0, 5, -55, 43);
 
     // Astral planet + rings on the right.
     const planet = new THREE.Group();
@@ -346,6 +343,7 @@ export class AstralScene {
     planet.add(ring2);
     scene.add(planet);
     this.planet = planet;
+    this._addCullSphere(planet, 15.5, 13.0, -42, 10.8);
 
     // Distant orbit rings, upper left.
     const leftRing = new THREE.Mesh(
@@ -356,6 +354,7 @@ export class AstralScene {
     leftRing.rotation.set(1.15, 0.4, 0.25);
     scene.add(leftRing);
     this.leftRing = leftRing;
+    this._addCullSphere(leftRing, -22, 15, -58, 10.8);
 
     // Background stars.
     const N = 1600;
@@ -389,7 +388,8 @@ export class AstralScene {
       transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
     });
     this.bgStars = new THREE.Points(geo, this.bgStarMat);
-    this.bgStars.frustumCulled = false;
+    geo.computeBoundingSphere();
+    geo.boundingSphere.radius += 2;
     this.bgStars.renderOrder = -9;
     scene.add(this.bgStars);
 
@@ -400,7 +400,10 @@ export class AstralScene {
     const mSize = new Float32Array(M);
     const mPhase = new Float32Array(M);
     for (let i = 0; i < M; i++) {
-      mPos[i * 3] = (Math.random() - 0.5) * 30;
+      // Keep foreground motes outside the five-lane corridor so they never
+      // drift across the notes or judgment line.
+      const side = Math.random() < 0.5 ? -1 : 1;
+      mPos[i * 3] = side * (LANE_HALF + 2.2 + Math.random() * 12);
       mPos[i * 3 + 1] = Math.random() * 14 - 1;
       mPos[i * 3 + 2] = -24 + Math.random() * 30;
       const b = 0.4 + Math.random() * 0.6;
@@ -421,7 +424,8 @@ export class AstralScene {
       transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
     });
     this.motes = new THREE.Points(mGeo, this.moteMat);
-    this.motes.frustumCulled = false;
+    mGeo.computeBoundingSphere();
+    mGeo.boundingSphere.radius += 2;
     this.motes.renderOrder = 1;
     scene.add(this.motes);
   }
@@ -446,45 +450,6 @@ export class AstralScene {
     lane.position.set(0, 0.012, LANE_CENTER_Z);
     lane.renderOrder = 0;
     scene.add(lane);
-
-    // Star particles living inside the lane base.
-    const N = 300;
-    const pos = new Float32Array(N * 3);
-    const col = new Float32Array(N * 3);
-    const size = new Float32Array(N);
-    const phase = new Float32Array(N);
-    const speed = new Float32Array(N);
-    const palette = [
-      [0.78, 0.98, 1.0], [0.62, 0.86, 1.0], [0.78, 0.7, 1.0], [0.92, 0.97, 1.0], [1.0, 0.72, 0.9],
-    ];
-    for (let i = 0; i < N; i++) {
-      pos[i * 3] = (Math.random() - 0.5) * (LANE_W - 0.35);
-      pos[i * 3 + 1] = 0.06 + Math.random() * 2.0;
-      pos[i * 3 + 2] = -20 + Math.random() * 22;
-      const c = palette[Math.floor(Math.random() * palette.length)];
-      const b = 0.45 + Math.random() * 0.55;
-      col[i * 3] = c[0] * b; col[i * 3 + 1] = c[1] * b; col[i * 3 + 2] = c[2] * b;
-      size[i] = 1.2 + Math.pow(Math.random(), 2.2) * 4.0;
-      phase[i] = Math.random();
-      speed[i] = 0.35 + Math.random() * 1.35;
-    }
-    const geo = new THREE.BufferGeometry();
-    geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
-    geo.setAttribute('aColor', new THREE.BufferAttribute(col, 3));
-    geo.setAttribute('aSize', new THREE.BufferAttribute(size, 1));
-    geo.setAttribute('aPhase', new THREE.BufferAttribute(phase, 1));
-    geo.setAttribute('aSpeed', new THREE.BufferAttribute(speed, 1));
-    this.laneStarMat = new THREE.ShaderMaterial({
-      uniforms: {
-        uTime: { value: 0 }, uPixelRatio: { value: Math.min(window.devicePixelRatio || 1, 2) }, uPulse: { value: 0 },
-      },
-      vertexShader: LANE_STAR_VERT, fragmentShader: LANE_STAR_FRAG,
-      transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
-    });
-    this.laneStars = new THREE.Points(geo, this.laneStarMat);
-    this.laneStars.frustumCulled = false;
-    this.laneStars.renderOrder = 2;
-    scene.add(this.laneStars);
 
     // Edge glow + crisp tech lines on both sides (and nowhere in between).
     this.edgeMats = [];
@@ -542,73 +507,30 @@ export class AstralScene {
     scene.add(ticks);
     this.ticks = ticks;
 
-    // Judgment line glow.
+    // Judgment line glow — the sole hit-position marker, a glowing blue line.
     const glowMat = new THREE.ShaderMaterial({
-      uniforms: { uPulse: { value: 0 }, uColor: { value: new THREE.Color('#5fdcff') } },
+      uniforms: { uPulse: { value: 0 }, uColor: { value: new THREE.Color('#2f9dff') } },
       vertexShader: EDGE_VERT, fragmentShader: JUDGE_GLOW_FRAG,
       transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
     });
     this.judgeGlowMat = glowMat;
-    const jGlow = new THREE.Mesh(new THREE.PlaneGeometry(LANE_W + 2.6, 2.2), glowMat);
+    const jGlow = new THREE.Mesh(new THREE.PlaneGeometry(LANE_W + 2.6, 1.7), glowMat);
     jGlow.rotation.x = -Math.PI / 2;
-    jGlow.position.set(0, 0.03, 0.28);
+    jGlow.position.set(0, HIT_Y - 0.012, HIT_Z);
     jGlow.renderOrder = 2;
     scene.add(jGlow);
 
     const lineMat = new THREE.ShaderMaterial({
-      uniforms: { uPulse: { value: 0 }, uColor: { value: new THREE.Color('#bffcff') } },
+      uniforms: { uPulse: { value: 0 }, uColor: { value: new THREE.Color('#4fc3ff') } },
       vertexShader: EDGE_VERT, fragmentShader: JUDGE_LINE_FRAG,
       transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
     });
     this.judgeLineMat = lineMat;
-    const jLine = new THREE.Mesh(new THREE.PlaneGeometry(LANE_W + 0.8, 0.34), lineMat);
+    const jLine = new THREE.Mesh(new THREE.PlaneGeometry(LANE_W + 0.9, 0.3), lineMat);
     jLine.rotation.x = -Math.PI / 2;
-    jLine.position.set(0, 0.04, 0.02);
+    jLine.position.set(0, HIT_Y, HIT_Z);
     jLine.renderOrder = 3;
     scene.add(jLine);
-  }
-
-  _buildReceptors() {
-    this.receptors = [];
-    // 3:1 rectangular receptor footprint shared by frame, floor pad and halo.
-    const frameW = NOTE_W * 1.16;
-    const frameH = frameW * (144 / 384);
-    const frameGeo = new THREE.PlaneGeometry(frameW, frameH);
-    const floorGeo = new THREE.PlaneGeometry(LANE_WIDTH * 0.94, LANE_WIDTH * 0.94 * (144 / 384));
-    const glowGeo = new THREE.PlaneGeometry(NOTE_W * 1.62, NOTE_H * 2.55);
-    for (let i = 0; i < LANE_COUNT; i++) {
-      const color = LANE_COLORS[i];
-      const frameTex = makeReceptorTexture(color);
-      const mat = new THREE.MeshBasicMaterial({
-        map: frameTex, transparent: true, opacity: 0.62, blending: THREE.AdditiveBlending,
-        depthWrite: false, toneMapped: false,
-      });
-      const frame = new THREE.Mesh(frameGeo, mat);
-      frame.position.set(LANE_X[i], NOTE_Y, 0.012);
-      frame.renderOrder = 3;
-      this.scene.add(frame);
-
-      const glowMat = new THREE.MeshBasicMaterial({
-        map: makeGlowTexture(color), color: new THREE.Color(LANE_GLOWS[i]), transparent: true,
-        opacity: 0.24, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false,
-      });
-      const glow = new THREE.Mesh(glowGeo, glowMat);
-      glow.position.set(LANE_X[i], NOTE_Y, 0.006);
-      glow.renderOrder = 2;
-      this.scene.add(glow);
-
-      const floorMat = new THREE.MeshBasicMaterial({
-        map: frameTex, transparent: true, opacity: 0.34, blending: THREE.AdditiveBlending,
-        depthWrite: false, side: THREE.DoubleSide, toneMapped: false,
-      });
-      const floor = new THREE.Mesh(floorGeo, floorMat);
-      floor.rotation.x = -Math.PI / 2;
-      floor.position.set(LANE_X[i], 0.048, 0.02);
-      floor.renderOrder = 3;
-      this.scene.add(floor);
-
-      this.receptors.push({ frame, glow, floor, mat, glowMat, floorMat, color });
-    }
   }
 
   _buildDecor() {
@@ -681,7 +603,10 @@ export class AstralScene {
       mesh.rotation.set(0.4, x, 0.2);
       mesh.renderOrder = -1;
       this.scene.add(mesh);
-      this.shards.push({ mesh, baseY: y, phase: x * 0.7 + z * 0.2, spin: 0.14 + i * 0.03 });
+      this.shards.push({
+        mesh, baseY: y, phase: x * 0.7 + z * 0.2, spin: 0.14 + i * 0.03,
+        radius: Math.max(scale * 1.25, 0.8),
+      });
     });
 
     // Small moon orbiting the planet in the background.
@@ -711,6 +636,7 @@ export class AstralScene {
     const gate = new THREE.Line(geo, this.gateMat);
     this.scene.add(gate);
     this.gate = gate;
+    this._addCullSphere(gate, 0, 3.2, z, 7.4);
 
     const ringMat = new THREE.MeshBasicMaterial({
       color: 0x8fefff, transparent: true, opacity: 0.22, blending: THREE.AdditiveBlending, depthWrite: false,
@@ -720,6 +646,7 @@ export class AstralScene {
     ring.position.set(0, 6.2, z - 2.5);
     this.scene.add(ring);
     this.gateRing = ring;
+    this._addCullSphere(ring, 0, 6.2, z - 2.5, 4.5);
 
     const ring2 = new THREE.Mesh(
       new THREE.TorusGeometry(5.6, 0.025, 6, 120),
@@ -729,6 +656,7 @@ export class AstralScene {
     ring2.position.set(0, 6.2, z - 4);
     this.scene.add(ring2);
     this.gateRing2 = ring2;
+    this._addCullSphere(ring2, 0, 6.2, z - 4, 5.8);
   }
 
   /* ── camera & state ────────────────────────────────────────────── */
@@ -744,10 +672,12 @@ export class AstralScene {
 
   triggerLane(lane, strength = 1) {
     if (lane >= 0 && lane < LANE_COUNT) this.receptorPulse[lane] = Math.max(this.receptorPulse[lane], strength);
+    this.hitPulse = Math.max(this.hitPulse, strength);
   }
 
   triggerAll(strength = 1) {
     for (let i = 0; i < LANE_COUNT; i++) this.receptorPulse[i] = Math.max(this.receptorPulse[i], strength);
+    this.hitPulse = Math.max(this.hitPulse, strength);
   }
 
   resize() {
@@ -758,6 +688,7 @@ export class AstralScene {
     this.camera.aspect = w / h;
     this.camera.updateProjectionMatrix();
     this._updateCameraPoses();
+    this.effects?.resize();
   }
 
   update(dt, meta) {
@@ -770,6 +701,7 @@ export class AstralScene {
       this.shake = 0;
     }
     this._applyCamera(dt, false, mode);
+    this._updateCulling();
 
     this.edgeMats.forEach((m) => {
       m.uniforms.uTime.value = this.time;
@@ -777,48 +709,47 @@ export class AstralScene {
     });
     this.laneMat.uniforms.uTime.value = this.time;
     this.laneMat.uniforms.uPulse.value = this.pulse;
-    this.laneStarMat.uniforms.uTime.value = this.time;
-    this.laneStarMat.uniforms.uPulse.value = this.pulse;
-    this.bgStarMat.uniforms.uTime.value = this.time;
-    this.moteMat.uniforms.uTime.value = this.time;
-    this.judgeGlowMat.uniforms.uPulse.value = this.pulse;
-    this.judgeLineMat.uniforms.uPulse.value = this.pulse;
-    this.gateMat.opacity = 0.34 + this.pulse * 0.28;
-    this.gateRingMat.opacity = 0.16 + this.pulse * 0.2;
-    this.gateRing.scale.setScalar(1 + this.pulse * 0.025);
-    this.gateRing.rotation.z = this.time * 0.08;
-    this.gateRing2.rotation.z = -this.time * 0.05;
-    this.planet.rotation.y = Math.sin(this.time * 0.08) * 0.16;
-    this.leftRing.rotation.z = 0.25 + this.time * 0.02;
-    if (this.planetMat) this.planetMat.uniforms.uTime.value = this.time;
+    if (this.bgStars.visible) this.bgStarMat.uniforms.uTime.value = this.time;
+    if (this.motes.visible) this.moteMat.uniforms.uTime.value = this.time;
+    this.judgeGlowMat.uniforms.uPulse.value = this.pulse + this.hitPulse * 0.45;
+    this.judgeLineMat.uniforms.uPulse.value = this.pulse + this.hitPulse * 0.65;
+    this.hitPulse = Math.max(0, this.hitPulse - dt * 4.5);
+    if (this.gate.visible) this.gateMat.opacity = 0.34 + this.pulse * 0.28;
+    if (this.gateRing.visible) {
+      this.gateRingMat.opacity = 0.16 + this.pulse * 0.2;
+      this.gateRing.scale.setScalar(1 + this.pulse * 0.025);
+      this.gateRing.rotation.z = this.time * 0.08;
+      this.gateRing2.rotation.z = -this.time * 0.05;
+    }
+    if (this.planet.visible) {
+      this.planet.rotation.y = Math.sin(this.time * 0.08) * 0.16;
+      if (this.planetMat) this.planetMat.uniforms.uTime.value = this.time;
+    }
+    if (this.leftRing.visible) this.leftRing.rotation.z = 0.25 + this.time * 0.02;
     if (this.decorCaps) this.decorCaps.material.opacity = 0.58 + this.pulse * 0.28;
 
     for (const sh of this.shards) {
-      sh.mesh.position.y = sh.baseY + Math.sin(this.time * 0.35 + sh.phase) * 0.55;
+      const y = sh.baseY + Math.sin(this.time * 0.35 + sh.phase) * 0.55;
+      const visible = this._isVisible(sh.mesh.position.x, y, sh.mesh.position.z, sh.radius);
+      sh.mesh.visible = visible;
+      if (!visible) continue;
+      sh.mesh.position.y = y;
       sh.mesh.rotation.y += dt * sh.spin;
       sh.mesh.rotation.x = 0.42 + Math.sin(this.time * 0.22 + sh.phase) * 0.18;
     }
     if (this.moon) {
       const ma = this.time * 0.16;
-      this.moon.position.set(
-        15.5 + Math.cos(ma) * 8.3,
-        13.0 + Math.sin(ma * 1.4) * 1.8,
-        -42 + Math.sin(ma) * 3.2,
-      );
+      const mx = 15.5 + Math.cos(ma) * 8.3;
+      const my = 13.0 + Math.sin(ma * 1.4) * 1.8;
+      const mz = -42 + Math.sin(ma) * 3.2;
+      const visible = this._isVisible(mx, my, mz, 1.2);
+      this.moon.visible = visible;
+      if (visible) this.moon.position.set(mx, my, mz);
     }
 
-    // Receptor pulses and visuals.
+    // The hit position is a single glowing blue judgment line across the lanes.
     for (let i = 0; i < LANE_COUNT; i++) {
-      const p = this.receptorPulse[i];
-      this.receptorPulse[i] = Math.max(0, p - dt * 5.2);
-      const r = this.receptors[i];
-      const s = 1 + p * 0.14 + this.pulse * 0.025;
-      r.frame.scale.setScalar(s);
-      r.glow.scale.setScalar(1 + p * 0.28 + this.pulse * 0.04);
-      r.floor.scale.setScalar(1 + p * 0.12);
-      r.mat.opacity = 0.55 + p * 0.45 + this.pulse * 0.05;
-      r.glowMat.opacity = 0.2 + p * 0.5 + this.pulse * 0.07;
-      r.floorMat.opacity = 0.28 + p * 0.45;
+      this.receptorPulse[i] = Math.max(0, this.receptorPulse[i] - dt * 5.2);
     }
   }
 
@@ -885,8 +816,8 @@ export class AstralScene {
   }
 
   getLaneBounds() {
-    const l = this.project(-LANE_HALF, NOTE_Y, 0.0).x;
-    const r = this.project(LANE_HALF, NOTE_Y, 0.0).x;
+    const l = this.project(-LANE_HALF, HIT_Y, HIT_Z).x;
+    const r = this.project(LANE_HALF, HIT_Y, HIT_Z).x;
     return { left: Math.min(l, r), right: Math.max(l, r) };
   }
 

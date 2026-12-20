@@ -3,7 +3,7 @@ import {
   LANE_COLORS, LANE_GLOWS, makeNoteTexture, makeWideTexture, makeHoldBodyTexture,
   makeGlowTexture, makeArrowTexture, makePillarTexture,
 } from './textures.js';
-import { LANE_X, NOTE_Y, LANE_W, NOTE_W, NOTE_H } from './layout.js';
+import { LANE_X, NOTE_Y, HIT_Z, LANE_W, NOTE_W, NOTE_H } from './layout.js';
 
 const WIDE_SIZE = { w: LANE_W + 0.25, h: (LANE_W + 0.25) / 4 };
 const HOLD_BODY_W = NOTE_W * 0.72;
@@ -15,6 +15,9 @@ export class NoteManager {
     this.group = new THREE.Group();
     this.scene.add(this.group);
     this.views = new Map();
+    this._frustum = new THREE.Frustum();
+    this._projScreenMatrix = new THREE.Matrix4();
+    this._cullSphere = new THREE.Sphere();
 
     // Shared textures.
     this.tex = {
@@ -29,6 +32,7 @@ export class NoteManager {
       arrowBeam: makeArrowTexture('#9fefff'),
       pillar: makePillarTexture('#9fefff'),
       whiteGlow: makeGlowTexture('#ffffff'),
+      whiteNote: makeNoteTexture('#ffffff', 'hold'),
     };
 
     // Shared geometries built around the thin 3:1 note silhouette.
@@ -80,6 +84,14 @@ export class NoteManager {
     this.wallMat = new THREE.MeshBasicMaterial({
       map: this.tex.pillar, color: 0x9fefff, transparent: true, opacity: 0.6,
       blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, toneMapped: false,
+    });
+    // End cap of a hold uses a white bar and white glow.
+    this.whiteNoteMat = new THREE.MeshBasicMaterial({
+      map: this.tex.whiteNote, transparent: true, depthWrite: false, toneMapped: false,
+    });
+    this.whiteGlowMat = new THREE.MeshBasicMaterial({
+      map: this.tex.whiteGlow, color: 0xffffff, transparent: true, opacity: 0.62,
+      blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false,
     });
     this.arrowMats = LANE_COLORS.map(() => new THREE.MeshBasicMaterial({
       map: this.tex.arrow, color: 0xff9be1, transparent: true, opacity: 0.95,
@@ -155,7 +167,8 @@ export class NoteManager {
       }
     }
 
-    // Hold body & tail live in world space (flat on the lane).
+    // Hold body & tail live in world space.  The body sits on the same Y plane
+    // as the note heads (NOTE_Y) instead of lying down on the lane floor.
     if (note.type === 'hold') {
       const lane = note.lane;
       const bodyTex = this.tex.body[lane].clone();
@@ -168,19 +181,18 @@ export class NoteManager {
       });
       const body = new THREE.Mesh(this.geo.body, bodyMat);
       body.rotation.x = -Math.PI / 2;
-      body.position.set(LANE_X[lane], 0.056, 0);
+      body.position.set(LANE_X[lane], NOTE_Y, 0);
       body.renderOrder = 3;
       this.group.add(body);
       view.body = body;
       view.bodyTex = bodyTex;
       view.bodyMat = bodyMat;
 
-      const tailMat = this.laneMats[lane];
-      // Tail uses the same thin note texture, slightly slimmer, own group.
+      // Tail (end of hold) is a white bar with a white glow.
       const tail = new THREE.Group();
-      const tailGlow = new THREE.Mesh(this.geo.noteSmall, this.laneGlowMats[lane]);
+      const tailGlow = new THREE.Mesh(this.geo.noteSmall, this.whiteGlowMat);
       tailGlow.scale.setScalar(1.3);
-      const tailMesh = new THREE.Mesh(this.geo.noteSmall, tailMat);
+      const tailMesh = new THREE.Mesh(this.geo.noteSmall, this.whiteNoteMat);
       tail.add(tailGlow);
       tail.add(tailMesh);
       tail.renderOrder = 4;
@@ -218,6 +230,10 @@ export class NoteManager {
     const speed = 20 / approach;
     this.speed = speed;
     const camQ = this.camera.quaternion;
+    // Refresh the camera frustum so off-screen note views can be skipped.
+    this.camera.updateMatrixWorld();
+    this._projScreenMatrix.multiplyMatrices(this.camera.projectionMatrix, this.camera.matrixWorldInverse);
+    this._frustum.setFromProjectionMatrix(this._projScreenMatrix);
 
     for (let i = 0; i < notes.length; i++) {
       const n = notes[i];
@@ -238,43 +254,73 @@ export class NoteManager {
       const view = n.view;
       if (!view) continue;
 
-      const z = -dtNote * speed;
+      const z = HIT_Z - dtNote * speed;
       const x = n.type === 'swipeL' || n.type === 'swipeR' || n.type === 'beam' ? 0 : LANE_X[n.lane];
       const bob = (n.type === 'tap' || n.type === 'hold') ? Math.sin(time * 3.2 + n.lane * 1.7) * 0.025 : 0;
       const hitProx = Math.exp(-Math.pow(dtNote / 0.16, 2));
       const popScale = 1 + hitProx * 0.09;
 
-      view.group.position.set(x, NOTE_Y + bob, z + (hitProx * 0.08));
+      const headZ = z + (hitProx * 0.04);
+      view.group.position.set(x, NOTE_Y + bob, headZ);
       view.group.quaternion.copy(camQ);
       view.group.scale.setScalar(popScale);
 
+      // Hide views that are completely outside the camera frustum.
+      const wideNote = n.type === 'swipeL' || n.type === 'swipeR' || n.type === 'beam';
+      // A hold's body spans back to its tail, so include that span in its bounds.
+      let boundsZ = headZ;
+      let boundsRadius = wideNote ? 5.4 : 1.55;
+      let holdLength = 0;
+      let holdTailZ = headZ;
+      if (n.type === 'hold') {
+        holdTailZ = -(n.end - songTime) * speed;
+        const heldHeadZ = n.holdActive ? HIT_Z + 0.02 : headZ;
+        holdLength = Math.max(0.04, heldHeadZ - holdTailZ);
+        boundsZ = (heldHeadZ + holdTailZ) * 0.5;
+        boundsRadius = Math.max(1.55, holdLength * 0.5 + 0.8);
+      }
+      this._cullSphere.center.set(x, NOTE_Y, boundsZ);
+      this._cullSphere.radius = boundsRadius;
+      const viewVisible = this._frustum.intersectsSphere(this._cullSphere);
+      view.group.visible = viewVisible;
+
       if (n.type === 'swipeL' || n.type === 'swipeR') {
-        // Animated arrow guides flowing in the swipe direction.
-        const dir = view.dir;
-        for (const a of view.arrows) {
-          const phase = (time * 1.55 + a.offset) % 1;
-          const ax = dir > 0 ? -3.5 + phase * 7.0 : 3.5 - phase * 7.0;
-          const ay = 1.55 + Math.sin(phase * Math.PI) * 0.16;
-          a.mesh.position.set(ax, ay, 0.1);
-          const s = 0.62 + Math.sin(phase * Math.PI) * 0.24;
-          a.mesh.scale.set(s * dir, s, 1);
-          a.mat.opacity = 0.2 + Math.pow(Math.sin(phase * Math.PI), 0.6) * 0.8;
+        if (viewVisible) {
+          // Animated arrow guides flowing in the swipe direction.
+          const dir = view.dir;
+          for (const a of view.arrows) {
+            const phase = (time * 1.55 + a.offset) % 1;
+            const ax = dir > 0 ? -3.5 + phase * 7.0 : 3.5 - phase * 7.0;
+            const ay = 1.55 + Math.sin(phase * Math.PI) * 0.16;
+            a.mesh.position.set(ax, ay, 0.1);
+            const s = 0.62 + Math.sin(phase * Math.PI) * 0.24;
+            a.mesh.scale.set(s * dir, s, 1);
+            a.mat.opacity = 0.2 + Math.pow(Math.sin(phase * Math.PI), 0.6) * 0.8;
+          }
         }
       } else if (n.type === 'beam') {
-        view.wall.scale.y = 1 + 0.07 * Math.sin(time * 6.0);
-        view.wall.material.opacity = 0.5 + 0.12 * Math.sin(time * 5.0);
+        if (viewVisible) {
+          view.wall.scale.y = 1 + 0.07 * Math.sin(time * 6.0);
+          view.wall.material.opacity = 0.5 + 0.12 * Math.sin(time * 5.0);
+        }
       } else if (n.type === 'hold') {
-        const tailZ = -(n.end - songTime) * speed;
-        let headZ = n.holdActive ? 0.04 : z;
-        if (n.holdActive) headZ = 0.04;
-        const length = Math.max(0.04, headZ - tailZ);
-        const midZ = (headZ + tailZ) / 2;
+        const tailZ = holdTailZ;
+        const length = Math.max(0.04, holdLength);
+        const headPinZ = HIT_Z + 0.02;
+        const bodyHeadZ = n.holdActive ? headPinZ : headZ;
+        const bodyMidZ = (bodyHeadZ + tailZ) * 0.5;
         view.body.position.x = x;
-        view.body.position.z = midZ;
+        view.body.position.y = NOTE_Y + bob;
+        view.body.position.z = bodyMidZ;
         view.body.scale.set(HOLD_BODY_W, length, 1);
         view.bodyTex.repeat.set(1, Math.max(0.15, length / 1.3));
         view.bodyTex.offset.y = -(time * 0.85) % 1;
         view.bodyMat.opacity = n.holdActive ? 0.95 + 0.05 * Math.sin(time * 18) : 0.8;
+
+        // Body and tail are separate world-space meshes, so cull each on its own.
+        this._cullSphere.center.set(x, NOTE_Y, bodyMidZ);
+        this._cullSphere.radius = Math.max(0.9, length * 0.5 + 0.5);
+        view.body.visible = this._frustum.intersectsSphere(this._cullSphere);
 
         view.tail.position.set(x, NOTE_Y + bob, tailZ);
         view.tail.quaternion.copy(camQ);
@@ -282,9 +328,13 @@ export class NoteManager {
         view.tail.scale.setScalar(0.86 + tailProx * 0.1);
         view.tailGlow.rotation.z = 0;
 
+        this._cullSphere.center.set(x, NOTE_Y, tailZ);
+        this._cullSphere.radius = 1.55;
+        view.tail.visible = this._frustum.intersectsSphere(this._cullSphere);
+
         // Head bar stays visible (pinned to receptor while held).
         if (n.holdActive) {
-          view.group.position.z = 0.1;
+          view.group.position.z = headPinZ;
           view.main.scale.setScalar(1.02 + 0.05 * Math.sin(time * 20));
           view.glow.scale.setScalar(1.15);
         }
