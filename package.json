@@ -9,7 +9,9 @@
     "charts": "node tools/build-game-charts.mjs",
     "charts:chaos": "node tools/build-chaos-chart.mjs",
     "charts:planet": "node tools/build-planet-chart.mjs",
-    "charts:all": "npm run charts && npm run charts:chaos && npm run charts:planet"
+    "charts:60in": "node tools/build-60-in-chart.mjs",
+    "validate:60in": "node tools/validate-60-in-chart.mjs",
+    "charts:all": "npm run charts && npm run charts:chaos && npm run charts:planet && npm run charts:60in"
   },
   "repository": {
     "type": "git",

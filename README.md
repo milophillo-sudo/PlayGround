@@ -48,7 +48,9 @@ Charts are generated offline from beat/onset analysis, then committed as static 
 | `npm run charts` | Rebuild the shared-pipeline charts from the committed analyses and section maps. |
 | `npm run charts:chaos` | Rebuild the INTENTION CHAOS remix (1200 notes · 150 holds). |
 | `npm run charts:planet` | Rebuild the PLANET AND PLANTS chart (854 notes · 11 holds · 142 converge notes). |
-| `npm run charts:all` | Run all three chart pipelines. |
+| `npm run charts:60in` | Rebuild the 60 IN chart (1370 notes · 1–5 lanes). |
+| `npm run validate:60in` | Check 60 IN timing, lane transitions, chord and buffer rules. |
+| `npm run charts:all` | Run all four chart pipelines. |
 | `node tools/analyze-mp3.mjs` | Optional: decode the MP3s in Chromium and refresh the CRYOUT / WORLD / CHRONOSTASIS onset analyses. |
 
 The older `tools/build-charts.mjs`, `tools/build-boss-chart.mjs`, and `tools/build-intention-chart.mjs` scripts are kept as the historical per-track builders; the shared generator is the canonical pipeline now.
