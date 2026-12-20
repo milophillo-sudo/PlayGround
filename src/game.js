@@ -356,6 +356,15 @@ export class Game {
   }
 
   /* ── input ─────────────────────────────────────────────────────── */
+  _syncLaneHints() {
+    const on = [false, false, false, false, false];
+    for (let i = 0; i < 5; i++) on[i] = this.keyDown[i];
+    for (const lane of this.activePointers.values()) {
+      if (lane >= 0 && lane < 5) on[lane] = true;
+    }
+    for (let i = 0; i < 5; i++) this.ui.setKeyHint(i, on[i]);
+  }
+
   _bindInput() {
     window.addEventListener('keydown', (e) => {
       if (e.code === 'Escape') {
@@ -369,19 +378,19 @@ export class Game {
       e.preventDefault();
       if (e.repeat || this.keyDown[lane]) return;
       this.keyDown[lane] = true;
-      this.ui.setKeyHint(lane, true);
+      this._syncLaneHints();
       this.pressLane(lane, 'key');
     });
     window.addEventListener('keyup', (e) => {
       const lane = KEY_TO_LANE[e.code];
       if (lane === undefined) return;
       this.keyDown[lane] = false;
-      this.ui.setKeyHint(lane, false);
+      this._syncLaneHints();
     });
     window.addEventListener('blur', () => {
       this.keyDown.fill(false);
       this.activePointers.clear();
-      this.ui.e.keyHints.forEach((k) => k.classList.remove('on'));
+      this._syncLaneHints();
     });
 
     window.addEventListener('pointerdown', (e) => {
@@ -393,20 +402,38 @@ export class Game {
       this.audio.unlock();
       const lane = this.scene.laneFromClientX(e.clientX);
       this.activePointers.set(e.pointerId, lane);
+      this._syncLaneHints();
       this.pressLane(lane, 'pointer', e.pointerId);
-      if (lane >= 0) {
-        this.ui.setKeyHint(lane, true);
-      } else {
-        this.ui.e.keyHints.forEach((k) => k.classList.add('on'));
+    }, { passive: false });
+
+    // Sliding a finger (or held mouse button) across lanes hits every lane it
+    // crosses, so fast left/right streams can be played with one continuous
+    // swipe instead of a series of separate taps.
+    window.addEventListener('pointermove', (e) => {
+      if (this.state !== 'playing' || !this.activePointers.has(e.pointerId)) return;
+      if (e.cancelable) e.preventDefault();
+      const next = this.scene.laneFromClientX(e.clientX);
+      const prev = this.activePointers.get(e.pointerId);
+      if (next === prev) return;
+      this.activePointers.set(e.pointerId, next);
+      this._syncLaneHints();
+      if (next < 0) return;
+      // If a very fast swipe skips over a lane, fire the skipped lanes in the
+      // direction of travel so the gesture still catches every note.
+      const step = next > prev ? 1 : -1;
+      if (prev >= 0) {
+        for (let lane = prev + step; lane !== next; lane += step) {
+          this.pressLane(lane, 'pointer', e.pointerId);
+          if (this.state !== 'playing') return;
+        }
       }
+      this.pressLane(next, 'pointer', e.pointerId);
     }, { passive: false });
 
     const release = (e) => {
       if (!this.activePointers.has(e.pointerId)) return;
-      const lane = this.activePointers.get(e.pointerId);
       this.activePointers.delete(e.pointerId);
-      if (lane >= 0) this.ui.setKeyHint(lane, false);
-      else if (this.activePointers.size === 0) this.ui.e.keyHints.forEach((k) => k.classList.remove('on'));
+      this._syncLaneHints();
     };
     window.addEventListener('pointerup', release);
     window.addEventListener('pointercancel', release);
@@ -473,15 +500,10 @@ export class Game {
       this.health = Math.max(0, this.health - MISS_PENALTY[this.diff]);
       this.ui.showJudgement('MISS', deltaMs, 0);
       this.audio.sfx('miss');
-      this.effects.burst(x, HIT_Y, HIT_Z, '#ff4d6d', wide ? 34 : 14, { speed: 3.4, gravity: 2.2, spread: wide ? 8 : 1 });
-      this.effects.ring(x, HIT_Y, HIT_Z, '#ff4d6d', { s0: 0.3, s3: wide ? 3.0 : 1.2, life: 0.42, opacity: 0.75 });
-      if (wide) {
-        this.effects.flashLine(0.4);
-        this.notes.onMiss(note);
-      } else {
-        this.notes.onMiss(note);
-      }
-      this.shake = Math.max(this.shake, wide ? 0.25 : 0.08);
+      this.effects.judgeHit(x, HIT_Y, HIT_Z, 'MISS', '#ff4d6d', { wide });
+      if (wide) this.effects.flashLine(0.4);
+      this.notes.onMiss(note);
+      this.shake = Math.max(this.shake, wide ? 0.25 : 0.1);
     } else {
       this.combo++;
       this.maxCombo = Math.max(this.maxCombo, this.combo);
@@ -494,22 +516,24 @@ export class Game {
       this.ui.showJudgement(grade, deltaMs, this.combo);
       this.audio.sfx(grade.toLowerCase());
 
+      const power = grade === 'PERFECT' ? 1 : grade === 'GREAT' ? 0.72 : 0.42;
       if (note.type === 'beam') {
         this.scene.triggerAll(1);
-        this.effects.beamBurst(HIT_Y, HIT_Z, '#bfefff', 90);
-        this.effects.ring(0, HIT_Y, HIT_Z, '#bfefff', { s0: 0.6, s3: 5.4, life: 0.7, opacity: 0.95 });
+        this.effects.judgeHit(0, HIT_Y, HIT_Z, grade, '#bfefff', { wide: true });
+        this.effects.beamBurst(HIT_Y, HIT_Z, '#bfefff', grade === 'PERFECT' ? 90 : 64);
         this.effects.ring(0, HIT_Y, HIT_Z, '#ffffff', { s0: 0.5, s3: 2.6, life: 0.55, billboard: true, opacity: 0.9 });
         this.effects.flashLine(1);
         this.audio.sfx('beam');
-        this.shake = Math.max(this.shake, 0.36);
+        this.shake = Math.max(this.shake, 0.36 * power);
         this.ui.flashScreen();
         this.notes.onHit(note);
       } else if (note.type === 'swipeL' || note.type === 'swipeR') {
         const dir = note.type === 'swipeL' ? -1 : 1;
         this.scene.triggerAll(0.85);
+        this.effects.judgeHit(0, HIT_Y, HIT_Z, grade, '#ff9be1', { wide: true });
         for (let i = 0; i < 5; i++) {
           const bx = -3.4 + i * 1.7;
-          this.effects.burst(bx, HIT_Y, HIT_Z, LANE_COLORS[i], 7, { speed: 4.4, gravity: 2.2 });
+          this.effects.burst(bx, HIT_Y, HIT_Z, LANE_COLORS[i], 5, { speed: 4.4, gravity: 2.2 });
           this.effects.flashLane(i, 0.6);
         }
         this.effects.pillar(-dir * 1.6, HIT_Y + 1.6, HIT_Z, '#ff9be1', 2.4, 5.0, 0.5, 0.75);
@@ -517,16 +541,13 @@ export class Game {
         this.effects.ring(0, HIT_Y, HIT_Z, '#ff9be1', { s0: 0.5, s3: 4.6, life: 0.62, opacity: 0.9 });
         this.effects.flashLine(0.7);
         this.audio.sfx('swipe', { dir });
-        this.shake = Math.max(this.shake, 0.22);
+        this.shake = Math.max(this.shake, 0.22 * power);
         this.notes.onHit(note);
       } else {
         this.scene.triggerLane(note.lane, 1);
-        this.effects.burst(x, HIT_Y, HIT_Z, LANE_COLORS[note.lane], grade === 'PERFECT' ? 24 : 16, { speed: 5.4 });
-        this.effects.ring(x, HIT_Y, HIT_Z, LANE_COLORS[note.lane], {
-          s0: 0.35, s3: grade === 'PERFECT' ? 1.9 : 1.5, life: 0.45, billboard: true, opacity: 0.9,
-        });
-        this.effects.flashLane(note.lane, grade === 'PERFECT' ? 1 : 0.65);
-        this.shake = Math.max(this.shake, grade === 'PERFECT' ? 0.10 : 0.05);
+        this.effects.judgeHit(x, HIT_Y, HIT_Z, grade, LANE_COLORS[note.lane]);
+        this.effects.flashLane(note.lane, grade === 'PERFECT' ? 1 : grade === 'GREAT' ? 0.75 : 0.5);
+        this.shake = Math.max(this.shake, 0.1 * power);
         if (hold) {
           note.holdActive = true;
           note.holdSource = opts.source === 'auto' ? 'auto' : opts.source;
@@ -552,8 +573,7 @@ export class Game {
     if (!silent) {
       this.ui.showJudgement('MISS', 0, 0);
       this.audio.sfx('miss');
-      this.effects.burst(LANE_X[note.lane], HIT_Y, HIT_Z, '#ff4d6d', 12, { speed: 3.2 });
-      this.effects.ring(LANE_X[note.lane], HIT_Y, HIT_Z, '#ff4d6d', { s0: 0.3, s3: 1.2, life: 0.4, billboard: true, opacity: 0.7 });
+      this.effects.judgeHit(LANE_X[note.lane], HIT_Y, HIT_Z, 'MISS', '#ff4d6d');
     }
     this.notes.endHold(note);
     if (this.health <= 0 && this.state === 'playing') this.startFail();
