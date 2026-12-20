@@ -1,0 +1,230 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 180" width="320" height="180" role="img" aria-label="60 IN cover art — dizzy chibi REI spinning lollipops over a five-lane candy storm">
+  <defs>
+    <linearGradient id="siBg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#10051f"/>
+      <stop offset="0.45" stop-color="#2a0a45"/>
+      <stop offset="0.8" stop-color="#4b0f52"/>
+      <stop offset="1" stop-color="#160726"/>
+    </linearGradient>
+    <radialGradient id="siGlow" cx="0.66" cy="0.46" r="0.62">
+      <stop offset="0" stop-color="#ff7ad9" stop-opacity="0.6"/>
+      <stop offset="0.36" stop-color="#b046e8" stop-opacity="0.26"/>
+      <stop offset="0.7" stop-color="#2a8dff" stop-opacity="0.1"/>
+      <stop offset="1" stop-color="#0d0419" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="siSun" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#fff4c4" stop-opacity="0.9"/>
+      <stop offset="0.38" stop-color="#ffd166" stop-opacity="0.64"/>
+      <stop offset="0.72" stop-color="#ff7ad9" stop-opacity="0.24"/>
+      <stop offset="1" stop-color="#ff7ad9" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="siLane" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#62f2ff" stop-opacity="0"/>
+      <stop offset="0.35" stop-color="#62f2ff" stop-opacity="0.52"/>
+      <stop offset="1" stop-color="#ff7ad9" stop-opacity="0.9"/>
+    </linearGradient>
+    <linearGradient id="siTitle" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#ffffff"/>
+      <stop offset="0.42" stop-color="#ffe6fb"/>
+      <stop offset="0.72" stop-color="#ff9be3"/>
+      <stop offset="1" stop-color="#62f2ff"/>
+    </linearGradient>
+    <linearGradient id="siHair" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#2c4270"/>
+      <stop offset="0.44" stop-color="#0d1833"/>
+      <stop offset="1" stop-color="#040812"/>
+    </linearGradient>
+    <linearGradient id="siSkin" x1="0" y1="0" x2="0.8" y2="1">
+      <stop offset="0" stop-color="#fff1e7"/>
+      <stop offset="0.58" stop-color="#f7cec0"/>
+      <stop offset="1" stop-color="#d59a90"/>
+    </linearGradient>
+    <linearGradient id="siHoodie" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#303f68"/>
+      <stop offset="0.52" stop-color="#121b34"/>
+      <stop offset="1" stop-color="#22143f"/>
+    </linearGradient>
+    <linearGradient id="siGold" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#fff8d6"/>
+      <stop offset="0.48" stop-color="#ffd166"/>
+      <stop offset="1" stop-color="#bb7d1d"/>
+    </linearGradient>
+    <linearGradient id="siCandyPink" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#fff7fd"/>
+      <stop offset="0.44" stop-color="#ff8ee0"/>
+      <stop offset="1" stop-color="#a82388"/>
+    </linearGradient>
+    <linearGradient id="siCandyCyan" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#f2fdff"/>
+      <stop offset="0.44" stop-color="#62f2ff"/>
+      <stop offset="1" stop-color="#2078c8"/>
+    </linearGradient>
+    <linearGradient id="siCandyGold" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#fffbe8"/>
+      <stop offset="0.46" stop-color="#ffd166"/>
+      <stop offset="1" stop-color="#c47417"/>
+    </linearGradient>
+    <filter id="siGlowFilter" x="-60%" y="-60%" width="220%" height="220%">
+      <feGaussianBlur stdDeviation="3" result="b"/>
+      <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+    <filter id="siSoft" x="-50%" y="-50%" width="200%" height="200%">
+      <feGaussianBlur stdDeviation="1.3"/>
+    </filter>
+    <clipPath id="siClipPink"><circle cx="264" cy="48" r="26"/></clipPath>
+    <clipPath id="siClipCyan"><circle cx="34" cy="138" r="17"/></clipPath>
+  </defs>
+
+  <!-- backdrop -->
+  <rect width="320" height="180" fill="url(#siBg)"/>
+  <rect width="320" height="180" fill="url(#siGlow)"/>
+
+  <!-- dizzy orbit swirls -->
+  <g fill="none" stroke-linecap="round" opacity="0.62">
+    <path d="M40 68 C76 18 188 4 272 44 C310 62 318 92 296 120" stroke="#ff7ad9" stroke-width="3.4" opacity="0.6"/>
+    <path d="M58 54 C104 22 188 16 246 42" stroke="#62f2ff" stroke-width="2" stroke-dasharray="3 7" opacity="0.8"/>
+    <path d="M228 116 C272 106 304 124 312 154" stroke="#ffd166" stroke-width="2.6" stroke-dasharray="2 7" opacity="0.75"/>
+    <path d="M8 96 C24 120 24 150 8 174" stroke="#b79cff" stroke-width="2.4" stroke-dasharray="4 8" opacity="0.6"/>
+  </g>
+
+  <!-- distant five-lane sugar stage -->
+  <g opacity="0.8">
+    <path d="M0 180 L118 92 H204 L320 180 Z" fill="#1a0a35" opacity="0.6"/>
+    <g stroke="url(#siLane)" stroke-width="1.7" fill="none" filter="url(#siSoft)">
+      <path d="M8 180 L122 94"/>
+      <path d="M78 180 L140 94"/>
+      <path d="M160 180 L160 94"/>
+      <path d="M242 180 L180 94"/>
+      <path d="M312 180 L198 94"/>
+    </g>
+    <g stroke="#ffd166" stroke-opacity="0.34" stroke-width="0.9">
+      <path d="M68 126 H252"/>
+      <path d="M104 108 H216"/>
+    </g>
+  </g>
+
+  <!-- candy sun -->
+  <circle cx="226" cy="96" r="58" fill="url(#siSun)" opacity="0.56"/>
+
+  <!-- big lollipop, upper right -->
+  <g>
+    <path d="M270 78 L257 128" stroke="#5a391f" stroke-width="7" stroke-linecap="round" opacity="0.55"/>
+    <path d="M270 78 L257 128" stroke="#ffeccb" stroke-width="4.5" stroke-linecap="round"/>
+    <circle cx="276" cy="46" r="31" fill="#fff6fc" opacity="0.24" filter="url(#siSoft)"/>
+    <circle cx="276" cy="46" r="27" fill="url(#siCandyPink)" stroke="#fff7fd" stroke-width="2.8"/>
+    <g clip-path="url(#siClipPink)" fill="none" stroke-linecap="round">
+      <path d="M276 46 C275 43 279 41 283 43 C290 47 289 57 281 62 C270 68 257 59 256 46 C255 32 270 23 283 25 C299 27 311 41 309 56" stroke="#fff7fd" stroke-width="5" opacity="0.95"/>
+      <path d="M276 46 C279 49 279 54 274 56 C267 60 260 54 260 46 C260 38 269 31 278 32 C289 33 297 42 297 53" stroke="#ffd166" stroke-width="2.4" opacity="0.85"/>
+    </g>
+    <circle cx="276" cy="46" r="27" fill="none" stroke="#ffffff" stroke-width="1.4" opacity="0.6"/>
+    <ellipse cx="266" cy="33" rx="8" ry="4" transform="rotate(-32 266 33)" fill="#ffffff" opacity="0.5"/>
+  </g>
+
+  <!-- small lollipop, lower left -->
+  <g opacity="0.96">
+    <path d="M37 132 L48 164" stroke="#5a391f" stroke-width="4.5" stroke-linecap="round" opacity="0.55"/>
+    <path d="M37 132 L48 164" stroke="#ffeccb" stroke-width="3" stroke-linecap="round"/>
+    <circle cx="34" cy="138" r="19" fill="url(#siCandyCyan)" stroke="#f4feff" stroke-width="2"/>
+    <g clip-path="url(#siClipCyan)" fill="none" stroke-linecap="round">
+      <path d="M34 138 C33 136 36 134 39 136 C44 139 43 147 37 150 C29 154 20 148 20 138 C20 128 30 122 40 124 C51 126 58 136 56 146" stroke="#f4feff" stroke-width="3.6" opacity="0.95"/>
+    </g>
+    <ellipse cx="27" cy="130" rx="5.5" ry="2.7" transform="rotate(-32 27 130)" fill="#ffffff" opacity="0.55"/>
+  </g>
+
+  <!-- small gold candy by the title -->
+  <g transform="translate(152 54) rotate(24)">
+    <path d="M0 0 L-8 26" stroke="#ffeccb" stroke-width="3" stroke-linecap="round"/>
+    <circle cx="0" cy="-2" r="11" fill="url(#siCandyGold)" stroke="#fffbe8" stroke-width="1.6"/>
+    <path d="M-6 -3 C-1 -8 8 -4 7 3 C6 9 -4 10 -7 4" fill="none" stroke="#fff9df" stroke-width="2.4" stroke-linecap="round"/>
+  </g>
+
+  <!-- dizzy chibi REI -->
+  <g transform="translate(190 30)">
+    <!-- back hair / twin tails -->
+    <path d="M14 48 C6 24 24 6 46 4 C68 2 84 20 78 46 C82 60 84 76 78 94 C74 106 74 116 70 124 C66 116 64 106 62 96 C54 102 44 104 34 100 C32 108 30 114 26 120 C20 110 18 96 18 84 C18 70 18 58 14 48Z" fill="url(#siHair)"/>
+    <path d="M12 52 C8 64 8 80 12 96 C14 104 16 110 20 116 C18 104 18 90 20 78 C22 66 24 58 24 52Z" fill="#5475a8" opacity="0.35"/>
+    <!-- hoodie -->
+    <path d="M10 118 C14 108 28 102 46 102 C64 102 78 108 82 118 L88 144 C88 152 82 156 72 156 L18 156 C8 156 4 150 6 142Z" fill="url(#siHoodie)"/>
+    <path d="M10 122 C4 128 -2 138 -4 148 C-4 154 2 158 8 154 C14 150 16 140 18 130Z" fill="#34466f" opacity="0.9"/>
+    <path d="M28 112 L26 134 M58 112 L62 130" stroke="#ffe6ad" stroke-width="2.2" stroke-linecap="round" opacity="0.88"/>
+    <circle cx="26" cy="136" r="2.6" fill="url(#siGold)"/>
+    <circle cx="62" cy="132" r="2.6" fill="url(#siGold)"/>
+    <!-- neck -->
+    <path d="M36 96 L34 112 C40 118 52 118 58 112 L56 96Z" fill="url(#siSkin)"/>
+    <!-- face -->
+    <path d="M16 50 C14 26 28 12 48 12 C68 12 82 26 80 50 C78 72 64 90 48 94 C40 96 34 94 28 90 C16 82 14 66 16 50Z" fill="url(#siSkin)"/>
+    <ellipse cx="24" cy="66" rx="8" ry="4" fill="#ff7fa2" opacity="0.35"/>
+    <ellipse cx="70" cy="66" rx="8" ry="4" fill="#ff7fa2" opacity="0.35"/>
+    <!-- bangs -->
+    <path d="M12 52 C10 30 26 10 48 10 C70 10 88 28 84 54 C80 42 74 34 68 30 C68 40 64 48 58 54 C58 42 54 34 48 28 C44 38 38 46 30 52 C30 44 26 38 22 34 C18 40 16 46 12 52Z" fill="url(#siHair)"/>
+    <path d="M20 34 C26 18 42 10 58 12 C44 14 30 22 24 38Z" fill="#6a8fc4" opacity="0.36"/>
+    <!-- gold streak + clips -->
+    <path d="M66 14 C76 28 80 44 76 60 C84 46 80 28 66 14Z" fill="url(#siGold)" opacity="0.9"/>
+    <path d="M30 24 C36 20 44 21 48 25 C42 23 36 24 32 28Z" fill="url(#siGold)"/>
+    <path d="M22 31 C28 27 36 28 40 32 C34 30 28 31 24 35Z" fill="url(#siGold)"/>
+    <!-- spiral eyes -->
+    <ellipse cx="32" cy="56" rx="11" ry="13" fill="#fffaf5" stroke="#19152e" stroke-width="2.2"/>
+    <ellipse cx="62" cy="56" rx="11" ry="13" fill="#fffaf5" stroke="#19152e" stroke-width="2.2"/>
+    <circle cx="33" cy="57" r="8.2" fill="#8b61e8"/>
+    <circle cx="62" cy="57" r="8.2" fill="#8b61e8"/>
+    <g fill="none" stroke="#fff8ff" stroke-width="2" stroke-linecap="round">
+      <path d="M33 57 C33 55 35 55 36 56 C38 58 36 62 33 62 C29 63 25 60 25 56 C25 51 29 49 34 49 C39 49 42 53 41 58"/>
+      <path d="M62 57 C62 55 64 55 65 56 C67 58 65 62 62 62 C58 63 54 60 54 56 C54 51 58 49 63 49 C68 49 71 53 70 58"/>
+    </g>
+    <circle cx="29" cy="52" r="2" fill="#ffffff" opacity="0.9"/>
+    <circle cx="58" cy="52" r="2" fill="#ffffff" opacity="0.9"/>
+    <path d="M20 42 C26 38 34 38 39 42" fill="none" stroke="#151329" stroke-width="2.6" stroke-linecap="round"/>
+    <path d="M55 42 C60 38 68 38 74 42" fill="none" stroke="#151329" stroke-width="2.6" stroke-linecap="round"/>
+    <!-- happy dizzy mouth -->
+    <path d="M42 74 C48 71 53 73 56 78 C53 84 47 86 43 82 C41 80 41 77 42 74Z" fill="#a94f6a"/>
+    <path d="M45 77 C49 75 52 77 54 79 C52 82 48 83 46 81Z" fill="#ffa8bd"/>
+    <path d="M44 74 C48 76 52 76 55 74" fill="none" stroke="#fff5ee" stroke-width="1.6" stroke-linecap="round" opacity="0.85"/>
+    <!-- lollipop hand -->
+    <path d="M72 126 C80 124 86 130 86 138 C84 144 76 146 70 142Z" fill="url(#siSkin)"/>
+    <path d="M82 134 L96 96" stroke="#5a391f" stroke-width="5.4" stroke-linecap="round" opacity="0.5"/>
+    <path d="M82 134 L96 96" stroke="#ffeccb" stroke-width="3.6" stroke-linecap="round"/>
+    <!-- mini held lollipop -->
+    <g transform="translate(101 78)">
+      <circle r="16" fill="url(#siCandyGold)" stroke="#fffbe8" stroke-width="2"/>
+      <path d="M0 0 C1 -2 4 -2 6 0 C9 4 7 10 2 12 C-5 14 -12 10 -13 3 C-14 -5 -6 -12 3 -12 C13 -12 20 -4 19 5" fill="none" stroke="#fffbe8" stroke-width="3" stroke-linecap="round"/>
+      <ellipse cx="-5" cy="-6" rx="4" ry="2" transform="rotate(-32 -5 -6)" fill="#ffffff" opacity="0.6"/>
+    </g>
+    <!-- little halo ring behind -->
+    <g transform="translate(48 2)" filter="url(#siGlowFilter)">
+      <ellipse rx="20" ry="5.5" fill="none" stroke="#ffd166" stroke-width="2.4" opacity="0.8"/>
+    </g>
+  </g>
+
+  <!-- star confetti -->
+  <g fill="#ffe9a8" filter="url(#siGlowFilter)">
+    <path d="M114 24 l2 5 5 1 -4 4 1 5 -4 -3 -5 3 2 -5 -4 -4 5 -1Z" opacity="0.9"/>
+    <path d="M292 116 l2 5 5 1 -4 4 1 5 -4 -3 -5 3 2 -5 -4 -4 5 -1Z" opacity="0.75"/>
+    <path d="M166 154 l2 4 5 1 -4 3 1 5 -4 -3 -4 3 1 -5 -4 -3 5 -1Z" opacity="0.7"/>
+  </g>
+  <g fill="#62f2ff" filter="url(#siGlowFilter)">
+    <circle cx="106" cy="108" r="2.2" opacity="0.8"/>
+    <circle cx="150" cy="132" r="1.8" opacity="0.7"/>
+    <circle cx="306" cy="92" r="1.8" opacity="0.7"/>
+    <circle cx="18" cy="64" r="1.6" opacity="0.7"/>
+  </g>
+  <g fill="#ff9be3" filter="url(#siGlowFilter)">
+    <circle cx="126" cy="66" r="2" opacity="0.8"/>
+    <circle cx="316" cy="66" r="1.6" opacity="0.7"/>
+    <circle cx="66" cy="156" r="1.8" opacity="0.7"/>
+  </g>
+
+  <!-- title block -->
+  <g filter="url(#siSoft)" opacity="0.55">
+    <text x="17" y="105" font-family="Arial Black, Arial, Helvetica, sans-serif" font-size="46" font-weight="900" letter-spacing="-1" fill="#ff7ad9">60 IN</text>
+  </g>
+  <text x="15" y="103" font-family="Arial Black, Arial, Helvetica, sans-serif" font-size="46" font-weight="900" letter-spacing="-1" fill="url(#siTitle)" stroke="#1b0833" stroke-width="0.8">60 IN</text>
+  <rect x="17" y="112" width="112" height="2.2" fill="#62f2ff"/>
+  <text x="17" y="125" font-family="'Courier New', monospace" font-size="7.6" font-weight="700" letter-spacing="1.8" fill="#ffe5c4">SPIN ETERNALLY</text>
+  <text x="17" y="139" font-family="'Courier New', monospace" font-size="6.2" font-weight="700" letter-spacing="1.5" fill="#b9c9f0">DIZZY CHIBI // LOLLIPOP CHAOS</text>
+  <text x="17" y="162" font-family="'Courier New', monospace" font-size="6.4" font-weight="700" letter-spacing="1.4" fill="#ff9be3">112.35 BPM · 5 LANES · IN</text>
+
+  <!-- frame corners -->
+  <path d="M15 14 H45 M15 14 V38" stroke="#ff7ad9" stroke-width="1.4" fill="none" opacity="0.8"/>
+  <path d="M305 166 H275 M305 166 V142" stroke="#62f2ff" stroke-width="1.4" fill="none" opacity="0.8"/>
+  <rect x="0" y="0" width="320" height="180" fill="none" stroke="#ff7ad9" stroke-opacity="0.22"/>
+</svg>

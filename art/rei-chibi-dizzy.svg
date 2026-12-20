@@ -1,0 +1,229 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 800" width="600" height="800" role="img" aria-label="Dizzy chibi REI spinning a lollipop">
+  <defs>
+    <radialGradient id="cdHalo" cx="0.46" cy="0.42" r="0.55">
+      <stop offset="0" stop-color="#ff8ee0" stop-opacity="0.34"/>
+      <stop offset="0.48" stop-color="#62f2ff" stop-opacity="0.14"/>
+      <stop offset="1" stop-color="#1b0a32" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="cdSkin" x1="0" y1="0" x2="0.78" y2="1">
+      <stop offset="0" stop-color="#fff2e8"/>
+      <stop offset="0.52" stop-color="#f8cfc0"/>
+      <stop offset="1" stop-color="#d79b91"/>
+    </linearGradient>
+    <linearGradient id="cdHair" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#243a62"/>
+      <stop offset="0.42" stop-color="#0e1b36"/>
+      <stop offset="1" stop-color="#040914"/>
+    </linearGradient>
+    <linearGradient id="cdHairLight" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#5a7fb2" stop-opacity="0.75"/>
+      <stop offset="1" stop-color="#2d4a76" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="cdGold" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#fff8d6"/>
+      <stop offset="0.46" stop-color="#ffd166"/>
+      <stop offset="1" stop-color="#bb7d1d"/>
+    </linearGradient>
+    <linearGradient id="cdHoodie" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#253250"/>
+      <stop offset="0.5" stop-color="#10192e"/>
+      <stop offset="1" stop-color="#1a1533"/>
+    </linearGradient>
+    <linearGradient id="cdHoodieLight" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#3d5077"/>
+      <stop offset="1" stop-color="#1a2744"/>
+    </linearGradient>
+    <linearGradient id="cdIris" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#f6eaff"/>
+      <stop offset="0.34" stop-color="#bb94ff"/>
+      <stop offset="0.72" stop-color="#6e46d8"/>
+      <stop offset="1" stop-color="#28104f"/>
+    </linearGradient>
+    <linearGradient id="cdLolli" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#fff4fc"/>
+      <stop offset="0.4" stop-color="#ff8ee0"/>
+      <stop offset="1" stop-color="#b12e93"/>
+    </linearGradient>
+    <linearGradient id="cdStick" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#f8e7c2"/>
+      <stop offset="0.48" stop-color="#fffaf0"/>
+      <stop offset="1" stop-color="#c99a58"/>
+    </linearGradient>
+    <linearGradient id="cdBoot" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#2d3d63"/>
+      <stop offset="1" stop-color="#0a1020"/>
+    </linearGradient>
+    <filter id="cdGlow" x="-60%" y="-60%" width="220%" height="220%">
+      <feGaussianBlur stdDeviation="4" result="b"/>
+      <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+    <filter id="cdSoft" x="-50%" y="-50%" width="200%" height="200%">
+      <feGaussianBlur stdDeviation="7"/>
+    </filter>
+    <clipPath id="cdCanvas"><rect width="600" height="800"/></clipPath>
+    <clipPath id="cdLolliClip"><circle cx="504" cy="428" r="76"/></clipPath>
+  </defs>
+  <g clip-path="url(#cdCanvas)">
+    <!-- soft candy aura behind the chibi -->
+    <circle cx="292" cy="376" r="286" fill="url(#cdHalo)"/>
+
+    <!-- dizzy orbit arcs and candy confetti -->
+    <g fill="none" stroke-linecap="round" filter="url(#cdGlow)">
+      <path d="M88 286 C126 156 292 96 436 148" stroke="#ff7ad9" stroke-width="8" opacity="0.55"/>
+      <path d="M132 250 C196 152 326 134 422 190" stroke="#62f2ff" stroke-width="5" opacity="0.62" stroke-dasharray="4 16"/>
+      <path d="M486 342 C534 410 532 486 502 532" stroke="#ffd166" stroke-width="6" opacity="0.6" stroke-dasharray="3 14"/>
+      <path d="M120 508 C100 548 98 590 118 628" stroke="#ff7ad9" stroke-width="5" opacity="0.5" stroke-dasharray="2 13"/>
+    </g>
+    <g fill="#ffe9a8" filter="url(#cdGlow)">
+      <path d="M92 168 l5 14 15 1 -11 10 4 15 -13 -8 -13 8 4 -15 -11 -10 15 -1Z" opacity="0.85"/>
+      <path d="M512 236 l4 11 12 1 -9 8 3 12 -10 -6 -10 6 3 -12 -9 -8 12 -1Z" opacity="0.8"/>
+      <path d="M116 640 l3 8 9 1 -7 6 2 9 -7 -5 -8 5 3 -9 -7 -6 9 -1Z" opacity="0.7"/>
+    </g>
+    <g fill="#62f2ff" filter="url(#cdGlow)">
+      <circle cx="114" cy="386" r="7" opacity="0.8"/>
+      <circle cx="76" cy="444" r="4" opacity="0.7"/>
+      <circle cx="510" cy="594" r="6" opacity="0.75"/>
+      <circle cx="150" cy="704" r="4.5" opacity="0.65"/>
+    </g>
+    <g fill="#ff7ad9" filter="url(#cdGlow)">
+      <circle cx="484" cy="182" r="6" opacity="0.85"/>
+      <circle cx="84" cy="222" r="4" opacity="0.7"/>
+      <circle cx="544" cy="530" r="5" opacity="0.7"/>
+      <circle cx="470" cy="706" r="5.5" opacity="0.7"/>
+    </g>
+
+    <!-- long back hair with twin tails -->
+    <path d="M178 306 C142 198 218 106 316 100 C420 94 494 188 464 318 C486 388 496 478 470 570 C458 614 458 666 444 714 C428 682 418 634 410 590 C382 612 334 622 288 610 C256 602 232 586 214 566 C210 612 202 660 188 700 C154 650 126 574 128 498 C130 426 148 354 178 306Z" fill="url(#cdHair)"/>
+    <path d="M174 310 C146 384 136 468 146 552 C152 598 166 638 184 672 C168 612 164 552 172 492 C180 432 190 364 208 312Z" fill="url(#cdHairLight)" opacity="0.7"/>
+    <path d="M438 316 C468 398 474 488 458 572 C448 622 438 662 430 692 C442 640 444 588 438 534 C430 468 426 390 408 326Z" fill="url(#cdHairLight)" opacity="0.55"/>
+
+    <!-- little legs and swaying boots -->
+    <g>
+      <path d="M250 694 L296 694 L294 754 C294 774 274 786 252 782 C230 778 222 760 230 744Z" fill="#101a30"/>
+      <path d="M306 694 L352 694 L356 758 C358 778 342 790 318 788 C296 786 286 770 292 754Z" fill="#101a30"/>
+      <path d="M228 742 C244 730 282 730 296 742 L296 760 C288 782 256 792 234 784 C216 778 214 754 228 742Z" fill="url(#cdBoot)" stroke="#62f2ff" stroke-opacity="0.55" stroke-width="4"/>
+      <path d="M290 748 C306 736 348 736 362 750 L364 770 C358 790 322 800 300 792 C280 784 280 760 290 748Z" fill="url(#cdBoot)" stroke="#ff7ad9" stroke-opacity="0.6" stroke-width="4"/>
+      <path d="M238 760 C254 768 276 768 290 760" fill="none" stroke="#ffffff" stroke-width="5" stroke-linecap="round" opacity="0.55"/>
+      <path d="M302 770 C320 778 344 778 358 770" fill="none" stroke="#ffffff" stroke-width="5" stroke-linecap="round" opacity="0.55"/>
+    </g>
+
+    <!-- oversized constellation hoodie -->
+    <path d="M214 588 C220 550 256 532 300 532 C344 532 380 550 386 588 L410 700 C414 728 394 744 362 744 L238 744 C206 744 186 728 190 700Z" fill="url(#cdHoodie)"/>
+    <path d="M208 592 C176 604 148 640 140 682 C134 716 158 744 190 736 C216 730 232 700 240 660Z" fill="url(#cdHoodieLight)" stroke="#5d78a8" stroke-opacity="0.35" stroke-width="3"/>
+    <path d="M392 586 C430 580 468 602 492 636 C512 664 504 700 474 708 C450 714 426 696 412 664Z" fill="url(#cdHoodieLight)" stroke="#5d78a8" stroke-opacity="0.35" stroke-width="3"/>
+    <!-- hood collar behind the neck -->
+    <path d="M212 582 C212 528 252 504 300 504 C348 504 388 528 388 582 C364 556 334 546 300 546 C266 546 236 556 212 582Z" fill="#0b1326" stroke="#62f2ff" stroke-opacity="0.32" stroke-width="4"/>
+    <!-- drawstrings -->
+    <path d="M272 560 C268 602 264 634 258 668" fill="none" stroke="#ffe6ad" stroke-width="6" stroke-linecap="round" opacity="0.86"/>
+    <path d="M330 560 C333 596 338 622 344 648" fill="none" stroke="#ffe6ad" stroke-width="6" stroke-linecap="round" opacity="0.86"/>
+    <circle cx="257" cy="674" r="8" fill="url(#cdGold)"/>
+    <circle cx="345" cy="654" r="8" fill="url(#cdGold)"/>
+    <!-- constellation embroidery -->
+    <g fill="none" stroke="#ffd166" stroke-width="4" stroke-linecap="round" opacity="0.85" filter="url(#cdGlow)">
+      <path d="M224 664 L258 638 L288 676 L326 646 L354 692"/>
+    </g>
+    <g fill="#fff1b8" filter="url(#cdGlow)">
+      <circle cx="224" cy="664" r="5.5"/><circle cx="258" cy="638" r="4.5"/>
+      <circle cx="288" cy="676" r="5"/><circle cx="326" cy="646" r="4.5"/><circle cx="354" cy="692" r="5"/>
+    </g>
+    <!-- gold bass-pick pendant -->
+    <path d="M300 584 L318 606 L300 636 L282 606Z" fill="url(#cdGold)" stroke="#fff8d6" stroke-width="4" filter="url(#cdGlow)"/>
+    <path d="M297 600 L306 610 L299 620 L290 610Z" fill="#1a1230" opacity="0.82"/>
+
+    <!-- lollipop stick and giant spiral candy held up at the right -->
+    <g>
+      <path d="M444 642 L482 508" stroke="#5b3a20" stroke-width="24" stroke-linecap="round" opacity="0.55"/>
+      <path d="M444 642 L482 508" stroke="url(#cdStick)" stroke-width="18" stroke-linecap="round"/>
+      <path d="M438 638 L476 504" stroke="#ffffff" stroke-width="5" stroke-linecap="round" opacity="0.55"/>
+      <circle cx="504" cy="428" r="84" fill="#fff7fb" opacity="0.28" filter="url(#cdSoft)"/>
+      <circle cx="504" cy="428" r="78" fill="url(#cdLolli)" stroke="#fff5fd" stroke-width="7"/>
+      <g clip-path="url(#cdLolliClip)">
+        <path d="M504 428 C502 420 512 414 522 420 C538 430 536 456 516 468 C488 484 454 462 452 430 C450 392 486 364 524 368 C566 372 598 408 594 450 C590 486 560 512 524 516" fill="none" stroke="#fff6fd" stroke-width="13" stroke-linecap="round" opacity="0.92"/>
+        <path d="M504 428 C512 434 512 446 502 452 C484 462 464 448 464 428 C464 404 488 386 514 388 C544 390 568 414 568 442" fill="none" stroke="#ffd166" stroke-width="7" stroke-linecap="round" opacity="0.85"/>
+        <path d="M442 396 C464 372 504 358 540 372" fill="none" stroke="#ffffff" stroke-width="10" stroke-linecap="round" opacity="0.46"/>
+      </g>
+      <circle cx="504" cy="428" r="78" fill="none" stroke="#ffffff" stroke-width="5" opacity="0.65"/>
+      <ellipse cx="474" cy="390" rx="22" ry="10" transform="rotate(-34 474 390)" fill="#ffffff" opacity="0.48"/>
+      <circle cx="548" cy="374" r="7" fill="#ffffff" opacity="0.9"/>
+    </g>
+
+    <!-- neck and oversized hoodie shoulders over the sleeve seam -->
+    <path d="M272 500 L266 560 C282 584 322 584 338 558 L332 500Z" fill="url(#cdSkin)"/>
+    <path d="M272 520 C284 552 320 554 332 520 L333 550 C316 572 284 572 268 548Z" fill="#bd857c" opacity="0.45"/>
+
+    <!-- wired earbuds around the collar -->
+    <path d="M232 558 C248 614 282 638 300 616 C318 638 354 612 370 556" fill="none" stroke="#091120" stroke-width="8" stroke-linecap="round"/>
+    <path d="M232 558 C248 614 282 638 300 616 C318 638 354 612 370 556" fill="none" stroke="#62f2ff" stroke-width="2.6" stroke-linecap="round" opacity="0.72"/>
+
+    <!-- head / face -->
+    <path d="M156 328 C150 220 218 142 310 138 C402 134 466 220 458 332 C452 434 398 510 322 536 C296 544 268 540 240 526 C176 496 140 414 156 328Z" fill="url(#cdSkin)"/>
+    <path d="M444 342 C464 330 480 348 470 378 C462 402 450 418 438 418Z" fill="#e7b3a6"/>
+    <ellipse cx="214" cy="424" rx="38" ry="17" fill="#ff7fa2" opacity="0.34"/>
+    <ellipse cx="408" cy="424" rx="38" ry="17" fill="#ff7fa2" opacity="0.34"/>
+    <path d="M186 438 l12 -8 M202 444 l12 -8 M396 444 l12 8 M412 438 l12 8" stroke="#ff6b93" stroke-width="4" stroke-linecap="round" opacity="0.45"/>
+
+    <!-- dizzy spiral eyes -->
+    <g>
+      <ellipse cx="236" cy="354" rx="54" ry="62" fill="#fffaf5" stroke="#1b1730" stroke-width="7"/>
+      <ellipse cx="392" cy="354" rx="54" ry="62" fill="#fffaf5" stroke="#1b1730" stroke-width="7"/>
+      <circle cx="238" cy="358" r="42" fill="url(#cdIris)"/>
+      <circle cx="392" cy="358" r="42" fill="url(#cdIris)"/>
+      <g transform="translate(238 358) scale(0.88)" fill="none" stroke="#fff8ff" stroke-width="7.5" stroke-linecap="round" opacity="0.94">
+        <path d="M0 0 C3 -9 15 -12 22 -3 C32 10 25 30 9 37 C-14 47 -43 33 -49 8 C-57 -22 -30 -53 4 -57 C44 -62 78 -26 79 12 C80 44 54 72 16 75"/>
+      </g>
+      <g transform="translate(392 358) scale(0.88)" fill="none" stroke="#fff8ff" stroke-width="7.5" stroke-linecap="round" opacity="0.94">
+        <path d="M0 0 C3 -9 15 -12 22 -3 C32 10 25 30 9 37 C-14 47 -43 33 -49 8 C-57 -22 -30 -53 4 -57 C44 -62 78 -26 79 12 C80 44 54 72 16 75"/>
+      </g>
+      <circle cx="222" cy="336" r="8" fill="#ffffff" opacity="0.9"/>
+      <circle cx="376" cy="336" r="8" fill="#ffffff" opacity="0.9"/>
+      <path d="M180 316 C202 286 250 280 282 304" fill="none" stroke="#161227" stroke-width="12" stroke-linecap="round"/>
+      <path d="M348 304 C380 280 426 286 450 316" fill="none" stroke="#161227" stroke-width="12" stroke-linecap="round"/>
+      <path d="M178 318 l-18 -12 M184 304 l-10 -18 M456 318 l18 -12 M450 304 l10 -18" stroke="#161227" stroke-width="7" stroke-linecap="round"/>
+      <!-- one raised, one tilted brow for the dizzy wobble -->
+      <path d="M190 274 C214 256 248 256 268 270" fill="none" stroke="#14152b" stroke-width="9" stroke-linecap="round"/>
+      <path d="M352 272 C378 254 414 262 434 286" fill="none" stroke="#14152b" stroke-width="9" stroke-linecap="round"/>
+    </g>
+
+    <!-- little star mole under the right eye -->
+    <path d="M414 432 l4 10 11 1 -8 7 3 11 -10 -6 -10 6 3 -11 -8 -7 11 -1Z" fill="#b56c62" opacity="0.9"/>
+
+    <!-- nose and happy dizzy mouth -->
+    <path d="M306 402 C302 414 302 422 310 426" fill="none" stroke="#c58a80" stroke-width="5" stroke-linecap="round"/>
+    <path d="M282 456 C294 450 306 452 314 460 C322 452 334 452 346 460 C342 486 322 500 302 498 C290 496 282 482 282 456Z" fill="#8f3f58"/>
+    <path d="M292 470 C304 464 326 464 338 472 C332 486 314 492 300 488 C294 484 291 478 292 470Z" fill="#ff9fb4"/>
+    <path d="M294 458 C308 464 324 464 338 458" fill="none" stroke="#fff5ee" stroke-width="5" stroke-linecap="round" opacity="0.8"/>
+
+    <!-- bangs and side locks -->
+    <path d="M146 330 C132 230 202 132 310 126 C416 120 490 214 466 336 C453 286 432 254 402 234 C406 276 392 310 360 334 C358 288 340 254 306 232 C288 282 258 314 220 330 C218 296 204 272 184 256 C174 284 160 308 146 330Z" fill="url(#cdHair)"/>
+    <path d="M160 262 C188 174 278 132 362 138 C292 148 218 190 178 268Z" fill="url(#cdHairLight)" opacity="0.65"/>
+    <!-- pale gold streak sweeping down the right side -->
+    <path d="M404 154 C452 220 464 312 434 394 C456 318 450 236 392 170Z" fill="url(#cdGold)" filter="url(#cdGlow)"/>
+    <path d="M394 170 C434 228 448 302 430 368 C440 304 428 236 384 184Z" fill="#fff5c4" opacity="0.55"/>
+
+    <!-- gold crescent hair clips -->
+    <g filter="url(#cdGlow)">
+      <path d="M198 250 C220 232 252 236 266 258 C242 248 220 250 204 266Z" fill="url(#cdGold)"/>
+      <path d="M172 292 C194 274 226 278 240 300 C216 290 194 292 178 308Z" fill="url(#cdGold)" opacity="0.94"/>
+      <circle cx="212" cy="246" r="4.5" fill="#fff9da"/>
+      <circle cx="186" cy="288" r="4" fill="#fff9da"/>
+    </g>
+
+    <!-- lollipop hand over the stick -->
+    <g>
+      <path d="M416 616 C442 606 468 618 474 644 C478 668 456 686 430 680 C408 674 400 646 416 616Z" fill="url(#cdSkin)"/>
+      <path d="M418 638 C430 628 448 628 462 638" fill="none" stroke="#b97c75" stroke-width="4" stroke-linecap="round" opacity="0.7"/>
+      <path d="M420 654 C432 646 450 646 464 654" fill="none" stroke="#b97c75" stroke-width="4" stroke-linecap="round" opacity="0.7"/>
+      <path d="M432 674 C446 680 462 676 472 662" fill="none" stroke="#62f2ff" stroke-width="6" stroke-linecap="round" opacity="0.8"/>
+    </g>
+
+    <!-- left hand on hip -->
+    <path d="M162 700 C148 682 150 654 170 644 C190 636 210 650 214 672 C216 694 198 716 176 716Z" fill="url(#cdSkin)"/>
+    <path d="M152 690 C164 700 184 702 198 690" fill="none" stroke="#ffd166" stroke-width="6" stroke-linecap="round" opacity="0.8"/>
+
+    <!-- floating swirls around the head -->
+    <g fill="none" stroke-linecap="round" filter="url(#cdGlow)">
+      <path d="M76 350 C62 330 74 304 98 304 C122 304 134 328 122 348 C114 362 94 362 88 348" stroke="#62f2ff" stroke-width="7" opacity="0.8"/>
+      <path d="M514 676 C528 660 552 664 560 684 C568 706 548 724 526 716 C512 710 508 692 518 682" stroke="#ff7ad9" stroke-width="7" opacity="0.78"/>
+    </g>
+  </g>
+</svg>
