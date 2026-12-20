@@ -31,6 +31,7 @@ export class Game {
     this.autoPlay = false;
     this.wantAuto = false;
     this.audioOffset = 0;
+    this.noteSpeed = 1;
     this.songTime = 0;
     this.noteClock = 0;
     this.lastNow = 0;
@@ -59,7 +60,7 @@ export class Game {
     this.diff = diff;
     this.chart = chart;
     this.windows = WINDOWS[diff];
-    this.approach = APPROACH[diff];
+    this.approach = APPROACH[diff] / this.noteSpeed;
     this.notesList = chart.notes.map((src) => {
       const n = { ...src };
       n.judged = false; n.missed = false; n.holdActive = false; n.holdBroken = false;
@@ -178,6 +179,8 @@ export class Game {
 
   setSettings(settings) {
     this.audioOffset = Number(settings.offset) || 0;
+    this.noteSpeed = Math.min(2, Math.max(0.5, Number(settings.noteSpeed) || 1));
+    if (this.chart) this.approach = APPROACH[this.diff] / this.noteSpeed;
     this.audio.setVolume((Number(settings.volume) || 0) / 100);
   }
 

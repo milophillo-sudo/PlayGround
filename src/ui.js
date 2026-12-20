@@ -25,7 +25,7 @@ export class UI {
     this.chart = data.charts.NM;
     this.difficulty = 'NM';
     this.best = readJSON(BEST_KEY, {});
-    this.settings = Object.assign({ offset: 0, volume: 80 }, readJSON(SETTINGS_KEY, {}));
+    this.settings = Object.assign({ offset: 0, volume: 80, noteSpeed: 1 }, readJSON(SETTINGS_KEY, {}));
     this._cache = {};
     this._judgeTimer = null;
     this._resultAnim = 0;
@@ -40,6 +40,7 @@ export class UI {
       readoutLevel: $('readout-level'), readoutName: $('readout-name'), readoutNotes: $('readout-notes'),
       readoutFill: $('readout-fill'), readoutTaps: $('readout-taps'), readoutHolds: $('readout-holds'),
       readoutSwipes: $('readout-swipes'), readoutBeams: $('readout-beams'),
+      noteSpeed: $('note-speed'), noteSpeedVal: $('note-speed-val'),
       offset: $('offset'), offsetVal: $('offset-val'), volume: $('volume'), volumeVal: $('volume-val'),
       menuClock: $('menu-clock'),
       score: $('score'), accuracy: $('accuracy'), progress: $('song-progress'),
@@ -118,6 +119,11 @@ export class UI {
     this.e.btnQuit.addEventListener('click', () => this.cb.quit?.());
     this.e.btnRetry.addEventListener('click', () => this.cb.restart?.());
     this.e.btnResultsMenu.addEventListener('click', () => this.cb.menu?.());
+    this.e.noteSpeed.addEventListener('input', () => {
+      this.settings.noteSpeed = Number(this.e.noteSpeed.value);
+      this._applySettingsToInputs();
+      this.cb.settings?.(this.settings);
+    });
     this.e.offset.addEventListener('input', () => {
       this.settings.offset = Number(this.e.offset.value);
       this._applySettingsToInputs();
@@ -135,6 +141,10 @@ export class UI {
   }
 
   _applySettingsToInputs() {
+    const speed = Math.min(2, Math.max(0.5, Number(this.settings.noteSpeed) || 1));
+    this.settings.noteSpeed = speed;
+    this.e.noteSpeed.value = String(speed);
+    this.e.noteSpeedVal.textContent = `${speed.toFixed(2)}×`;
     this.e.offset.value = String(this.settings.offset);
     this.e.offsetVal.textContent = `${this.settings.offset > 0 ? '+' : ''}${this.settings.offset} ms`;
     this.e.volume.value = String(this.settings.volume);
