@@ -1,8 +1,8 @@
 export class AudioEngine {
   constructor(src) {
     this.audio = new Audio();
+    this.src = src;
     this.audio.preload = 'auto';
-    this.audio.src = src;
     this.audio.volume = 0.8;
     this.ctx = null;
     this.master = null;
@@ -17,14 +17,20 @@ export class AudioEngine {
     if (this.audio.readyState >= 1) return;
     // Fetch as a typed blob so playback and seeking work even when the host
     // serves .mp3 files as application/octet-stream without range support.
+    // Keep the element without a src until then so the browser does not start
+    // (and immediately abort) a second request for the original file.
+    let ready = false;
     try {
-      const res = await fetch(this.audio.src, { cache: 'force-cache' });
+      const res = await fetch(this.src, { cache: 'force-cache' });
       if (res.ok) {
         const buf = await res.arrayBuffer();
+        if (this._blobUrl) URL.revokeObjectURL(this._blobUrl);
         this._blobUrl = URL.createObjectURL(new Blob([buf], { type: 'audio/mpeg' }));
         this.audio.src = this._blobUrl;
+        ready = true;
       }
     } catch { /* fall back to the original URL */ }
+    if (!ready) this.audio.src = this.src;
     if (this.audio.readyState >= 1) return;
     await new Promise((resolve) => {
       let done = false;
