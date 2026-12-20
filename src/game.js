@@ -1,4 +1,4 @@
-import { LANE_X, NOTE_Y } from './scene.js';
+import { LANE_X, HIT_Y, HIT_Z } from './scene.js';
 import { LANE_COLORS } from './textures.js';
 
 const KEY_TO_LANE = { KeyD: 0, KeyF: 1, Space: 2, KeyJ: 3, KeyK: 4 };
@@ -340,7 +340,7 @@ export class Game {
           this.maxHealth = Math.max(this.maxHealth, this.health);
           if (n.ticksDone % 2 === 1) {
             this.effects.flashLane(n.lane, 0.3);
-            this.effects.burst(LANE_X[n.lane], NOTE_Y, 0.08, LANE_COLORS[n.lane], 3, { speed: 1.6, gravity: 1.2 });
+            this.effects.burst(LANE_X[n.lane], HIT_Y, HIT_Z, LANE_COLORS[n.lane], 3, { speed: 1.6, gravity: 1.2 });
             this.audio.sfx('holdTick');
           }
         }
@@ -470,8 +470,8 @@ export class Game {
       this.health = Math.max(0, this.health - MISS_PENALTY[this.diff]);
       this.ui.showJudgement('MISS', deltaMs, 0);
       this.audio.sfx('miss');
-      this.effects.burst(x, NOTE_Y, 0.1, '#ff4d6d', wide ? 34 : 14, { speed: 3.4, gravity: 2.2, spread: wide ? 8 : 1 });
-      this.effects.ring(x, 0.075, 0.04, '#ff4d6d', { s0: 0.3, s3: wide ? 3.0 : 1.2, life: 0.42, opacity: 0.75 });
+      this.effects.burst(x, HIT_Y, HIT_Z, '#ff4d6d', wide ? 34 : 14, { speed: 3.4, gravity: 2.2, spread: wide ? 8 : 1 });
+      this.effects.ring(x, HIT_Y, HIT_Z, '#ff4d6d', { s0: 0.3, s3: wide ? 3.0 : 1.2, life: 0.42, opacity: 0.75 });
       if (wide) {
         this.effects.flashLine(0.4);
         this.notes.onMiss(note);
@@ -493,9 +493,9 @@ export class Game {
 
       if (note.type === 'beam') {
         this.scene.triggerAll(1);
-        this.effects.beamBurst(NOTE_Y, 0.12, '#bfefff', 90);
-        this.effects.ring(0, 0.07, 0.04, '#bfefff', { s0: 0.6, s3: 5.4, life: 0.7, opacity: 0.95 });
-        this.effects.ring(0, NOTE_Y, 0.12, '#ffffff', { s0: 0.5, s3: 2.6, life: 0.55, billboard: true, opacity: 0.9 });
+        this.effects.beamBurst(HIT_Y, HIT_Z, '#bfefff', 90);
+        this.effects.ring(0, HIT_Y, HIT_Z, '#bfefff', { s0: 0.6, s3: 5.4, life: 0.7, opacity: 0.95 });
+        this.effects.ring(0, HIT_Y, HIT_Z, '#ffffff', { s0: 0.5, s3: 2.6, life: 0.55, billboard: true, opacity: 0.9 });
         this.effects.flashLine(1);
         this.audio.sfx('beam');
         this.shake = Math.max(this.shake, 0.36);
@@ -506,20 +506,20 @@ export class Game {
         this.scene.triggerAll(0.85);
         for (let i = 0; i < 5; i++) {
           const bx = -3.4 + i * 1.7;
-          this.effects.burst(bx, NOTE_Y, 0.1, LANE_COLORS[i], 7, { speed: 4.4, gravity: 2.2 });
+          this.effects.burst(bx, HIT_Y, HIT_Z, LANE_COLORS[i], 7, { speed: 4.4, gravity: 2.2 });
           this.effects.flashLane(i, 0.6);
         }
-        this.effects.pillar(-dir * 1.6, NOTE_Y + 1.6, -0.2, '#ff9be1', 2.4, 5.0, 0.5, 0.75);
-        this.effects.pillar(dir * 1.6, NOTE_Y + 1.6, -0.2, '#ffd0f2', 2.4, 5.0, 0.5, 0.6);
-        this.effects.ring(0, 0.07, 0.04, '#ff9be1', { s0: 0.5, s3: 4.6, life: 0.62, opacity: 0.9 });
+        this.effects.pillar(-dir * 1.6, HIT_Y + 1.6, HIT_Z, '#ff9be1', 2.4, 5.0, 0.5, 0.75);
+        this.effects.pillar(dir * 1.6, HIT_Y + 1.6, HIT_Z, '#ffd0f2', 2.4, 5.0, 0.5, 0.6);
+        this.effects.ring(0, HIT_Y, HIT_Z, '#ff9be1', { s0: 0.5, s3: 4.6, life: 0.62, opacity: 0.9 });
         this.effects.flashLine(0.7);
         this.audio.sfx('swipe', { dir });
         this.shake = Math.max(this.shake, 0.22);
         this.notes.onHit(note);
       } else {
         this.scene.triggerLane(note.lane, 1);
-        this.effects.burst(x, NOTE_Y, 0.1, LANE_COLORS[note.lane], grade === 'PERFECT' ? 24 : 16, { speed: 5.4 });
-        this.effects.ring(x, NOTE_Y, 0.1, LANE_COLORS[note.lane], {
+        this.effects.burst(x, HIT_Y, HIT_Z, LANE_COLORS[note.lane], grade === 'PERFECT' ? 24 : 16, { speed: 5.4 });
+        this.effects.ring(x, HIT_Y, HIT_Z, LANE_COLORS[note.lane], {
           s0: 0.35, s3: grade === 'PERFECT' ? 1.9 : 1.5, life: 0.45, billboard: true, opacity: 0.9,
         });
         this.effects.flashLane(note.lane, grade === 'PERFECT' ? 1 : 0.65);
@@ -549,8 +549,8 @@ export class Game {
     if (!silent) {
       this.ui.showJudgement('MISS', 0, 0);
       this.audio.sfx('miss');
-      this.effects.burst(LANE_X[note.lane], NOTE_Y, 0.1, '#ff4d6d', 12, { speed: 3.2 });
-      this.effects.ring(LANE_X[note.lane], NOTE_Y, 0.1, '#ff4d6d', { s0: 0.3, s3: 1.2, life: 0.4, billboard: true, opacity: 0.7 });
+      this.effects.burst(LANE_X[note.lane], HIT_Y, HIT_Z, '#ff4d6d', 12, { speed: 3.2 });
+      this.effects.ring(LANE_X[note.lane], HIT_Y, HIT_Z, '#ff4d6d', { s0: 0.3, s3: 1.2, life: 0.4, billboard: true, opacity: 0.7 });
     }
     this.notes.endHold(note);
     if (this.health <= 0 && this.state === 'playing') this.startFail();
@@ -563,8 +563,8 @@ export class Game {
     if (!silent) {
       this.health = Math.min(100, this.health + 0.7);
       this.maxHealth = Math.max(this.maxHealth, this.health);
-      this.effects.burst(LANE_X[note.lane], NOTE_Y, 0.1, '#ffffff', 14, { speed: 4.2 });
-      this.effects.ring(LANE_X[note.lane], NOTE_Y, 0.1, LANE_COLORS[note.lane], {
+      this.effects.burst(LANE_X[note.lane], HIT_Y, HIT_Z, '#ffffff', 14, { speed: 4.2 });
+      this.effects.ring(LANE_X[note.lane], HIT_Y, HIT_Z, LANE_COLORS[note.lane], {
         s0: 0.3, s3: 1.8, life: 0.45, billboard: true, opacity: 0.85,
       });
       this.effects.flashLane(note.lane, 0.7);
@@ -623,7 +623,7 @@ export class Game {
     this.scene.setMode('results');
     this.ui.showResults(this, { failed: false, grade, newBest });
     if (this.audio.ctx) this.audio.sfx('clear');
-    this.effects.beamBurst(NOTE_Y, 0.1, '#bfefff', 60);
+    this.effects.beamBurst(HIT_Y, HIT_Z, '#bfefff', 60);
     this.effects.flashLine(1);
     this.ui.flashScreen();
   }
