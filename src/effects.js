@@ -5,6 +5,8 @@ import { LANE_X, HIT_Y, HIT_Z, LANE_HALF } from './layout.js';
 const MAX_PARTICLES = 360;
 const MAX_RINGS = 24;
 const MAX_PILLARS = 8;
+const MAX_STARS = 18;
+const MAX_STREAKS = 48;
 const RING_RATIO = 54 / 64;
 const TAU = Math.PI * 2;
 const _v = new THREE.Vector3();
@@ -34,10 +36,13 @@ export class Effects {
     this.particles = Array.from({ length: MAX_PARTICLES }, () => ({
       active: false, x: 0, y: 0, vx: 0, vy: 0, life: 0, maxLife: 1,
       drag: 1.8, gravity: 0, size: 10, color: '#ffffff',
+      kind: 'dot', rot: 0, spin: 0,
     }));
     this.pCursor = 0;
     this.rings = [];
     this.pillars = [];
+    this.stars = [];
+    this.streaks = [];
     this.laneFlashes = [0, 0, 0, 0, 0];
     this.lineFlashValue = 0;
     this._drawn = false;
@@ -113,6 +118,63 @@ export class Effects {
       g.beginPath();
       g.arc(64, 64, 54, 0, TAU);
       g.stroke();
+    } else if (kind === 'star') {
+      // Four-point nova flare with a coloured aura.
+      c.width = 128;
+      c.height = 128;
+      const glow = g.createRadialGradient(64, 64, 0, 64, 64, 64);
+      glow.addColorStop(0, 'rgba(255,255,255,0.95)');
+      glow.addColorStop(0.22, rgba(color, 0.62));
+      glow.addColorStop(0.55, rgba(color, 0.18));
+      glow.addColorStop(1, rgba(color, 0));
+      g.fillStyle = glow;
+      g.fillRect(0, 0, 128, 128);
+      g.shadowColor = rgba(color, 1);
+      g.shadowBlur = 14;
+      g.fillStyle = rgba(color, 0.85);
+      this._starPath(g, 64, 64, 60, 9, Math.PI / 4);
+      g.fill();
+      g.fillStyle = 'rgba(255,255,255,0.98)';
+      this._starPath(g, 64, 64, 54, 7, 0);
+      g.fill();
+    } else if (kind === 'diamond') {
+      // Angular crystal shard.
+      c.width = 64;
+      c.height = 64;
+      g.shadowColor = rgba(color, 1);
+      g.shadowBlur = 10;
+      g.fillStyle = rgba(color, 0.9);
+      g.beginPath();
+      g.moveTo(32, 5); g.lineTo(57, 32); g.lineTo(32, 59); g.lineTo(7, 32);
+      g.closePath();
+      g.fill();
+      g.shadowBlur = 0;
+      g.strokeStyle = 'rgba(255,255,255,0.95)';
+      g.lineWidth = 2;
+      g.stroke();
+      g.fillStyle = 'rgba(255,255,255,0.72)';
+      g.beginPath();
+      g.moveTo(32, 17); g.lineTo(45, 32); g.lineTo(32, 47); g.lineTo(19, 32);
+      g.closePath();
+      g.fill();
+    } else if (kind === 'streak') {
+      // Tapered light slash, drawn horizontally then rotated in screen space.
+      c.width = 128;
+      c.height = 32;
+      const sg = g.createLinearGradient(0, 0, 128, 0);
+      sg.addColorStop(0, rgba(color, 0));
+      sg.addColorStop(0.26, rgba(color, 0.45));
+      sg.addColorStop(0.5, 'rgba(255,255,255,0.98)');
+      sg.addColorStop(0.74, rgba(color, 0.45));
+      sg.addColorStop(1, rgba(color, 0));
+      g.shadowColor = rgba(color, 1);
+      g.shadowBlur = 10;
+      g.fillStyle = sg;
+      g.beginPath();
+      g.moveTo(0, 16); g.lineTo(30, 9); g.lineTo(98, 9); g.lineTo(128, 16);
+      g.lineTo(98, 23); g.lineTo(30, 23);
+      g.closePath();
+      g.fill();
     } else {
       // Vertical light pillar.
       c.width = 64;
@@ -139,6 +201,19 @@ export class Effects {
     return c;
   }
 
+  _starPath(g, cx, cy, outer, inner, rotation) {
+    g.beginPath();
+    for (let i = 0; i < 8; i++) {
+      const a = rotation + (i * Math.PI) / 4;
+      const r = i % 2 === 0 ? outer : inner;
+      const px = cx + Math.cos(a) * r;
+      const py = cy + Math.sin(a) * r;
+      if (i === 0) g.moveTo(px, py);
+      else g.lineTo(px, py);
+    }
+    g.closePath();
+  }
+
   /* ── particles ─────────────────────────────────────────────────── */
   _spawnParticle(x, y, vx, vy, color, size, life, opts = {}) {
     let idx = this.pCursor;
@@ -158,6 +233,9 @@ export class Effects {
     p.gravity = opts.gravity ?? 0;
     p.size = size;
     p.color = color;
+    p.kind = opts.kind || 'dot';
+    p.rot = opts.rot ?? Math.random() * TAU;
+    p.spin = opts.spin ?? 0;
   }
 
   burst(x, y, z, color, count = 22, opts = {}) {
@@ -204,6 +282,167 @@ export class Effects {
         (0.1 + Math.random() * 0.2) * s,
         0.55 + Math.random() * 0.75,
         { drag: 1.3, gravity },
+      );
+    }
+  }
+
+  star(x, y, z, color, size = 1, life = 0.42, opts = {}) {
+    const at = this._project(x, y, z);
+    const s = this._pxPerWorld(x, y, z);
+    if (this.stars.length >= MAX_STARS) this.stars.shift();
+    this.stars.push({
+      x: at.x, y: at.y, size: size * s, color,
+      life, maxLife: life,
+      rotation: opts.rotation ?? 0,
+      spin: opts.spin ?? 1.8,
+      opacity: opts.opacity ?? 0.95,
+    });
+  }
+
+  streak(x, y, z, angle, length, width, color, life = 0.34, opts = {}) {
+    const at = this._project(x, y, z);
+    const s = this._pxPerWorld(x, y, z);
+    const speed = (opts.speed ?? 0) * s;
+    if (this.streaks.length >= MAX_STREAKS) this.streaks.shift();
+    this.streaks.push({
+      x: at.x, y: at.y,
+      vx: Math.cos(angle) * speed,
+      vy: Math.sin(angle) * speed,
+      angle,
+      length: length * s,
+      width: width * s,
+      color, life, maxLife: life,
+      opacity: opts.opacity ?? 0.9,
+    });
+  }
+
+  /* ── judgement-specific hit effects ────────────────────────────── */
+  judgeHit(x, y, z, grade, color = '#bffcff', opts = {}) {
+    const wide = !!opts.wide;
+    const at = this._project(x, y, z);
+    const s = this._pxPerWorld(x, y, z);
+    const spread = wide ? 1.9 : 1;
+
+    if (grade === 'PERFECT') {
+      const gold = '#fff3b0';
+      const white = '#ffffff';
+      // Nova star + counter-rotating second flare.
+      this.star(x, y, z, white, wide ? 1.35 : 0.95, 0.44, { spin: 2.6, rotation: 0 });
+      this.star(x, y, z, gold, wide ? 0.95 : 0.66, 0.5, { spin: -1.5, rotation: Math.PI / 4, opacity: 0.85 });
+      // Triple shockwave: hot core, lane-colour halo, wide flat ripple.
+      this.ring(x, y, z, gold, { s0: 0.12, s3: wide ? 2.6 : 1.65, life: 0.36, billboard: true, opacity: 0.95 });
+      this.ring(x, y, z, color, { s0: 0.28, s3: wide ? 4.8 : 2.85, life: 0.52, opacity: 0.8 });
+      this.ring(x, y, z, white, { s0: 0.2, s3: wide ? 2.9 : 2.05, life: 0.46, billboard: true, opacity: 0.85 });
+      // Eight radial light rays.
+      for (let i = 0; i < 8; i++) {
+        const a = i * (TAU / 8) + 0.22;
+        this.streak(x, y, z, a, wide ? 2.4 : 1.4, 0.3, i % 2 ? gold : white, 0.32, { speed: 1.5, opacity: 0.92 });
+      }
+      // Bright rising sparks.
+      const n = wide ? 36 : 24;
+      for (let i = 0; i < n; i++) {
+        const a = Math.random() * TAU;
+        const v = (2.8 + Math.random() * 5.4) * s * 0.5;
+        const pick = Math.random();
+        this._spawnParticle(
+          at.x + (Math.random() - 0.5) * 0.35 * spread * s,
+          at.y + (Math.random() - 0.5) * 0.25 * s,
+          Math.cos(a) * v,
+          Math.sin(a) * v - s * (0.9 + Math.random() * 1.1),
+          pick < 0.45 ? white : pick < 0.8 ? gold : color,
+          (0.09 + Math.random() * 0.2) * s,
+          0.4 + Math.random() * 0.45,
+          { drag: 1.8, gravity: 2.2 * s * 0.45 },
+        );
+      }
+      this.pillar(x, y + 0.85, z, gold, wide ? 1.6 : 0.52, 2.3, 0.34, 0.5);
+      this.flashLine(0.28);
+      return;
+    }
+
+    if (grade === 'GREAT') {
+      const ice = '#cfe1ff';
+      // Crisp diamond ring and a narrow cross-dash.
+      this.ring(x, y, z, ice, { s0: 0.26, s3: wide ? 3.5 : 1.7, life: 0.42, billboard: true, opacity: 0.85 });
+      this.ring(x, y, z, color, { s0: 0.22, s3: wide ? 2.8 : 1.3, life: 0.38, opacity: 0.7 });
+      this.streak(x, y, z, 0, wide ? 2.2 : 1.05, 0.2, ice, 0.28, { speed: 1.5, opacity: 0.88 });
+      this.streak(x, y, z, Math.PI, wide ? 2.2 : 1.05, 0.2, color, 0.28, { speed: 1.5, opacity: 0.88 });
+      this.star(x, y, z, ice, wide ? 0.85 : 0.58, 0.34, { spin: 1.7, rotation: 0.4, opacity: 0.85 });
+      // Crystal shards flying outwards.
+      const n = wide ? 26 : 16;
+      for (let i = 0; i < n; i++) {
+        const a = Math.random() * TAU;
+        const v = (1.8 + Math.random() * 3.8) * s * 0.5;
+        const shard = i < (wide ? 8 : 4);
+        this._spawnParticle(
+          at.x + (Math.random() - 0.5) * 0.28 * spread * s,
+          at.y + (Math.random() - 0.5) * 0.2 * s,
+          Math.cos(a) * v,
+          Math.sin(a) * v - s * (0.35 + Math.random() * 0.7),
+          shard ? ice : (Math.random() < 0.5 ? '#ffffff' : color),
+          (shard ? 0.14 + Math.random() * 0.08 : 0.08 + Math.random() * 0.15) * s,
+          shard ? 0.42 + Math.random() * 0.22 : 0.3 + Math.random() * 0.32,
+          {
+            drag: 2.1,
+            gravity: (shard ? 2.6 : 1.4) * s * 0.45,
+            kind: shard ? 'diamond' : 'dot',
+            spin: (Math.random() - 0.5) * 9,
+          },
+        );
+      }
+      this.flashLine(0.14);
+      return;
+    }
+
+    if (grade === 'GOOD') {
+      const amber = '#ffe9a8';
+      // Small warm pulse with a handful of drifting embers.
+      this.ring(x, y, z, amber, { s0: 0.2, s3: wide ? 2.2 : 0.95, life: 0.32, billboard: true, opacity: 0.68 });
+      const n = wide ? 16 : 7;
+      for (let i = 0; i < n; i++) {
+        const a = Math.random() * TAU;
+        const v = (0.6 + Math.random() * 1.5) * s * 0.5;
+        this._spawnParticle(
+          at.x + (Math.random() - 0.5) * 0.24 * spread * s,
+          at.y + (Math.random() - 0.5) * 0.16 * s,
+          Math.cos(a) * v,
+          -s * (0.45 + Math.random() * 0.7),
+          Math.random() < 0.5 ? amber : '#fff7dc',
+          (0.06 + Math.random() * 0.1) * s,
+          0.32 + Math.random() * 0.28,
+          { drag: 2.4, gravity: -1.4 * s * 0.45 },
+        );
+      }
+      return;
+    }
+
+    // MISS — red X slash with shattered shards falling away.
+    const red = '#ff4d6d';
+    const pink = '#ff8fa2';
+    this.streak(x, y, z, Math.PI * 0.25, wide ? 3.0 : 1.55, 0.36, red, 0.44, { opacity: 0.95 });
+    this.streak(x, y, z, -Math.PI * 0.25, wide ? 3.0 : 1.55, 0.36, pink, 0.44, { opacity: 0.9 });
+    this.streak(x - 0.22, y + 0.06, z, Math.PI * 0.25, wide ? 1.4 : 0.72, 0.18, red, 0.36, { opacity: 0.7 });
+    this.streak(x + 0.22, y + 0.06, z, -Math.PI * 0.25, wide ? 1.4 : 0.72, 0.18, pink, 0.36, { opacity: 0.7 });
+    this.ring(x, y, z, red, { s0: 0.28, s3: wide ? 3.0 : 1.25, life: 0.4, opacity: 0.55 });
+    const n = wide ? 30 : 16;
+    for (let i = 0; i < n; i++) {
+      const a = Math.random() * TAU;
+      const v = (1.2 + Math.random() * 3.2) * s * 0.5;
+      const shard = i < (wide ? 10 : 6);
+      this._spawnParticle(
+        at.x + (Math.random() - 0.5) * 0.3 * spread * s,
+        at.y + (Math.random() - 0.5) * 0.2 * s,
+        Math.cos(a) * v,
+        Math.sin(a) * v - s * 0.35,
+        shard ? pink : red,
+        (shard ? 0.12 + Math.random() * 0.1 : 0.07 + Math.random() * 0.12) * s,
+        0.38 + Math.random() * 0.34,
+        {
+          drag: 1.9,
+          gravity: 4.6 * s * 0.55,
+          kind: shard ? 'diamond' : 'dot',
+          spin: (Math.random() - 0.5) * 11,
+        },
       );
     }
   }
@@ -257,6 +496,7 @@ export class Effects {
       p.vy = p.vy * k + p.gravity * dt;
       p.x += p.vx * dt;
       p.y += p.vy * dt;
+      if (p.kind === 'diamond') p.rot += p.spin * dt;
     }
 
     let w = 0;
@@ -274,6 +514,31 @@ export class Effects {
       if (p.life > 0) { this.pillars[w++] = p; active = true; }
     }
     this.pillars.length = w;
+
+    w = 0;
+    for (let i = 0; i < this.stars.length; i++) {
+      const st = this.stars[i];
+      st.life -= dt;
+      if (st.life > 0) {
+        st.rotation += st.spin * dt;
+        this.stars[w++] = st;
+        active = true;
+      }
+    }
+    this.stars.length = w;
+
+    w = 0;
+    for (let i = 0; i < this.streaks.length; i++) {
+      const st = this.streaks[i];
+      st.life -= dt;
+      if (st.life > 0) {
+        st.x += st.vx * dt;
+        st.y += st.vy * dt;
+        this.streaks[w++] = st;
+        active = true;
+      }
+    }
+    this.streaks.length = w;
 
     const decay = Math.exp(-dt * 7.5);
     for (let i = 0; i < 5; i++) {
@@ -380,16 +645,55 @@ export class Effects {
       }
     }
 
-    // Spark particles.
+    // Nova / crystal star flares.
+    for (let i = 0; i < this.stars.length; i++) {
+      const st = this.stars[i];
+      const prog = 1 - st.life / st.maxLife;
+      const e = 1 - Math.pow(1 - prog, 2);
+      const box = st.size * (0.55 + 0.6 * e) * 2;
+      ctx.globalAlpha = Math.pow(1 - prog, 1.3) * st.opacity;
+      const spr = this._sprite('star', st.color);
+      ctx.save();
+      ctx.translate(st.x, st.y);
+      ctx.rotate(st.rotation);
+      ctx.drawImage(spr, -box * 0.5, -box * 0.5, box, box);
+      ctx.restore();
+    }
+
+    // Tapered light streaks / slashes.
+    for (let i = 0; i < this.streaks.length; i++) {
+      const st = this.streaks[i];
+      const prog = 1 - st.life / st.maxLife;
+      const stretch = 0.65 + 0.55 * prog;
+      ctx.save();
+      ctx.translate(st.x, st.y);
+      ctx.rotate(st.angle);
+      ctx.globalAlpha = Math.pow(1 - prog, 1.15) * st.opacity;
+      const spr = this._sprite('streak', st.color);
+      ctx.drawImage(spr, -st.length * stretch * 0.5, -st.width * 0.5, st.length * stretch, st.width);
+      ctx.restore();
+    }
+
+    // Spark particles (dots and spinning crystal shards).
     for (let i = 0; i < MAX_PARTICLES; i++) {
       const p = this.particles[i];
       if (!p.active) continue;
       const t = p.life / p.maxLife;
       const alpha = Math.min(1, t * 1.8);
       const size = p.size * (0.55 + 0.45 * t) * 2;
-      ctx.globalAlpha = alpha;
-      const spr = this._sprite('glow', p.color);
-      ctx.drawImage(spr, p.x - size * 0.5, p.y - size * 0.5, size, size);
+      if (p.kind === 'diamond') {
+        const spr = this._sprite('diamond', p.color);
+        ctx.save();
+        ctx.translate(p.x, p.y);
+        ctx.rotate(p.rot);
+        ctx.globalAlpha = alpha;
+        ctx.drawImage(spr, -size * 0.6, -size * 0.6, size * 1.2, size * 1.2);
+        ctx.restore();
+      } else {
+        ctx.globalAlpha = alpha;
+        const spr = this._sprite('glow', p.color);
+        ctx.drawImage(spr, p.x - size * 0.5, p.y - size * 0.5, size, size);
+      }
     }
 
     ctx.globalAlpha = 1;
@@ -400,6 +704,8 @@ export class Effects {
     for (const p of this.particles) p.active = false;
     this.rings.length = 0;
     this.pillars.length = 0;
+    this.stars.length = 0;
+    this.streaks.length = 0;
     this.laneFlashes.fill(0);
     this.lineFlashValue = 0;
     this._clear();
