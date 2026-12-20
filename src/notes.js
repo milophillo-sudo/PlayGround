@@ -1,0 +1,332 @@
+import * as THREE from 'three';
+import {
+  LANE_COLORS, LANE_GLOWS, makeNoteTexture, makeWideTexture, makeHoldBodyTexture,
+  makeGlowTexture, makeArrowTexture, makePillarTexture,
+} from './textures.js';
+import { LANE_X, NOTE_Y, LANE_W } from './scene.js';
+
+const WIDE_SIZE = { w: LANE_W + 0.25, h: (LANE_W + 0.25) / 4 };
+
+export class NoteManager {
+  constructor(scene, camera) {
+    this.scene = scene;
+    this.camera = camera;
+    this.group = new THREE.Group();
+    this.scene.add(this.group);
+    this.views = new Map();
+
+    // Shared textures.
+    this.tex = {
+      tap: LANE_COLORS.map((c) => makeNoteTexture(c, 'tap')),
+      hold: LANE_COLORS.map((c) => makeNoteTexture(c, 'hold')),
+      glow: LANE_COLORS.map((_, i) => makeGlowTexture(LANE_GLOWS[i])),
+      body: LANE_COLORS.map((c) => makeHoldBodyTexture(c)),
+      swipeL: makeWideTexture('swipeL', '#ff9be1'),
+      swipeR: makeWideTexture('swipeR', '#ff9be1'),
+      beam: makeWideTexture('beam', '#9fefff'),
+      arrow: makeArrowTexture('#ff9be1'),
+      arrowBeam: makeArrowTexture('#9fefff'),
+      pillar: makePillarTexture('#9fefff'),
+      whiteGlow: makeGlowTexture('#ffffff'),
+    };
+
+    // Shared geometries.
+    this.geo = {
+      note: new THREE.PlaneGeometry(1.46, 1.46),
+      noteSmall: new THREE.PlaneGeometry(1.2, 1.2),
+      glow: new THREE.PlaneGeometry(2.75, 2.75),
+      wide: new THREE.PlaneGeometry(WIDE_SIZE.w, WIDE_SIZE.h),
+      wideGlow: new THREE.PlaneGeometry(WIDE_SIZE.w + 2.0, WIDE_SIZE.h + 2.2),
+      beamWall: new THREE.PlaneGeometry(WIDE_SIZE.w, 4.6),
+      arrow: new THREE.PlaneGeometry(0.78, 0.78),
+      body: new THREE.PlaneGeometry(1, 1),
+      quad: new THREE.PlaneGeometry(1, 1),
+    };
+
+    // Shared materials.
+    this.laneMats = LANE_COLORS.map((_, i) => new THREE.MeshBasicMaterial({
+      map: this.tex.tap[i], transparent: true, depthWrite: false, toneMapped: false,
+    }));
+    this.holdMats = LANE_COLORS.map((_, i) => new THREE.MeshBasicMaterial({
+      map: this.tex.hold[i], transparent: true, depthWrite: false, toneMapped: false,
+    }));
+    this.laneGlowMats = LANE_GLOWS.map((c, i) => new THREE.MeshBasicMaterial({
+      map: this.tex.glow[i], color: new THREE.Color(c), transparent: true, opacity: 0.62,
+      blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false,
+    }));
+    this.shadowMat = new THREE.MeshBasicMaterial({
+      color: 0x01040c, transparent: true, opacity: 0.7, depthWrite: false, toneMapped: false,
+    });
+    this.wideMats = {
+      swipeL: new THREE.MeshBasicMaterial({ map: this.tex.swipeL, transparent: true, depthWrite: false, toneMapped: false }),
+      swipeR: new THREE.MeshBasicMaterial({ map: this.tex.swipeR, transparent: true, depthWrite: false, toneMapped: false }),
+      beam: new THREE.MeshBasicMaterial({ map: this.tex.beam, transparent: true, depthWrite: false, toneMapped: false }),
+    };
+    this.wideGlowMats = {
+      swipeL: new THREE.MeshBasicMaterial({
+        map: this.tex.whiteGlow, color: 0xff5ecf, transparent: true, opacity: 0.5,
+        blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false,
+      }),
+      swipeR: new THREE.MeshBasicMaterial({
+        map: this.tex.whiteGlow, color: 0xff5ecf, transparent: true, opacity: 0.5,
+        blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false,
+      }),
+      beam: new THREE.MeshBasicMaterial({
+        map: this.tex.whiteGlow, color: 0x66e6ff, transparent: true, opacity: 0.62,
+        blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false,
+      }),
+    };
+    this.wallMat = new THREE.MeshBasicMaterial({
+      map: this.tex.pillar, color: 0x9fefff, transparent: true, opacity: 0.6,
+      blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, toneMapped: false,
+    });
+    this.arrowMats = LANE_COLORS.map(() => new THREE.MeshBasicMaterial({
+      map: this.tex.arrow, color: 0xff9be1, transparent: true, opacity: 0.95,
+      blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, toneMapped: false,
+    }));
+  }
+
+  reset() {
+    for (const view of this.views.values()) this._destroyView(view);
+    this.views.clear();
+  }
+
+  setChart(notes) {
+    this.reset();
+    this.notes = notes;
+    for (const n of notes) {
+      n.spawned = false;
+      n.view = null;
+    }
+  }
+
+  _createView(note) {
+    const g = new THREE.Group();
+    g.renderOrder = 4;
+    const view = { note, group: g, type: note.type, extras: [] };
+
+    if (note.type === 'tap' || note.type === 'hold') {
+      const lane = note.lane;
+      const shadow = new THREE.Mesh(this.geo.note, this.shadowMat);
+      shadow.position.z = -0.10;
+      shadow.scale.setScalar(1.05);
+      const glow = new THREE.Mesh(this.geo.glow, this.laneGlowMats[lane]);
+      glow.position.z = -0.06;
+      const main = new THREE.Mesh(this.geo.note, note.type === 'hold' ? this.holdMats[lane] : this.laneMats[lane]);
+      main.renderOrder = 5;
+      g.add(shadow);
+      g.add(glow);
+      g.add(main);
+      view.main = main;
+      view.glow = glow;
+      view.shadow = shadow;
+    } else if (note.type === 'swipeL' || note.type === 'swipeR' || note.type === 'beam') {
+      const wideGlow = new THREE.Mesh(this.geo.wideGlow, this.wideGlowMats[note.type]);
+      wideGlow.position.z = -0.12;
+      wideGlow.renderOrder = 3;
+      g.add(wideGlow);
+      if (note.type === 'beam') {
+        const wall = new THREE.Mesh(this.geo.beamWall, this.wallMat);
+        wall.position.set(0, 1.35, -0.5);
+        wall.renderOrder = 2;
+        g.add(wall);
+        view.wall = wall;
+      }
+      const main = new THREE.Mesh(this.geo.wide, this.wideMats[note.type]);
+      main.renderOrder = 6;
+      g.add(main);
+      view.main = main;
+      view.glow = wideGlow;
+
+      if (note.type !== 'beam') {
+        const dir = note.type === 'swipeL' ? -1 : 1;
+        view.dir = dir;
+        view.arrows = [];
+        for (let i = 0; i < 4; i++) {
+          const aMat = this.arrowMats[note.lane].clone();
+          const arrow = new THREE.Mesh(this.geo.arrow, aMat);
+          arrow.scale.x = dir;
+          arrow.renderOrder = 7;
+          arrow.position.set(0, 1.5, 0.1);
+          g.add(arrow);
+          view.arrows.push({ mesh: arrow, mat: aMat, offset: i / 4 });
+        }
+      }
+    }
+
+    // Hold body & tail live in world space (flat on the lane).
+    if (note.type === 'hold') {
+      const lane = note.lane;
+      const bodyTex = this.tex.body[lane].clone();
+      bodyTex.needsUpdate = true;
+      bodyTex.wrapS = THREE.RepeatWrapping;
+      bodyTex.wrapT = THREE.RepeatWrapping;
+      const bodyMat = new THREE.MeshBasicMaterial({
+        map: bodyTex, color: new THREE.Color(LANE_COLORS[lane]), transparent: true, opacity: 0.95,
+        blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, toneMapped: false,
+      });
+      const body = new THREE.Mesh(this.geo.body, bodyMat);
+      body.rotation.x = -Math.PI / 2;
+      body.position.set(LANE_X[lane], 0.056, 0);
+      body.renderOrder = 3;
+      this.group.add(body);
+      view.body = body;
+      view.bodyTex = bodyTex;
+      view.bodyMat = bodyMat;
+
+      const tailMat = this.laneMats[lane];
+      // Tail uses the same crystal texture, scaled down, with its own group.
+      const tail = new THREE.Group();
+      const tailGlow = new THREE.Mesh(this.geo.noteSmall, this.laneGlowMats[lane]);
+      tailGlow.scale.setScalar(1.3);
+      const tailMesh = new THREE.Mesh(this.geo.noteSmall, tailMat);
+      tail.add(tailGlow);
+      tail.add(tailMesh);
+      tail.renderOrder = 4;
+      this.group.add(tail);
+      view.tail = tail;
+      view.tailMesh = tailMesh;
+      view.tailGlow = tailGlow;
+    }
+
+    this.group.add(g);
+    view.position = new THREE.Vector3();
+    this.views.set(note, view);
+    note.view = view;
+    return view;
+  }
+
+  _destroyView(view) {
+    if (view.group.parent) view.group.parent.remove(view.group);
+    if (view.body && view.body.parent) view.body.parent.remove(view.body);
+    if (view.tail && view.tail.parent) view.tail.parent.remove(view.tail);
+    if (view.bodyMat) view.bodyMat.dispose();
+    if (view.bodyTex) view.bodyTex.dispose();
+    if (view.arrows) view.arrows.forEach((a) => a.mat.dispose());
+  }
+
+  /**
+   * Spawn and update note visuals.
+   * @param {number} songTime
+   * @param {number} approach seconds visible before hitting
+   * @param {number} time visual clock (banked for pause/fail animations)
+   */
+  update(songTime, approach, time, dt) {
+    const notes = this.notes;
+    if (!notes) return;
+    const speed = 20 / approach;
+    this.speed = speed;
+    const camQ = this.camera.quaternion;
+
+    for (let i = 0; i < notes.length; i++) {
+      const n = notes[i];
+      const dtNote = n.t - songTime;
+      if (!n.spawned && dtNote <= approach + 0.35) {
+        n.spawned = true;
+        if (n.skipView) {
+          n.skipView = false;
+          continue;
+        }
+        n.view = this._createView(n);
+        if (n.type === 'hold' && n.holdActive) n.view.holding = true;
+      }
+      if (!n.spawned) {
+        if (dtNote > approach + 0.8) break;
+        continue;
+      }
+      const view = n.view;
+      if (!view) continue;
+
+      const z = -dtNote * speed;
+      const x = n.type === 'swipeL' || n.type === 'swipeR' || n.type === 'beam' ? 0 : LANE_X[n.lane];
+      const bob = (n.type === 'tap' || n.type === 'hold') ? Math.sin(time * 3.2 + n.lane * 1.7) * 0.025 : 0;
+      const hitProx = Math.exp(-Math.pow(dtNote / 0.16, 2));
+      const popScale = 1 + hitProx * 0.09;
+
+      view.group.position.set(x, NOTE_Y + bob, z + (hitProx * 0.08));
+      view.group.quaternion.copy(camQ);
+      view.group.scale.setScalar(popScale);
+
+      if (n.type === 'swipeL' || n.type === 'swipeR') {
+        // Animated arrow guides flowing in the swipe direction.
+        const dir = view.dir;
+        for (const a of view.arrows) {
+          const phase = (time * 1.55 + a.offset) % 1;
+          const ax = dir > 0 ? -3.5 + phase * 7.0 : 3.5 - phase * 7.0;
+          const ay = 1.55 + Math.sin(phase * Math.PI) * 0.16;
+          a.mesh.position.set(ax, ay, 0.1);
+          const s = 0.62 + Math.sin(phase * Math.PI) * 0.24;
+          a.mesh.scale.set(s * dir, s, 1);
+          a.mat.opacity = 0.2 + Math.pow(Math.sin(phase * Math.PI), 0.6) * 0.8;
+        }
+      } else if (n.type === 'beam') {
+        view.wall.scale.y = 1 + 0.07 * Math.sin(time * 6.0);
+        view.wall.material.opacity = 0.5 + 0.12 * Math.sin(time * 5.0);
+      } else if (n.type === 'hold') {
+        const tailZ = -(n.end - songTime) * speed;
+        let headZ = n.holdActive ? 0.04 : z;
+        if (n.holdActive) headZ = 0.04;
+        const length = Math.max(0.04, headZ - tailZ);
+        const midZ = (headZ + tailZ) / 2;
+        view.body.position.x = x;
+        view.body.position.z = midZ;
+        view.body.scale.set(0.76, length, 1);
+        view.bodyTex.repeat.set(1, Math.max(0.15, length / 1.3));
+        view.bodyTex.offset.y = -(time * 0.85) % 1;
+        view.bodyMat.opacity = n.holdActive ? 0.95 + 0.05 * Math.sin(time * 18) : 0.8;
+
+        view.tail.position.set(x, NOTE_Y + bob, tailZ);
+        view.tail.quaternion.copy(camQ);
+        const tailProx = Math.exp(-Math.pow((n.end - songTime) / 0.16, 2));
+        view.tail.scale.setScalar(0.86 + tailProx * 0.1);
+        view.tailGlow.rotation.z = 0;
+
+        // Head crystal stays visible (pinned to receptor while held).
+        if (n.holdActive) {
+          view.group.position.z = 0.1;
+          view.main.scale.setScalar(0.78 + 0.04 * Math.sin(time * 20));
+          view.glow.scale.setScalar(1.05);
+        }
+      }
+
+      // Remove views well behind the judgment line.
+      const endT = n.type === 'hold' ? n.end : n.t;
+      if (songTime - endT > 0.75 && !n.holdActive) {
+        this.removeNote(n);
+      }
+    }
+  }
+
+  removeNote(n) {
+    const view = this.views.get(n);
+    if (view) {
+      this._destroyView(view);
+      this.views.delete(n);
+    }
+    n.view = null;
+    n.spawned = true;
+  }
+
+  onHit(note) {
+    const view = this.views.get(note);
+    if (!view) return;
+    if (note.type === 'hold') {
+      // Body remains, head shrinks into the receptor, tail keeps approaching.
+      return;
+    }
+    this.removeNote(note);
+  }
+
+  startHold(note) {
+    const view = this.views.get(note);
+    if (view) view.holding = true;
+  }
+
+  onMiss(note) {
+    this.removeNote(note);
+  }
+
+  endHold(note) {
+    this.removeNote(note);
+  }
+}

@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#03050c" />
+  <meta name="description" content="ASTRAL RHYTHM — a five-lane astral rhythm game." />
+  <title>ASTRAL RHYTHM // MOMENTUM</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%23050712'/%3E%3Cpath d='M32 8l6 18 18 6-18 6-6 18-6-18-18-6 18-6z' fill='%2379f2ff'/%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <div id="app">
+    <canvas id="stage" aria-label="Astral Rhythm playfield"></canvas>
+
+    <div class="fx-layer" aria-hidden="true">
+      <div class="fx-nebula"></div>
+      <div class="fx-scanlines"></div>
+      <div class="fx-vignette"></div>
+      <div id="fx-red" class="fx-red"></div>
+      <div id="fx-flash" class="fx-flash"></div>
+      <div class="fx-grain"></div>
+    </div>
+
+    <!-- ───────────────────────── LOADING ───────────────────────── -->
+    <section id="screen-loading" class="screen loading-screen">
+      <div class="loading-inner">
+        <div class="boot-mark">
+          <span class="boot-star">✦</span>
+          <span class="boot-ring"></span>
+        </div>
+        <div class="boot-title">ASTRAL RHYTHM</div>
+        <div class="boot-sub">SYSTEM BOOT // ASTRA-001</div>
+        <div class="boot-bar"><i id="boot-fill"></i></div>
+        <div class="boot-status"><span id="boot-status">CALIBRATING STARFIELD</span><span id="boot-pct">0%</span></div>
+      </div>
+    </section>
+
+    <!-- ───────────────────────── MENU ───────────────────────── -->
+    <section id="screen-menu" class="screen menu-screen hidden">
+      <div class="menu-shell">
+        <header class="brand-row">
+          <div class="brand">
+            <span class="brand-glyph">✦</span>
+            <span class="brand-name">ASTRAL<span>RHYTHM</span></span>
+            <span class="brand-tag">5K // ZERO-G</span>
+          </div>
+          <div class="brand-status">
+            <span class="live-dot"></span>
+            <span>ASTRA LINK</span>
+            <span class="brand-slash">/</span>
+            <span id="menu-clock">00:00:00</span>
+          </div>
+        </header>
+
+        <div class="menu-grid">
+          <div class="hero">
+            <div class="hero-kicker"><span class="kicker-line"></span> NOW PLAYING <span class="kicker-id">ASTRA-001</span></div>
+            <h1 class="hero-title" data-text="MOMENTUM">MOMENTUM</h1>
+            <div class="hero-sub">ASTRAL CUT <span>//</span> ORIGINAL SIGNAL</div>
+
+            <div class="wave-card">
+              <div class="wave-meta">
+                <span><b id="meta-bpm">128</b> BPM</span>
+                <span><b id="meta-duration">2:18</b></span>
+                <span>5 LANES</span>
+                <span class="wave-state">ANALYSED</span>
+              </div>
+              <div id="waveform" class="waveform" aria-hidden="true"></div>
+              <div class="wave-axis"><span>00:00</span><span>01:09</span><span>02:18</span></div>
+            </div>
+
+            <div class="hero-copy">
+              <p>Thread the astral corridor. Five lanes, zero dividers, one continuous signal.</p>
+              <div class="analysis-chips">
+                <span>128 BPM LOCK</span>
+                <span>DROP 01:04</span>
+                <span>1185 GRID STEPS</span>
+              </div>
+            </div>
+
+            <div class="legend">
+              <div class="legend-item">
+                <span class="legend-icon tap-icon"></span>
+                <span><b>TAP</b><small>strike the crystal</small></span>
+              </div>
+              <div class="legend-item">
+                <span class="legend-icon hold-icon"></span>
+                <span><b>HOLD</b><small>keep the line alive</small></span>
+              </div>
+              <div class="legend-item">
+                <span class="legend-icon swipe-icon"></span>
+                <span><b>SWIPE</b><small>full-lane arc</small></span>
+              </div>
+              <div class="legend-item">
+                <span class="legend-icon beam-icon"></span>
+                <span><b>BEAM</b><small>tap anywhere</small></span>
+              </div>
+            </div>
+          </div>
+
+          <aside class="menu-panel">
+            <div class="panel-corners" aria-hidden="true"></div>
+            <div class="panel-head">
+              <span class="panel-index">01</span>
+              <span>SELECT DIFFICULTY</span>
+              <span class="panel-rule"></span>
+            </div>
+
+            <div class="difficulty-list" role="radiogroup" aria-label="Difficulty">
+              <button class="diff-card" data-diff="EZ" role="radio" aria-checked="false">
+                <span class="diff-key">EZ</span>
+                <span class="diff-body"><b>NOVICE</b><small>LV.03 · glide</small></span>
+                <span class="diff-best"><small>BEST</small><b data-best="EZ">—</b></span>
+              </button>
+              <button class="diff-card" data-diff="NM" role="radio" aria-checked="false">
+                <span class="diff-key">NM</span>
+                <span class="diff-body"><b>ADEPT</b><small>LV.07 · drift</small></span>
+                <span class="diff-best"><small>BEST</small><b data-best="NM">—</b></span>
+              </button>
+              <button class="diff-card" data-diff="HD" role="radio" aria-checked="false">
+                <span class="diff-key">HD</span>
+                <span class="diff-body"><b>ASTRAL</b><small>LV.11 · burn</small></span>
+                <span class="diff-best"><small>BEST</small><b data-best="HD">—</b></span>
+              </button>
+            </div>
+
+            <div class="chart-readout">
+              <div class="readout-top">
+                <span id="readout-level">LV.07</span>
+                <span id="readout-name">ADEPT</span>
+                <span id="readout-notes">508 NOTES</span>
+              </div>
+              <div class="readout-bar"><i id="readout-fill"></i></div>
+              <div class="readout-grid">
+                <div><small>TAPS</small><b id="readout-taps">489</b></div>
+                <div><small>HOLDS</small><b id="readout-holds">9</b></div>
+                <div><small>SWIPES</small><b id="readout-swipes">7</b></div>
+                <div><small>BEAMS</small><b id="readout-beams">3</b></div>
+              </div>
+            </div>
+
+            <button id="btn-start" class="start-btn">
+              <span class="start-noise"></span>
+              <span class="start-label">INITIALIZE</span>
+              <span class="start-arrow">↗</span>
+            </button>
+
+            <div class="panel-foot">
+              <div class="tune-row">
+                <label for="offset">AUDIO OFFSET <span id="offset-val">0 ms</span></label>
+                <input id="offset" type="range" min="-120" max="120" step="5" value="0" />
+              </div>
+              <div class="tune-row">
+                <label for="volume">VOLUME <span id="volume-val">80%</span></label>
+                <input id="volume" type="range" min="0" max="100" step="1" value="80" />
+              </div>
+            </div>
+          </aside>
+        </div>
+
+        <footer class="menu-footer">
+          <div class="footer-hints">
+            <span><kbd>1</kbd><kbd>2</kbd><kbd>3</kbd> DIFFICULTY</span>
+            <span><kbd>ENTER</kbd> START</span>
+            <span><kbd>ESC</kbd> PAUSE</span>
+          </div>
+          <div class="footer-note">HEADPHONES RECOMMENDED <span>//</span> BUILD 1.0.0</div>
+        </footer>
+      </div>
+    </section>
+
+    <!-- ───────────────────────── HUD ───────────────────────── -->
+    <section id="hud" class="hud hidden" aria-live="polite">
+      <div class="hud-progress"><i id="song-progress"></i></div>
+
+      <header class="hud-top">
+        <div class="hud-track">
+          <div class="hud-track-kicker"><span class="live-dot"></span> NOW PLAYING</div>
+          <div class="hud-track-title">MOMENTUM</div>
+          <div class="hud-track-meta"><span id="hud-bpm">128 BPM</span><span id="hud-diff" class="hud-diff-badge">NM 07</span></div>
+        </div>
+
+        <div class="gauge-wrap" id="gauge-wrap">
+          <div class="gauge-head">
+            <span class="gauge-label">ASTRAL GAUGE</span>
+            <span class="gauge-state" id="gauge-state">STABLE</span>
+            <span class="gauge-value" id="gauge-value">60%</span>
+          </div>
+          <div class="gauge-track">
+            <div class="gauge-fill" id="gauge-fill"></div>
+            <div class="gauge-ticks" aria-hidden="true">
+              <i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i>
+            </div>
+            <div class="gauge-sheen"></div>
+            <div class="gauge-edge left"></div>
+            <div class="gauge-edge right"></div>
+          </div>
+        </div>
+
+        <div class="hud-score">
+          <div class="hud-label">SCORE</div>
+          <div class="score-value" id="score">0000000</div>
+          <div class="accuracy-row"><span>ACC</span><b id="accuracy">100.00%</b></div>
+        </div>
+      </header>
+
+      <aside class="hud-counters" id="hud-counters">
+        <div class="counter" data-grade="perfect"><span>PERFECT</span><b id="count-perfect">0</b></div>
+        <div class="counter" data-grade="great"><span>GREAT</span><b id="count-great">0</b></div>
+        <div class="counter" data-grade="good"><span>GOOD</span><b id="count-good">0</b></div>
+        <div class="counter" data-grade="miss"><span>MISS</span><b id="count-miss">0</b></div>
+      </aside>
+
+      <div class="combo-wrap" id="combo-wrap">
+        <div class="combo-value" id="combo">0</div>
+        <div class="combo-label">COMBO</div>
+        <div class="combo-line"></div>
+      </div>
+
+      <div class="judge-pop" id="judge-pop">
+        <div class="judge-text" id="judge-text">PERFECT</div>
+        <div class="judge-sub" id="judge-sub"></div>
+      </div>
+
+      <div class="hud-bottom">
+        <div class="key-hints" id="key-hints">
+          <span class="key-hint" data-lane="0"><kbd>D</kbd></span>
+          <span class="key-hint" data-lane="1"><kbd>F</kbd></span>
+          <span class="key-hint" data-lane="2"><kbd>SPACE</kbd></span>
+          <span class="key-hint" data-lane="3"><kbd>J</kbd></span>
+          <span class="key-hint" data-lane="4"><kbd>K</kbd></span>
+        </div>
+        <div class="touch-hint">TAP · HOLD · SWIPE <span>ANYWHERE</span></div>
+        <div class="hud-tip" id="hud-tip">TAP ANYWHERE FOR BEAMS &amp; SWIPES</div>
+      </div>
+
+      <button id="btn-pause" class="icon-btn pause-btn" aria-label="Pause">
+        <span></span><span></span>
+      </button>
+    </section>
+
+    <!-- ───────────────────────── READY ───────────────────────── -->
+    <div id="ready-overlay" class="ready-overlay hidden" aria-hidden="true">
+      <div class="ready-grid"></div>
+      <div class="ready-word" id="ready-word">READY</div>
+      <div class="ready-sub" id="ready-sub">SYNCING ASTRAL FIELD</div>
+      <div class="ready-ring"></div>
+    </div>
+
+    <!-- ───────────────────────── FAILED ───────────────────────── -->
+    <div id="failed-overlay" class="failed-overlay hidden" aria-hidden="true">
+      <div class="fail-scan"></div>
+      <div class="failed-word" data-text="FAILED">FAILED</div>
+      <div class="failed-sub">SIGNAL LOST // RUN TERMINATED</div>
+    </div>
+
+    <!-- ───────────────────────── PAUSE ───────────────────────── -->
+    <section id="screen-pause" class="screen overlay-screen hidden">
+      <div class="overlay-card pause-card">
+        <div class="overlay-kicker">SESSION SUSPENDED</div>
+        <h2>PAUSED</h2>
+        <div class="pause-stats">
+          <div><small>SCORE</small><b id="pause-score">0000000</b></div>
+          <div><small>COMBO</small><b id="pause-combo">0</b></div>
+          <div><small>ACC</small><b id="pause-acc">100.00%</b></div>
+        </div>
+        <div class="overlay-actions">
+          <button id="btn-resume" class="action-btn primary">RESUME</button>
+          <button id="btn-pause-restart" class="action-btn">RESTART</button>
+          <button id="btn-quit" class="action-btn ghost">QUIT</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ───────────────────────── RESULTS ───────────────────────── -->
+    <section id="screen-results" class="screen overlay-screen hidden">
+      <div class="results-card" id="results-card">
+        <div class="results-head">
+          <span id="result-kicker">RUN COMPLETE</span>
+          <span id="result-track">MOMENTUM // NM 07</span>
+        </div>
+        <div class="results-grid">
+          <div class="grade-block">
+            <div class="grade-ring" id="grade-ring">
+              <span id="result-grade">S</span>
+              <small>RANK</small>
+            </div>
+            <div class="new-best hidden" id="new-best">NEW RECORD</div>
+          </div>
+          <div class="result-main">
+            <div class="result-score-label">SCORE</div>
+            <div class="result-score" id="result-score">0000000</div>
+            <div class="result-subline">
+              <span>ACCURACY <b id="result-accuracy">100.00%</b></span>
+              <span>MAX COMBO <b id="result-combo">0</b></span>
+              <span>GAUGE <b id="result-gauge">100%</b></span>
+            </div>
+            <div class="result-counts">
+              <div data-grade="perfect"><span>PERFECT</span><b id="result-perfect">0</b></div>
+              <div data-grade="great"><span>GREAT</span><b id="result-great">0</b></div>
+              <div data-grade="good"><span>GOOD</span><b id="result-good">0</b></div>
+              <div data-grade="miss"><span>MISS</span><b id="result-miss">0</b></div>
+            </div>
+          </div>
+        </div>
+        <div class="result-actions">
+          <button id="btn-retry" class="action-btn primary">RETRY</button>
+          <button id="btn-results-menu" class="action-btn">SONG SELECT</button>
+        </div>
+      </div>
+    </section>
+
+    <noscript><div class="noscript">ASTRAL RHYTHM requires JavaScript.</div></noscript>
+  </div>
+
+  <script type="importmap">
+    { "imports": { "three": "./vendor/three.module.js" } }
+  </script>
+  <script type="module" src="./src/main.js"></script>
+</body>
+</html>

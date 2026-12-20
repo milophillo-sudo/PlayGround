@@ -1,0 +1,699 @@
+import { LANE_X, NOTE_Y } from './scene.js';
+import { LANE_COLORS } from './textures.js';
+
+const KEY_TO_LANE = { KeyD: 0, KeyF: 1, Space: 2, KeyJ: 3, KeyK: 4 };
+const LANE_TO_KEY = ['KeyD', 'KeyF', 'Space', 'KeyJ', 'KeyK'];
+
+const WINDOWS = {
+  EZ: { perfect: 56, great: 112, good: 172 },
+  NM: { perfect: 46, great: 92, good: 148 },
+  HD: { perfect: 38, great: 82, good: 132 },
+};
+const APPROACH = { EZ: 2.45, NM: 2.15, HD: 1.88 };
+const MISS_PENALTY = { EZ: 7, NM: 9, HD: 11 };
+const HIT_GAIN = { PERFECT: 1.5, GREAT: 1.0, GOOD: 0.5 };
+const GRADE_FACTOR = { PERFECT: 1, GREAT: 0.72, GOOD: 0.4, MISS: 0 };
+const START_HEALTH = 65;
+
+const isWide = (n) => n.type === 'beam' || n.type === 'swipeL' || n.type === 'swipeR';
+
+export class Game {
+  constructor({ scene, notes, audio, ui, data }) {
+    this.scene = scene;
+    this.notes = notes;
+    this.effects = scene.effects;
+    this.audio = audio;
+    this.ui = ui;
+    this.data = data;
+
+    this.state = 'idle';
+    this.diff = 'NM';
+    this.autoPlay = false;
+    this.wantAuto = false;
+    this.audioOffset = 0;
+    this.songTime = 0;
+    this.noteClock = 0;
+    this.lastNow = 0;
+    this.readyStart = 0;
+    this.audioStartAt = 0;
+    this.failStart = 0;
+    this.fallback = false;
+    this.pausedFor = 0;
+    this.shake = 0;
+
+    this.keyDown = [false, false, false, false, false];
+    this.activePointers = new Map();
+    this.audioEnded = false;
+
+    this._bindInput();
+
+    this.audio.onEnded = () => {
+      this.audioEnded = true;
+      if (this.state === 'playing') this.finish(false);
+    };
+  }
+
+  /* ── chart setup ───────────────────────────────────────────────── */
+  _prepareChart(diff) {
+    const chart = this.data.charts[diff];
+    this.diff = diff;
+    this.chart = chart;
+    this.windows = WINDOWS[diff];
+    this.approach = APPROACH[diff];
+    this.notesList = chart.notes.map((src) => {
+      const n = { ...src };
+      n.judged = false; n.missed = false; n.holdActive = false; n.holdBroken = false;
+      n.grade = null; n.spawned = false; n.spawnedView = false; n.view = null; n.skipView = false;
+      n.earned = 0; n.ticksDone = 0; n.held = false;
+      if (n.type === 'hold') {
+        n.weight = 1600;
+        n.headShare = 0.35; n.tickShare = 0.5; n.tailShare = 0.15;
+        n.ticksTotal = Math.max(2, Math.round((n.end - n.t) / 0.16));
+        n.tickStep = (n.end - n.t) / n.ticksTotal;
+      } else if (isWide(n)) {
+        n.weight = 1500;
+      } else {
+        n.weight = 1000;
+      }
+      return n;
+    });
+    this.totalWeight = this.notesList.reduce((a, n) => a + n.weight, 0);
+    this.lastNoteEnd = this.notesList.reduce((a, n) => Math.max(a, n.end ?? n.t), 0);
+    const songDur = this.audio.duration || this.data.song.duration || 140;
+    this.endTime = Math.min(songDur - 0.15, this.lastNoteEnd + 3.2);
+    this.beat = 60 / (this.data.song.bpm || 128);
+    this.offset = this.data.song.offset || 0;
+  }
+
+  _resetRun() {
+    this.songTime = 0; this.noteClock = 0; this.lastNow = 0;
+    this.displayScore = 0; this.earned = 0;
+    this.combo = 0; this.maxCombo = 0;
+    this.counts = { PERFECT: 0, GREAT: 0, GOOD: 0, MISS: 0 };
+    this.accuracyWeight = 0; this.accuracyCount = 0;
+    this.health = START_HEALTH; this.maxHealth = START_HEALTH;
+    this.fallback = false; this.pausedFor = 0; this.audioEnded = false;
+    this.timeScale = 1;
+    this.shake = 0;
+    this.keyDown.fill(false);
+    this.activePointers.clear();
+    this.audio.reset();
+    this.effects.reset();
+    this.notes.setChart(this.notesList);
+    this.ui.resetOverlays();
+    this.scene.fail = 0;
+  }
+
+  /* ── lifecycle ─────────────────────────────────────────────────── */
+  start(diff = this.diff) {
+    if (this.state === 'ready' || this.state === 'playing' || this.state === 'failing') return;
+    this.scene.setMode('ready');
+    this._prepareChart(diff);
+    this._resetRun();
+    this.scene.setMode('ready');
+    this.scene.setAccent(this.chart.color);
+    this.scene.intro = 0;
+    this.state = 'ready';
+    this.autoPlay = this.wantAuto;
+    this.ui.showHud();
+    this.ui.showReady();
+    this.audio.unlock().then(() => {
+      this.audio.setVolume((this.ui.settings.volume ?? 80) / 100);
+      this.audio.sfx('ready');
+      this.audio.sfx('start');
+    });
+    this.readyStart = performance.now();
+    this.audioStartAt = this.readyStart + 2250;
+  }
+
+  _beginPlaying() {
+    this.state = 'playing';
+    this.audio.play(0);
+    this.audioStartPerf = performance.now();
+    this.songTime = -(this.audioOffset / 1000);
+    this.ui.showGo();
+    this.audio.sfx('go');
+    this.scene.intro = 1;
+    this.scene.setMode('playing');
+  }
+
+  pause() {
+    if (this.state !== 'playing') return;
+    this.state = 'paused';
+    this.audio.pause();
+    this.ui.showPause(this);
+  }
+
+  resume() {
+    if (this.state !== 'paused') return;
+    this.state = 'playing';
+    this.ui.hidePause();
+    this.audio.resume();
+    this.audioStartPerf = performance.now();
+    this.scene.setMode('playing');
+  }
+
+  restart() {
+    if (this.state === 'results' || this.state === 'paused' || this.state === 'failing' || this.state === 'playing' || this.state === 'ready') {
+      this.state = 'idle';
+      this.scene.setMode('ready');
+      this.start(this.diff);
+    }
+  }
+
+  quitToMenu() {
+    this.state = 'idle';
+    this.autoPlay = false;
+    this.audio.reset();
+    this.ui.hideHud();
+    this.ui.resetOverlays();
+    this.ui.showMenu();
+    this._prepareChart(this.ui.difficulty);
+    this.notes.setChart([]);
+    this.effects.reset();
+    this.scene.setMode('menu');
+    this.scene.setAccent(this.chart.color);
+    this.ui.selectDifficulty(this.ui.difficulty, false);
+  }
+
+  setSettings(settings) {
+    this.audioOffset = Number(settings.offset) || 0;
+    this.audio.setVolume((Number(settings.volume) || 0) / 100);
+  }
+
+  setBot(on) {
+    this.wantAuto = !!on;
+    this.autoPlay = !!on;
+  }
+
+  /* ── scoring helpers ───────────────────────────────────────────── */
+  targetScore() {
+    return Math.max(0, Math.min(1000000, (this.earned / this.totalWeight) * 1000000));
+  }
+
+  getAccuracy() {
+    if (this.accuracyCount === 0) return 1;
+    return Math.max(0, Math.min(1, this.accuracyWeight / this.accuracyCount));
+  }
+
+  getProgress() {
+    return Math.max(0, Math.min(1, this.songTime / this.endTime));
+  }
+
+  getGrade() {
+    const acc = this.getAccuracy();
+    if (acc >= 0.99) return 'SSS';
+    if (acc >= 0.97) return 'SS';
+    if (acc >= 0.93) return 'S';
+    if (acc >= 0.86) return 'A';
+    if (acc >= 0.78) return 'B';
+    if (acc >= 0.68) return 'C';
+    if (acc >= 0.55) return 'D';
+    return 'F';
+  }
+
+  /* ── main update ───────────────────────────────────────────────── */
+  update(now, dt) {
+    this.now = now;
+    this.lastNow = now;
+    const scene = this.scene;
+    const beat = this.beat || (60 / 128);
+
+    if (this.state === 'ready') {
+      const progress = Math.min(1, Math.max(0, (now - this.readyStart) / 2250));
+      const e = Math.min(1, progress / 0.86);
+      scene.intro = 1 - Math.pow(1 - e, 3);
+      if (now >= this.audioStartAt) this._beginPlaying();
+      scene.pulse = 0;
+      return;
+    }
+
+    if (this.state === 'playing') {
+      this._updateClock(now, dt);
+      const bp = (((this.songTime - this.offset) / beat) % 1 + 1) % 1;
+      scene.pulse = Math.pow(1 - bp, 5) * 0.85 + 0.15;
+
+      this._updateHolds();
+      this._updateAuto();
+      this._updateMisses();
+      if (this.state !== 'playing') return;
+
+      // Smooth dynamic score.
+      const target = this.targetScore();
+      const k = 1 - Math.exp(-dt * 9.5);
+      this.displayScore += (target - this.displayScore) * k;
+      if (Math.abs(target - this.displayScore) < 0.5) this.displayScore = target;
+
+      this.noteClock = this.songTime;
+      this.notes.update(this.songTime, this.approach, this.noteClock, dt);
+
+      if (this.songTime >= this.endTime) {
+        this.finish(false);
+      }
+      return;
+    }
+
+    if (this.state === 'failing') {
+      const elapsed = now - this.failStart;
+      const p = Math.min(1, Math.max(0, elapsed / 1700));
+      const e = 1 - Math.pow(1 - p, 3);
+      scene.fail = e;
+      this.timeScale = 1 - 0.9 * e;
+      this.songTime += dt * this.timeScale;
+      this.noteClock += dt * this.timeScale;
+      scene.pulse = 0.05;
+      this.audio.setRate(this.timeScale);
+      const red = Math.min(1, elapsed / 900);
+      this.ui.setFailRed(red * 0.95);
+      this.ui.updateHud(this);
+      const k = 1 - Math.exp(-dt * 6);
+      this.displayScore += (this.targetScore() - this.displayScore) * k;
+      this._updateHolds(true);
+      this.notes.update(this.songTime, this.approach, this.noteClock, dt);
+      if (elapsed >= 2650) this._finalizeFail();
+      return;
+    }
+
+    if (this.state === 'paused') {
+      scene.pulse = 0;
+    }
+  }
+
+  _updateClock(now, dt) {
+    if (this.fallback) {
+      this.songTime += dt;
+      return;
+    }
+    if (this.audio.paused) {
+      this.pausedFor += dt;
+      // Give play() a moment to start before falling back to the perf clock.
+      if (now - this.audioStartPerf > 700) {
+        this.fallback = true;
+        this.audio.stop();
+      }
+      return;
+    }
+    this.pausedFor = 0;
+    this.songTime = this.audio.time - this.audioOffset / 1000;
+  }
+
+  _updateAuto() {
+    if (!this.autoPlay) return;
+    const W = this.windows;
+    for (const n of this.notesList) {
+      if (n.judged) continue;
+      const dtNote = n.t - this.songTime;
+      if (dtNote <= 0.032 && dtNote > -W.good / 1000 - 0.08) {
+        this._judge(n, 'PERFECT', dtNote * 1000, { auto: true });
+        if (this.state !== 'playing') return;
+      }
+    }
+  }
+
+  _updateMisses() {
+    const limit = this.windows.good / 1000;
+    for (const n of this.notesList) {
+      if (n.judged) continue;
+      if (this.songTime - n.t > limit) {
+        this._judge(n, 'MISS', -999, { miss: true });
+        if (this.state !== 'playing') return;
+      }
+    }
+  }
+
+  _updateHolds(silent = false) {
+    for (const n of this.notesList) {
+      if (!n.holdActive) continue;
+      let held = true;
+      if (n.holdSource === 'key') held = !!this.keyDown[n.holdKey];
+      else if (n.holdSource === 'pointer') held = this.activePointers.has(n.holdPointer);
+      if (!held && n.holdSource !== 'auto') {
+        this._breakHold(n, silent);
+        continue;
+      }
+      while (n.ticksDone < n.ticksTotal && this.songTime >= n.t + (n.ticksDone + 1) * n.tickStep) {
+        n.ticksDone++;
+        const award = (n.weight * n.tickShare) / n.ticksTotal;
+        this.earned += award; n.earned += award;
+        if (!silent) {
+          this.health = Math.min(100, this.health + 0.14);
+          this.maxHealth = Math.max(this.maxHealth, this.health);
+          if (n.ticksDone % 2 === 1) {
+            this.effects.flashLane(n.lane, 0.3);
+            this.effects.burst(LANE_X[n.lane], NOTE_Y, 0.08, LANE_COLORS[n.lane], 3, { speed: 1.6, gravity: 1.2 });
+            this.audio.sfx('holdTick');
+          }
+        }
+      }
+      if (this.songTime >= n.end) {
+        this._finalizeHold(n, silent);
+        continue;
+      }
+    }
+  }
+
+  /* ── input ─────────────────────────────────────────────────────── */
+  _bindInput() {
+    window.addEventListener('keydown', (e) => {
+      if (e.code === 'Escape') {
+        if (this.state === 'playing') { e.preventDefault(); this.pause(); }
+        else if (this.state === 'paused') { e.preventDefault(); this.resume(); }
+        return;
+      }
+      if (this.state !== 'playing') return;
+      const lane = KEY_TO_LANE[e.code];
+      if (lane === undefined) return;
+      e.preventDefault();
+      if (e.repeat || this.keyDown[lane]) return;
+      this.keyDown[lane] = true;
+      this.ui.setKeyHint(lane, true);
+      this.pressLane(lane, 'key');
+    });
+    window.addEventListener('keyup', (e) => {
+      const lane = KEY_TO_LANE[e.code];
+      if (lane === undefined) return;
+      this.keyDown[lane] = false;
+      this.ui.setKeyHint(lane, false);
+    });
+    window.addEventListener('blur', () => {
+      this.keyDown.fill(false);
+      this.activePointers.clear();
+      this.ui.e.keyHints.forEach((k) => k.classList.remove('on'));
+    });
+
+    window.addEventListener('pointerdown', (e) => {
+      if (this.state !== 'playing') return;
+      const target = e.target;
+      if (target && target.closest && target.closest('button, input, .screen, .overlay-screen')) return;
+      if (e.pointerType === 'mouse' && e.button !== 0) return;
+      e.preventDefault();
+      this.audio.unlock();
+      const lane = this.scene.laneFromClientX(e.clientX);
+      this.activePointers.set(e.pointerId, lane);
+      this.pressLane(lane, 'pointer', e.pointerId);
+      if (lane >= 0) {
+        this.ui.setKeyHint(lane, true);
+      } else {
+        this.ui.e.keyHints.forEach((k) => k.classList.add('on'));
+      }
+    }, { passive: false });
+
+    const release = (e) => {
+      if (!this.activePointers.has(e.pointerId)) return;
+      const lane = this.activePointers.get(e.pointerId);
+      this.activePointers.delete(e.pointerId);
+      if (lane >= 0) this.ui.setKeyHint(lane, false);
+      else if (this.activePointers.size === 0) this.ui.e.keyHints.forEach((k) => k.classList.remove('on'));
+    };
+    window.addEventListener('pointerup', release);
+    window.addEventListener('pointercancel', release);
+    window.addEventListener('contextmenu', (e) => e.preventDefault());
+  }
+
+  pressLane(lane, source = 'key', pointerId = null) {
+    if (this.state !== 'playing') return;
+    const fxLane = lane >= 0 ? lane : 2;
+    this.scene.triggerLane(fxLane, lane >= 0 ? 0.85 : 0.55);
+    this.effects.flashLane(fxLane, lane >= 0 ? 0.7 : 0.3);
+    this.audio.sfx('tap', { lane: fxLane });
+
+    const note = this._findCandidate(lane);
+    if (!note) return;
+    const deltaMs = (this.songTime - note.t) * 1000;
+    const W = this.windows;
+    const ad = Math.abs(deltaMs);
+    let grade;
+    if (ad <= W.perfect) grade = 'PERFECT';
+    else if (ad <= W.great) grade = 'GREAT';
+    else if (ad <= W.good) grade = 'GOOD';
+    else grade = 'MISS';
+    this._judge(note, grade, deltaMs, { source, lane, pointerId });
+  }
+
+  _findCandidate(lane) {
+    const W = this.windows;
+    const time = this.songTime;
+    let best = null;
+    let bestAbs = Infinity;
+    for (const n of this.notesList) {
+      if (n.judged) continue;
+      const dt = time - n.t;
+      if (dt < -W.good / 1000 || dt > W.good / 1000) continue;
+      if (!isWide(n) && n.lane !== lane) continue;
+      const abs = Math.abs(dt);
+      if (abs < bestAbs) { bestAbs = abs; best = n; }
+    }
+    return best;
+  }
+
+  /* ── judgement ─────────────────────────────────────────────────── */
+  _judge(note, grade, deltaMs, opts = {}) {
+    if (note.judged) return;
+    const factor = GRADE_FACTOR[grade];
+    const hold = note.type === 'hold';
+    const wide = isWide(note);
+    const x = wide ? 0 : LANE_X[note.lane];
+    const color = wide ? (note.type === 'beam' ? '#bfefff' : '#ff9be1') : LANE_COLORS[note.lane];
+
+    note.judged = true;
+    note.grade = grade;
+    note.judgeTime = this.songTime;
+    note.source = opts.source || 'auto';
+
+    this.counts[grade]++;
+    this.accuracyCount++;
+    this.accuracyWeight += factor;
+
+    if (grade === 'MISS') {
+      note.missed = true;
+      this.combo = 0;
+      this.health = Math.max(0, this.health - MISS_PENALTY[this.diff]);
+      this.ui.showJudgement('MISS', deltaMs, 0);
+      this.audio.sfx('miss');
+      this.effects.burst(x, NOTE_Y, 0.1, '#ff4d6d', wide ? 34 : 14, { speed: 3.4, gravity: 2.2, spread: wide ? 8 : 1 });
+      this.effects.ring(x, 0.075, 0.04, '#ff4d6d', { s0: 0.3, s3: wide ? 3.0 : 1.2, life: 0.42, opacity: 0.75 });
+      if (wide) {
+        this.effects.flashLine(0.4);
+        this.notes.onMiss(note);
+      } else {
+        this.notes.onMiss(note);
+      }
+      this.shake = Math.max(this.shake, wide ? 0.25 : 0.08);
+    } else {
+      this.combo++;
+      this.maxCombo = Math.max(this.maxCombo, this.combo);
+      this.health = Math.min(100, this.health + HIT_GAIN[grade]);
+      this.maxHealth = Math.max(this.maxHealth, this.health);
+      const share = hold ? note.headShare : 1;
+      const award = note.weight * factor * share;
+      this.earned += award; note.earned += award;
+
+      this.ui.showJudgement(grade, deltaMs, this.combo);
+      this.audio.sfx(grade.toLowerCase());
+
+      if (note.type === 'beam') {
+        this.scene.triggerAll(1);
+        this.effects.beamBurst(NOTE_Y, 0.12, '#bfefff', 90);
+        this.effects.ring(0, 0.07, 0.04, '#bfefff', { s0: 0.6, s3: 5.4, life: 0.7, opacity: 0.95 });
+        this.effects.ring(0, NOTE_Y, 0.12, '#ffffff', { s0: 0.5, s3: 2.6, life: 0.55, billboard: true, opacity: 0.9 });
+        this.effects.flashLine(1);
+        this.audio.sfx('beam');
+        this.shake = Math.max(this.shake, 0.36);
+        this.ui.flashScreen();
+        this.notes.onHit(note);
+      } else if (note.type === 'swipeL' || note.type === 'swipeR') {
+        const dir = note.type === 'swipeL' ? -1 : 1;
+        this.scene.triggerAll(0.85);
+        for (let i = 0; i < 5; i++) {
+          const bx = -3.4 + i * 1.7;
+          this.effects.burst(bx, NOTE_Y, 0.1, LANE_COLORS[i], 7, { speed: 4.4, gravity: 2.2 });
+          this.effects.flashLane(i, 0.6);
+        }
+        this.effects.pillar(-dir * 1.6, NOTE_Y + 1.6, -0.2, '#ff9be1', 2.4, 5.0, 0.5, 0.75);
+        this.effects.pillar(dir * 1.6, NOTE_Y + 1.6, -0.2, '#ffd0f2', 2.4, 5.0, 0.5, 0.6);
+        this.effects.ring(0, 0.07, 0.04, '#ff9be1', { s0: 0.5, s3: 4.6, life: 0.62, opacity: 0.9 });
+        this.effects.flashLine(0.7);
+        this.audio.sfx('swipe', { dir });
+        this.shake = Math.max(this.shake, 0.22);
+        this.notes.onHit(note);
+      } else {
+        this.scene.triggerLane(note.lane, 1);
+        this.effects.burst(x, NOTE_Y, 0.1, LANE_COLORS[note.lane], grade === 'PERFECT' ? 24 : 16, { speed: 5.4 });
+        this.effects.ring(x, NOTE_Y, 0.1, LANE_COLORS[note.lane], {
+          s0: 0.35, s3: grade === 'PERFECT' ? 1.9 : 1.5, life: 0.45, billboard: true, opacity: 0.9,
+        });
+        this.effects.flashLane(note.lane, grade === 'PERFECT' ? 1 : 0.65);
+        this.shake = Math.max(this.shake, grade === 'PERFECT' ? 0.10 : 0.05);
+        if (hold) {
+          note.holdActive = true;
+          note.holdSource = opts.source === 'auto' ? 'auto' : opts.source;
+          note.holdKey = opts.lane;
+          note.holdPointer = opts.pointerId;
+          this.notes.startHold(note);
+        } else {
+          this.notes.onHit(note);
+        }
+      }
+    }
+
+    if (this.health <= 0 && this.state === 'playing') this.startFail();
+  }
+
+  _breakHold(note, silent = false) {
+    note.holdActive = false;
+    note.holdBroken = true;
+    this.counts.MISS++;
+    this.accuracyCount++;
+    this.combo = 0;
+    this.health = Math.max(0, this.health - MISS_PENALTY[this.diff] * 0.6);
+    if (!silent) {
+      this.ui.showJudgement('MISS', 0, 0);
+      this.audio.sfx('miss');
+      this.effects.burst(LANE_X[note.lane], NOTE_Y, 0.1, '#ff4d6d', 12, { speed: 3.2 });
+      this.effects.ring(LANE_X[note.lane], NOTE_Y, 0.1, '#ff4d6d', { s0: 0.3, s3: 1.2, life: 0.4, billboard: true, opacity: 0.7 });
+    }
+    this.notes.endHold(note);
+    if (this.health <= 0 && this.state === 'playing') this.startFail();
+  }
+
+  _finalizeHold(note, silent = false) {
+    note.holdActive = false;
+    const award = note.weight * note.tailShare;
+    this.earned += award; note.earned += award;
+    if (!silent) {
+      this.health = Math.min(100, this.health + 0.7);
+      this.maxHealth = Math.max(this.maxHealth, this.health);
+      this.effects.burst(LANE_X[note.lane], NOTE_Y, 0.1, '#ffffff', 14, { speed: 4.2 });
+      this.effects.ring(LANE_X[note.lane], NOTE_Y, 0.1, LANE_COLORS[note.lane], {
+        s0: 0.3, s3: 1.8, life: 0.45, billboard: true, opacity: 0.85,
+      });
+      this.effects.flashLane(note.lane, 0.7);
+      this.audio.sfx('perfect');
+    }
+    this.notes.endHold(note);
+  }
+
+  /* ── fail / finish ─────────────────────────────────────────────── */
+  startFail() {
+    if (this.state === 'failing' || this.state === 'results') return;
+    this.state = 'failing';
+    this.failStart = performance.now();
+    this.timeScale = 1;
+    this.scene.setMode('failing');
+    this.scene.fail = 0;
+    this.ui.hideReady();
+    this.ui.showFailed();
+    this.audio.sfx('fail');
+    this.audio.setRate(1);
+    for (const n of this.notesList) {
+      if (n.holdActive) {
+        n.holdActive = false;
+        this.notes.endHold(n);
+      }
+    }
+  }
+
+  _finalizeFail() {
+    this.state = 'results';
+    this.autoPlay = false;
+    this.audio.stop();
+    this.displayScore = this.targetScore();
+    this.ui.setFailRed(0.25);
+    this.ui.updateHud(this);
+    this.ui.showResults(this, { failed: true, grade: 'F', newBest: false });
+    this.scene.setMode('results');
+  }
+
+  finish(failed = false) {
+    if (this.state !== 'playing') return;
+    this.state = 'results';
+    this.autoPlay = false;
+    this.audio.stop();
+    this.songTime = Math.max(this.songTime, this.lastNoteEnd);
+    // Ensure any hold is closed out.
+    for (const n of this.notesList) {
+      if (n.holdActive) this._finalizeHold(n, false);
+    }
+    this._updateMisses();
+    this.displayScore = this.targetScore();
+    this.ui.updateHud(this);
+    this.ui.hideReady();
+    const grade = this.getGrade();
+    const newBest = this.ui.recordBest(this.diff, Math.round(this.displayScore), this.getAccuracy(), grade);
+    this.scene.setMode('results');
+    this.ui.showResults(this, { failed: false, grade, newBest });
+    if (this.audio.ctx) this.audio.sfx('clear');
+    this.effects.beamBurst(NOTE_Y, 0.1, '#bfefff', 60);
+    this.effects.flashLine(1);
+    this.ui.flashScreen();
+  }
+
+  failNow() {
+    if (this.state === 'playing') {
+      this.health = 0;
+      this.startFail();
+    }
+  }
+
+  /* ── debug helpers (also used for automated verification) ─────── */
+  seek(t) {
+    if (this.state !== 'playing' && this.state !== 'paused') return;
+    // Offline/static servers may not support HTTP range requests, so seek
+    // hands the clock to the deterministic performance timer.
+    this.fallback = true;
+    this.audio.stop();
+    this.songTime = t;
+    this.noteClock = t;
+    this.audioStartPerf = performance.now();
+    this.pausedFor = 0;
+  }
+
+  /**
+   * Instantly simulate an all-perfect run up to time t, then continue from
+   * there (with bot mode optionally enabled). Useful for screenshots/tests.
+   */
+  warp(t, keepBot = true) {
+    if (this.state !== 'playing') return;
+    if (!this.autoPlay) this.autoPlay = true;
+    this.earned = 0;
+    this.combo = 0; this.maxCombo = 0;
+    this.counts = { PERFECT: 0, GREAT: 0, GOOD: 0, MISS: 0 };
+    this.accuracyWeight = 0; this.accuracyCount = 0;
+    this.health = START_HEALTH; this.maxHealth = START_HEALTH;
+    for (const n of this.notesList) {
+      n.judged = false; n.missed = false; n.holdActive = false; n.holdBroken = false;
+      n.earned = 0; n.ticksDone = 0; n.spawned = false; n.view = null; n.skipView = false; n.holdSource = null;
+    }
+    this.notes.setChart(this.notesList);
+    for (const n of this.notesList) {
+      const endT = n.end ?? n.t;
+      if (endT <= t - 0.06) {
+        n.judged = true; n.grade = 'PERFECT'; n.skipView = true;
+        this.counts.PERFECT++; this.accuracyCount++; this.accuracyWeight += 1;
+        this.combo++; this.maxCombo = Math.max(this.maxCombo, this.combo);
+        this.health = Math.min(100, this.health + HIT_GAIN.PERFECT);
+        this.maxHealth = Math.max(this.maxHealth, this.health);
+        this.earned += n.weight; n.earned = n.weight;
+        if (n.type === 'hold') n.ticksDone = n.ticksTotal;
+      } else if (n.type === 'hold' && n.t <= t - 0.04 && endT > t) {
+        n.judged = true; n.grade = 'PERFECT'; n.holdActive = true; n.holdSource = 'auto';
+        this.counts.PERFECT++; this.accuracyCount++; this.accuracyWeight += 1;
+        this.combo++; this.maxCombo = Math.max(this.maxCombo, this.combo);
+        this.health = Math.min(100, this.health + HIT_GAIN.PERFECT);
+        this.maxHealth = Math.max(this.maxHealth, this.health);
+        this.earned += n.weight * n.headShare; n.earned = n.weight * n.headShare;
+        n.ticksDone = Math.min(n.ticksTotal, Math.floor((t - n.t) / n.tickStep));
+        this.earned += (n.weight * n.tickShare * n.ticksDone) / n.ticksTotal;
+      } else if (n.t < t - 0.25) {
+        // Within approach window but not yet due — allow it to spawn normally.
+        n.skipView = false;
+      }
+    }
+    this.seek(t);
+    this.displayScore = this.targetScore();
+    this.notes.reset();
+    for (const n of this.notesList) { n.spawned = false; n.view = null; }
+    this.effects.reset();
+    if (!keepBot) this.autoPlay = false;
+  }
+}
