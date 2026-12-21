@@ -95,6 +95,14 @@ async function boot() {
       game?.setSettings(settings);
       ui.saveSettings();
     },
+    rankUp() {
+      if (audio.ctx) audio.sfx('rankUp');
+    },
+    resultMusic(kind, index) {
+      audio.unlock().then(() => {
+        if (game && game.state === 'results') audio.playResultMusic(kind, index);
+      });
+    },
     hover() { if (audio.ctx) audio.sfx('hover'); },
   };
 
@@ -123,6 +131,13 @@ async function boot() {
   window.addEventListener('keydown', (e) => {
     const tag = e.target && e.target.tagName;
     if (tag === 'INPUT' && e.code !== 'Escape') return;
+    if (ui.profileOpen) {
+      if (e.code === 'Escape' || e.code === 'KeyP') {
+        e.preventDefault();
+        ui.closeProfile();
+      }
+      return;
+    }
     if (game.state === 'idle') {
       const diffKeys = Object.keys(ui.songData.charts);
       if (/^Digit[1-4]$/.test(e.code)) {
@@ -132,6 +147,10 @@ async function boot() {
         const idx = songs.indexOf(ui.songData);
         const next = songs[(idx + (e.code === 'KeyE' ? 1 : songs.length - 1)) % songs.length];
         if (next) { audio.unlock(); ui.selectSong(next.id, true); }
+      } else if (e.code === 'KeyP') {
+        e.preventDefault();
+        audio.unlock();
+        ui.openProfile();
       } else if (e.code === 'Enter' || e.code === 'Space') {
         e.preventDefault();
         if (game.state === 'idle' && !ui.isSongLoading()) { audio.unlock(); game.start(ui.difficulty); }
@@ -208,6 +227,7 @@ async function boot() {
       game.finish(false);
     },
     celebration: () => ui.getCelebration(),
+    profile: () => ui._computeProfile(),
     state: () => ({
       state: game.state, song: ui.songData.id, diff: ui.difficulty, lanes: game.laneCount,
       songTime: game.songTime, score: game.displayScore, combo: game.combo,

@@ -1,4 +1,7 @@
 import { LANE_COLORS } from './textures.js';
+import { paintRankEmblem, rankPalette, rankLetter, GRADE_TO_RANK } from './rank.js';
+import { paintPPEmblem, ppPalette, getPPInfo, chartPP, gradeFromAccuracy, PP_TIERS } from './pp.js';
+import { RESULT_MUSIC_VARIANTS } from './audio.js';
 
 const BEST_KEY = 'astral-rhythm-best-v1';
 const SETTINGS_KEY = 'astral-rhythm-settings-v1';
@@ -45,6 +48,12 @@ export class UI {
     this._celebrateTimer = null;
     this._celebration = null;
     this._songLoading = false;
+    this._rankInfo = { rank: 0, value: -1, pct: -1, state: '' };
+    this._rankUpTimer = null;
+    this._swipeTimer = null;
+    this._resultMusic = { kind: 'pass', index: 0 };
+    this._resultMusicSelection = { pass: 0, fail: 0 };
+    this.profileOpen = false;
 
     const $ = (id) => document.getElementById(id);
     this.e = {
@@ -64,9 +73,22 @@ export class UI {
       offset: $('offset'), offsetVal: $('offset-val'), volume: $('volume'), volumeVal: $('volume-val'),
       autoPlay: $('auto-play'), autoPlayVal: $('auto-play-val'), autoPlayRow: $('auto-play-row'),
       menuClock: $('menu-clock'),
+      btnProfile: $('btn-profile'), menuPpValue: $('menu-pp-value'), menuPpTier: $('menu-pp-tier'),
+      profile: $('screen-profile'), profileCard: $('profile-card'),
+      profileCanvas: $('profile-pp-canvas'), ppEmblemStage: $('pp-emblem-stage'),
+      btnProfileClose: $('btn-profile-close'),
+      profileTier: $('profile-pp-tier'), profileTierIndex: $('profile-pp-tier-index'),
+      profilePpValue: $('profile-pp-value'), profilePpNext: $('profile-pp-next'),
+      profilePpNextGap: $('profile-pp-next-gap'), profilePpFill: $('profile-pp-fill'),
+      profileLadder: $('profile-pp-ladder'), profileCleared: $('profile-cleared'),
+      profileBestGrade: $('profile-best-grade'), profileAvgAcc: $('profile-avg-acc'),
+      profileRecords: $('profile-records'),
       score: $('score'), accuracy: $('accuracy'), progress: $('song-progress'),
       comboWrap: $('combo-wrap'), combo: $('combo'),
       gaugeWrap: $('gauge-wrap'), gaugeFill: $('gauge-fill'), gaugeValue: $('gauge-value'), gaugeState: $('gauge-state'),
+      rankWrap: $('rank-wrap'), hudRankEmblem: $('hud-rank-emblem'),
+      rankLabel: $('rank-label'), rankState: $('rank-state'), rankValue: $('rank-value'), rankFill: $('rank-fill'),
+      swipeFeedback: $('swipe-feedback'),
       countPerfect: $('count-perfect'), countGreat: $('count-great'), countGood: $('count-good'), countMiss: $('count-miss'),
       counterEls: {
         perfect: document.querySelector('.counter[data-grade="perfect"]'),
@@ -86,7 +108,11 @@ export class UI {
       results: $('screen-results'), resultsCard: $('results-card'),
       resultKicker: $('result-kicker'), resultTrack: $('result-track'), resultScore: $('result-score'),
       resultAccuracy: $('result-accuracy'), resultCombo: $('result-combo'), resultGauge: $('result-gauge'),
+      resultPp: $('result-pp'), resultTotalPp: $('result-total-pp'),
       resultGrade: $('result-grade'), gradeRing: $('grade-ring'), newBest: $('new-best'),
+      resultRankCanvas: $('result-rank-canvas'),
+      resultMusic: $('result-music'), resultMusicName: $('result-music-name'), resultMusicKind: $('result-music-kind'),
+      btnResultMusicPrev: $('btn-result-music-prev'), btnResultMusicNext: $('btn-result-music-next'),
       resultPerfect: $('result-perfect'), resultGreat: $('result-great'), resultGood: $('result-good'), resultMiss: $('result-miss'),
       btnStart: $('btn-start'), btnPause: $('btn-pause'), btnResume: $('btn-resume'),
       btnPauseRestart: $('btn-pause-restart'), btnQuit: $('btn-quit'), btnRetry: $('btn-retry'), btnResultsMenu: $('btn-results-menu'),
@@ -102,6 +128,8 @@ export class UI {
     this._applySettingsToInputs();
     const defaultDiff = this._defaultDifficulty(this.songData);
     this.selectDifficulty(defaultDiff, false);
+    this._buildProfileLadder();
+    this._refreshProfileEntry();
   }
 
   /* ── song / menu ───────────────────────────────────────────────── */
@@ -313,6 +341,13 @@ export class UI {
     this.e.btnQuit.addEventListener('click', () => this.cb.quit?.());
     this.e.btnRetry.addEventListener('click', () => this.cb.restart?.());
     this.e.btnResultsMenu.addEventListener('click', () => this.cb.menu?.());
+    this.e.btnResultMusicPrev?.addEventListener('click', () => this._cycleResultMusic(-1));
+    this.e.btnResultMusicNext?.addEventListener('click', () => this._cycleResultMusic(1));
+    this.e.btnProfile?.addEventListener('click', () => this.openProfile());
+    this.e.btnProfileClose?.addEventListener('click', () => this.closeProfile());
+    this.e.profile?.addEventListener('click', (e) => {
+      if (e.target === this.e.profile) this.closeProfile();
+    });
     this.e.noteSpeed.addEventListener('input', () => {
       this.settings.noteSpeed = Number(this.e.noteSpeed.value);
       this._applySettingsToInputs();
@@ -376,8 +411,11 @@ export class UI {
   }
 
   showMenu() {
+    this.closeProfile();
     this.hideCelebration();
+    this.hideSwipeFeedback();
     this.e.menu.classList.remove('hidden');
+    this._refreshProfileEntry();
     this.e.hud.classList.add('hidden');
     this.e.pause.classList.add('hidden');
     this.e.results.classList.add('hidden');
@@ -388,6 +426,7 @@ export class UI {
   }
 
   hideMenu() {
+    this.closeProfile();
     this.e.menu.classList.add('hidden');
   }
 
@@ -436,12 +475,16 @@ export class UI {
     return `${this.songData.id}:${diff}`;
   }
 
-  _getBestRecord(diff) {
-    const key = this._bestKey(diff);
+  _recordFor(song, diff) {
+    const key = `${song.id}:${diff}`;
     if (this.best[key]) return this.best[key];
     // Migrate legacy Momentum-only bests.
-    if (this.songData.id === 'momentum' && this.best[diff]) return this.best[diff];
+    if (song.id === 'momentum' && this.best[diff]) return this.best[diff];
     return null;
+  }
+
+  _getBestRecord(diff) {
+    return this._recordFor(this.songData, diff);
   }
 
   _refreshReadout() {
@@ -474,23 +517,312 @@ export class UI {
       this.best[key] = { score: Math.round(score), accuracy, grade };
       try { localStorage.setItem(BEST_KEY, JSON.stringify(this.best)); } catch {}
       this._refreshReadout();
+      this._refreshProfileEntry();
       return true;
     }
     return false;
   }
 
+  /* ── profile / Performance Points ──────────────────────────────── */
+  _computeProfile() {
+    const entries = [];
+    for (const song of this.songs) {
+      const title = String(song.song?.title || song.id || 'UNKNOWN').toUpperCase();
+      for (const [diff, chart] of Object.entries(song.charts || {})) {
+        const rec = this._recordFor(song, diff);
+        let entry = {
+          songId: song.id,
+          title,
+          diff,
+          level: Number(chart.level) || 1,
+          label: chart.label || diff,
+          score: 0,
+          accuracy: 0,
+          grade: '—',
+          pp: 0,
+          cleared: false,
+          played: false,
+        };
+        if (rec) {
+          let acc = Number(rec.accuracy);
+          if (!Number.isFinite(acc)) acc = 0;
+          if (acc > 1) acc /= 100;
+          acc = Math.max(0, Math.min(1, acc));
+          const stored = typeof rec.grade === 'string' ? rec.grade.toUpperCase() : '';
+          const grade = GRADE_TO_RANK[stored] !== undefined ? stored : gradeFromAccuracy(acc);
+          const pp = chartPP(entry.level, acc, grade);
+          entry = {
+            ...entry,
+            score: Math.max(0, Math.round(Number(rec.score) || 0)),
+            accuracy: acc,
+            grade,
+            pp,
+            cleared: pp > 0,
+            played: true,
+          };
+        }
+        entries.push(entry);
+      }
+    }
+    const total = entries.reduce((sum, e) => sum + (e.cleared ? e.pp : 0), 0);
+    const cleared = entries.filter((e) => e.cleared);
+    let bestGrade = null;
+    let accSum = 0;
+    for (const e of cleared) {
+      if (bestGrade === null || (GRADE_TO_RANK[e.grade] ?? 0) > (GRADE_TO_RANK[bestGrade] ?? 0)) bestGrade = e.grade;
+      accSum += e.accuracy;
+    }
+    const sorted = [...entries].sort((a, b) => {
+      if (a.cleared !== b.cleared) return a.cleared ? -1 : 1;
+      if (b.pp !== a.pp) return b.pp - a.pp;
+      return b.level - a.level;
+    });
+    return {
+      entries: sorted,
+      total,
+      info: getPPInfo(total),
+      clearedCount: cleared.length,
+      chartCount: entries.length,
+      bestGrade,
+      avgAccuracy: cleared.length ? accSum / cleared.length : null,
+    };
+  }
+
+  _refreshProfileEntry() {
+    const { total, info } = this._computeProfile();
+    const pal = ppPalette(info.tier.tier);
+    if (this.e.menuPpValue) this.e.menuPpValue.textContent = total.toLocaleString('en-US');
+    if (this.e.menuPpTier) this.e.menuPpTier.textContent = info.tier.name;
+    if (this.e.btnProfile) {
+      this.e.btnProfile.style.setProperty('--pp-color', pal.primaryHex);
+      this.e.btnProfile.style.setProperty('--pp-glow', pal.glowHex);
+      this.e.btnProfile.setAttribute('aria-label', `Open player profile — ${total} PP, ${info.tier.name}`);
+    }
+  }
+
+  _buildProfileLadder() {
+    const ladder = this.e.profileLadder;
+    if (!ladder) return;
+    ladder.innerHTML = '';
+    PP_TIERS.forEach((t) => {
+      const pip = document.createElement('i');
+      pip.dataset.tier = String(t.tier);
+      pip.title = `${t.name} // ${t.min} PP`;
+      ladder.appendChild(pip);
+    });
+  }
+
+  _renderProfile() {
+    const profile = this._computeProfile();
+    const { total, info, entries } = profile;
+    const pal = ppPalette(info.tier.tier);
+    if (this.e.profileCard) {
+      this.e.profileCard.style.setProperty('--pp-color', pal.primaryHex);
+      this.e.profileCard.style.setProperty('--pp-color-2', pal.secondaryHex);
+      this.e.profileCard.style.setProperty('--pp-glow', pal.glowHex);
+    }
+    if (this.e.ppEmblemStage) {
+      this.e.ppEmblemStage.dataset.tier = String(info.tier.tier);
+      this.e.ppEmblemStage.style.setProperty('--pp-color', pal.primaryHex);
+      this.e.ppEmblemStage.style.setProperty('--pp-color-2', pal.secondaryHex);
+      this.e.ppEmblemStage.style.setProperty('--pp-glow', pal.glowHex);
+    }
+    paintPPEmblem(this.e.profileCanvas, info.tier.tier, { size: 256 });
+    if (this.e.profileTier) this.e.profileTier.textContent = info.tier.name;
+    if (this.e.profileTierIndex) {
+      this.e.profileTierIndex.textContent = `TIER ${String(info.tier.tier + 1).padStart(2, '0')} / ${String(PP_TIERS.length).padStart(2, '0')}`;
+    }
+    if (this.e.profilePpValue) this.e.profilePpValue.textContent = total.toLocaleString('en-US');
+    if (info.next) {
+      if (this.e.profilePpNext) this.e.profilePpNext.textContent = info.next.name;
+      if (this.e.profilePpNextGap) {
+        const gap = Math.max(0, info.next.min - total);
+        this.e.profilePpNextGap.textContent = `${gap.toLocaleString('en-US')} PP TO GO`;
+      }
+    } else {
+      if (this.e.profilePpNext) this.e.profilePpNext.textContent = 'MAX TIER';
+      if (this.e.profilePpNextGap) this.e.profilePpNextGap.textContent = 'SINGULARITY REACHED';
+    }
+    if (this.e.profilePpFill) {
+      this.e.profilePpFill.style.transform = `scaleX(${Math.max(0, Math.min(1, info.progress)).toFixed(4)})`;
+    }
+    if (this.e.profileLadder) {
+      this.e.profileLadder.querySelectorAll('i').forEach((pip) => {
+        const t = Number(pip.dataset.tier);
+        pip.classList.toggle('done', t < info.tier.tier);
+        pip.classList.toggle('current', t === info.tier.tier);
+      });
+    }
+    if (this.e.profileCleared) this.e.profileCleared.textContent = `${profile.clearedCount} / ${profile.chartCount}`;
+    if (this.e.profileBestGrade) {
+      this.e.profileBestGrade.textContent = profile.bestGrade || '—';
+      if (profile.bestGrade) this.e.profileBestGrade.dataset.grade = profile.bestGrade;
+      else delete this.e.profileBestGrade.dataset.grade;
+    }
+    if (this.e.profileAvgAcc) {
+      this.e.profileAvgAcc.textContent = profile.avgAccuracy === null
+        ? '—'
+        : `${(profile.avgAccuracy * 100).toFixed(2)}%`;
+    }
+    const list = this.e.profileRecords;
+    if (list) {
+      list.innerHTML = '';
+      const frag = document.createDocumentFragment();
+      for (const entry of entries) {
+        const row = document.createElement('div');
+        row.className = `pp-record${entry.cleared ? '' : ' empty'}`;
+        row.dataset.grade = entry.cleared ? entry.grade : 'NONE';
+        row.dataset.song = entry.songId;
+        row.dataset.diff = entry.diff;
+        row.dataset.pp = String(entry.pp);
+        const gradeText = entry.cleared ? entry.grade : '—';
+        const detail = entry.cleared
+          ? `${fmtScore(entry.score)} · ${(entry.accuracy * 100).toFixed(2)}%`
+          : 'NO RECORD';
+        row.innerHTML = `
+          <span class="pp-record-grade">${gradeText}</span>
+          <span class="pp-record-main">
+            <b>${entry.title}</b>
+            <small>${entry.diff} ${String(entry.level).padStart(2, '0')} // ${String(entry.label).toUpperCase()} · ${detail}</small>
+          </span>
+          <span class="pp-record-value"><b>${entry.pp}</b><small>PP</small></span>`;
+        frag.appendChild(row);
+      }
+      list.appendChild(frag);
+    }
+    this._refreshProfileEntry();
+    return profile;
+  }
+
+  openProfile() {
+    if (this.profileOpen) return;
+    this.profileOpen = true;
+    this._renderProfile();
+    this.e.profile?.classList.remove('hidden');
+    this.cb.hover?.();
+  }
+
+  closeProfile() {
+    const wasOpen = this.profileOpen;
+    this.profileOpen = false;
+    this.e.profile?.classList.add('hidden');
+    if (wasOpen) this.cb.hover?.();
+  }
+
+  /* ── result music selector ─────────────────────────────────────── */
+  _cycleResultMusic(step) {
+    const kind = this._resultMusic.kind === 'fail' ? 'fail' : 'pass';
+    const list = RESULT_MUSIC_VARIANTS[kind] || [];
+    if (!list.length) return;
+    const cur = Number(this._resultMusic.index) || 0;
+    this._resultMusicSelection[kind] = ((cur + step) % list.length + list.length) % list.length;
+    this._applyResultMusic(true);
+    this.cb.hover?.();
+  }
+
+  _applyResultMusic(play = false) {
+    const kind = this._resultMusic.kind === 'fail' ? 'fail' : 'pass';
+    const list = RESULT_MUSIC_VARIANTS[kind] || [];
+    if (!list.length) {
+      if (this.e.resultMusicName) this.e.resultMusicName.textContent = '—';
+      return;
+    }
+    let index = Number(this._resultMusicSelection[kind]) || 0;
+    index = ((index % list.length) + list.length) % list.length;
+    this._resultMusicSelection[kind] = index;
+    this._resultMusic = { kind, index };
+    const name = list[index];
+    if (this.e.resultMusicName) this.e.resultMusicName.textContent = name;
+    if (this.e.resultMusicKind) this.e.resultMusicKind.textContent = kind === 'fail' ? 'FAIL VARIANT' : 'PASS VARIANT';
+    if (this.e.resultMusic) this.e.resultMusic.dataset.kind = kind;
+    if (play) this.cb.resultMusic?.(kind, index);
+  }
+
+  /* ── rank emblem / progression ─────────────────────────────────── */
+  _updateRankHud(info, force = false) {
+    if (!info) return;
+    const rank = Math.max(1, Math.min(7, Number(info.rank) || 1));
+    const value = Math.max(0, Math.min(1, Number(info.value) || 0));
+    const pct = Math.round(value * 100);
+    const prev = this._rankInfo;
+    if (force || prev.rank !== rank) {
+      const pal = rankPalette(rank);
+      if (this.e.rankWrap) {
+        this.e.rankWrap.dataset.rank = String(rank);
+        this.e.rankWrap.style.setProperty('--rank-color', pal.primaryHex);
+        this.e.rankWrap.style.setProperty('--rank-color-2', pal.accentHex);
+        this.e.rankWrap.style.setProperty('--rank-glow', pal.glowHex);
+      }
+      paintRankEmblem(this.e.hudRankEmblem, rank, { size: 64 });
+      if (this.e.rankLabel) this.e.rankLabel.textContent = rankLetter(rank);
+      if (this.e.rankState) this.e.rankState.textContent = info.state || '';
+      if (!force && prev.rank > 0 && rank > prev.rank) {
+        this._pulseRankUp();
+        this.cb.rankUp?.(info, prev.rank);
+      }
+    }
+    if (force || prev.pct !== pct) {
+      if (this.e.rankFill) this.e.rankFill.style.transform = `scaleX(${value.toFixed(4)})`;
+      if (this.e.rankValue) this.e.rankValue.textContent = `${pct}%`;
+    }
+    this._rankInfo = { rank, value, pct, state: info.state || '' };
+  }
+
+  _pulseRankUp() {
+    const el = this.e.rankWrap;
+    if (!el) return;
+    el.classList.remove('rank-up');
+    void el.offsetWidth;
+    el.classList.add('rank-up');
+    clearTimeout(this._rankUpTimer);
+    this._rankUpTimer = setTimeout(() => {
+      el.classList.remove('rank-up');
+      this._rankUpTimer = null;
+    }, 980);
+  }
+
+  /* ── swipe feedback ────────────────────────────────────────────── */
+  showSwipeFeedback(kind, dir = 1) {
+    const el = this.e.swipeFeedback;
+    if (!el) return;
+    const wrong = kind === 'wrong';
+    const d = dir < 0 ? -1 : 1;
+    const glyph = d < 0 ? '‹' : '›';
+    const arrows = glyph.repeat(wrong ? 3 : 4);
+    el.innerHTML = `<span class="swipe-arrows" aria-hidden="true">${arrows}</span><b>${wrong ? 'WRONG WAY' : 'SWIPE'}</b>`;
+    el.className = `swipe-feedback ${wrong ? 'wrong' : 'ok'} ${d < 0 ? 'dir-left' : 'dir-right'}`;
+    void el.offsetWidth;
+    el.classList.add('show');
+    clearTimeout(this._swipeTimer);
+    this._swipeTimer = setTimeout(() => {
+      el.classList.remove('show');
+      this._swipeTimer = null;
+    }, wrong ? 620 : 430);
+  }
+
+  hideSwipeFeedback() {
+    clearTimeout(this._swipeTimer);
+    this._swipeTimer = null;
+    const el = this.e.swipeFeedback;
+    if (el) {
+      el.className = 'swipe-feedback';
+      el.innerHTML = '';
+    }
+  }
+
   /* ── HUD ───────────────────────────────────────────────────────── */
-  showHud() {
+  showHud(auto = this.settings.autoPlay) {
     this._cache = {};
     this.e.menu.classList.add('hidden');
     this.e.results.classList.add('hidden');
     this.e.pause.classList.add('hidden');
     this.e.hud.classList.remove('hidden');
     this.hideCelebration();
+    this.hideSwipeFeedback();
     const c = this.chart;
     const s = this.songData.song;
     this.e.hudTrackTitle.textContent = String(s.title || '').toUpperCase();
-    this.e.hudDiff.textContent = `${this.difficulty} ${String(c.level).padStart(2, '0')}${this.settings.autoPlay ? ' · AUTO' : ''}`;
+    this.e.hudDiff.textContent = `${this.difficulty} ${String(c.level).padStart(2, '0')}${auto ? ' · AUTO' : ''}`;
     this.e.hudBpm.textContent = `${Math.round(s.bpm)} BPM`;
     this.e.hudTip.classList.remove('fade');
     this.e.judgePop.className = 'judge-pop';
@@ -505,6 +837,9 @@ export class UI {
     this.e.progress.style.transform = 'scaleX(0)';
     this.e.gaugeWrap.classList.remove('danger');
     this.e.keyHints.forEach((k) => k.classList.remove('on'));
+    this._rankInfo = { rank: 0, value: -1, pct: -1, state: '' };
+    this.e.rankWrap?.classList.remove('rank-up');
+    this._updateRankHud({ rank: 1, grade: 'D', state: 'SYNC', value: 0 }, true);
     this._cache.counts = { PERFECT: 0, GREAT: 0, GOOD: 0, MISS: 0 };
   }
 
@@ -556,6 +891,8 @@ export class UI {
         }
       }
     }
+    // Live rank emblem + progress gauge (animated rank-ups).
+    if (typeof g.getRankInfo === 'function') this._updateRankHud(g.getRankInfo());
     // Fade the tutorial tip after some progress.
     if (!c.tipFaded && g.songTime > 16) {
       c.tipFaded = true;
@@ -563,20 +900,23 @@ export class UI {
     }
   }
 
-  showJudgement(grade, deltaMs, combo) {
+  showJudgement(grade, deltaMs, combo, opts = {}) {
     const pop = this.e.judgePop;
     const cls = grade.toLowerCase();
+    const wrongWay = !!opts.wrongWay;
     pop.className = 'judge-pop';
     pop.style.animation = 'none';
     void pop.offsetWidth;
     pop.style.animation = '';
     this.e.judgeText.textContent = grade;
     let sub = '';
-    if (grade === 'MISS') sub = 'SIGNAL LOST';
+    if (wrongWay) sub = 'WRONG WAY';
+    else if (grade === 'MISS') sub = 'SIGNAL LOST';
     else if (Math.abs(deltaMs) < 14) sub = 'SYNC';
     else sub = `${deltaMs > 0 ? 'LATE' : 'EARLY'} ${deltaMs > 0 ? '+' : '−'}${Math.abs(Math.round(deltaMs))} ms`;
     this.e.judgeSub.textContent = sub;
     pop.classList.add('show', cls);
+    if (wrongWay) pop.classList.add('wrong');
     // Restart counter/combo pops.
     if (combo > 0) {
       this.e.comboWrap.classList.remove('pop');
@@ -719,6 +1059,7 @@ export class UI {
   showResults(g, info) {
     const { failed, grade, newBest, outcome } = info;
     this.hideCelebration();
+    this.hideSwipeFeedback();
     cancelAnimationFrame(this._resultAnim);
     this.e.failed.classList.add('hidden');
     document.body.classList.remove('failing');
@@ -735,15 +1076,34 @@ export class UI {
     this.e.resultAccuracy.textContent = `${(g.getAccuracy() * 100).toFixed(2)}%`;
     this.e.resultCombo.textContent = g.maxCombo;
     this.e.resultGauge.textContent = `${Math.round(g.maxHealth)}%`;
+    const runPp = failed ? 0 : chartPP(this.chart.level, g.getAccuracy(), grade);
+    const profileTotal = this._computeProfile().total;
+    if (this.e.resultPp) {
+      this.e.resultPp.textContent = String(runPp);
+      this.e.resultPp.dataset.pp = String(runPp);
+    }
+    if (this.e.resultTotalPp) {
+      this.e.resultTotalPp.textContent = profileTotal.toLocaleString('en-US');
+      this.e.resultTotalPp.dataset.pp = String(profileTotal);
+    }
     this.e.resultPerfect.textContent = g.counts.PERFECT;
     this.e.resultGreat.textContent = g.counts.GREAT;
     this.e.resultGood.textContent = g.counts.GOOD;
     this.e.resultMiss.textContent = g.counts.MISS;
     this.e.resultGrade.textContent = grade;
-    const color = failed ? GRADE_COLORS.F : (GRADE_COLORS[grade] || '#9efcff');
+    const rank = failed ? 0 : (GRADE_TO_RANK[grade] ?? 1);
+    const palette = rankPalette(rank);
+    const color = failed ? GRADE_COLORS.F : (GRADE_COLORS[grade] || palette.primaryHex);
+    this.e.gradeRing.dataset.rank = String(rank);
     this.e.gradeRing.style.setProperty('--grade', color);
-    this.e.gradeRing.style.setProperty('--accent-rgb', this._hexToRgb(color).r + ',' + this._hexToRgb(color).g + ',' + this._hexToRgb(color).b);
+    const rgb = this._hexToRgb(color);
+    this.e.gradeRing.style.setProperty('--accent-rgb', `${rgb.r}, ${rgb.g}, ${rgb.b}`);
+    paintRankEmblem(this.e.resultRankCanvas, rank, { size: 256, failed });
     this.e.newBest.classList.toggle('hidden', !newBest);
+
+    // Result music: pick the pass/fail bank and resume the saved variant.
+    this._resultMusic.kind = failed ? 'fail' : 'pass';
+    this._applyResultMusic(true);
 
     this.e.results.classList.remove('hidden');
     // Re-trigger card animation.
@@ -774,6 +1134,7 @@ export class UI {
     this.hidePause();
     this.hideResults();
     this.hideCelebration();
+    this.hideSwipeFeedback();
     this.e.fxRed.style.opacity = '0';
   }
 }

@@ -46,11 +46,18 @@
             <span class="brand-name">ASTRAL<span>RHYTHM</span></span>
             <span class="brand-tag" id="brand-tag">5K // ZERO-G</span>
           </div>
-          <div class="brand-status">
-            <span class="live-dot"></span>
-            <span>ASTRA LINK</span>
-            <span class="brand-slash">/</span>
-            <span id="menu-clock">00:00:00</span>
+          <div class="brand-right">
+            <button type="button" id="btn-profile" class="profile-chip" aria-label="Open player profile">
+              <span class="profile-chip-badge" aria-hidden="true"></span>
+              <span class="profile-chip-copy"><small>PLAYER PP</small><b id="menu-pp-value">0</b></span>
+              <span class="profile-chip-tier" id="menu-pp-tier">INITIATE</span>
+            </button>
+            <div class="brand-status">
+              <span class="live-dot"></span>
+              <span>ASTRA LINK</span>
+              <span class="brand-slash">/</span>
+              <span id="menu-clock">00:00:00</span>
+            </div>
           </div>
         </header>
 
@@ -185,6 +192,7 @@
           <div class="footer-hints">
             <span><kbd>1</kbd><kbd>2</kbd><kbd>3</kbd> DIFFICULTY</span>
             <span><kbd>Q</kbd><kbd>E</kbd> SONG</span>
+            <span><kbd>P</kbd> PROFILE</span>
             <span><kbd>ENTER</kbd> START</span>
             <span><kbd>ESC</kbd> PAUSE</span>
           </div>
@@ -210,14 +218,33 @@
             <span class="gauge-state" id="gauge-state">STABLE</span>
             <span class="gauge-value" id="gauge-value">60%</span>
           </div>
-          <div class="gauge-track">
-            <div class="gauge-fill" id="gauge-fill"></div>
+          <div class="gauge-track gauge-track-3d health-track">
+            <div class="gauge-fill gauge-fill-3d" id="gauge-fill"></div>
             <div class="gauge-ticks" aria-hidden="true">
               <i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i>
             </div>
             <div class="gauge-sheen"></div>
             <div class="gauge-edge left"></div>
             <div class="gauge-edge right"></div>
+          </div>
+          <div class="rank-wrap" id="rank-wrap" data-rank="1">
+            <div class="rank-emblem-shell">
+              <canvas id="hud-rank-emblem" class="rank-emblem-canvas" width="192" height="192" aria-hidden="true"></canvas>
+            </div>
+            <div class="rank-info">
+              <div class="gauge-head rank-head">
+                <span class="gauge-label rank-label">RANK <b id="rank-label">D</b></span>
+                <span class="gauge-state rank-state" id="rank-state">SYNC</span>
+                <span class="gauge-value rank-value" id="rank-value">0%</span>
+              </div>
+              <div class="gauge-track gauge-track-3d rank-track">
+                <div class="gauge-fill gauge-fill-3d rank-fill" id="rank-fill"></div>
+                <div class="gauge-ticks" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+                <div class="gauge-sheen"></div>
+                <div class="gauge-edge left"></div>
+                <div class="gauge-edge right"></div>
+              </div>
+            </div>
           </div>
         </div>
 
@@ -245,6 +272,7 @@
         <div class="judge-text" id="judge-text">PERFECT</div>
         <div class="judge-sub" id="judge-sub"></div>
       </div>
+      <div class="swipe-feedback" id="swipe-feedback" aria-live="polite"></div>
 
       <div class="hud-bottom">
         <div class="key-hints" id="key-hints">
@@ -292,6 +320,59 @@
       </div>
     </div>
 
+    <!-- ───────────────────────── PROFILE / PP ───────────────────────── -->
+    <section id="screen-profile" class="screen overlay-screen profile-screen hidden" aria-label="Player profile">
+      <div class="profile-card" id="profile-card">
+        <div class="profile-head">
+          <div class="profile-head-title">
+            <span class="overlay-kicker">ASTRA LINK // PILOT RECORD</span>
+            <h2>PROFILE</h2>
+          </div>
+          <div class="profile-head-actions">
+            <span class="profile-head-note">Performance Points</span>
+            <button type="button" id="btn-profile-close" class="action-btn profile-back">← BACK</button>
+          </div>
+        </div>
+
+        <div class="profile-grid">
+          <div class="profile-pp-panel">
+            <div class="pp-emblem-stage" id="pp-emblem-stage">
+              <canvas id="profile-pp-canvas" class="pp-emblem-canvas" width="384" height="384" aria-hidden="true"></canvas>
+            </div>
+            <div class="pp-tier-line">
+              <small>PP TIER</small>
+              <b id="profile-pp-tier">INITIATE</b>
+              <span id="profile-pp-tier-index">TIER 01 / 08</span>
+            </div>
+            <div class="pp-total"><span id="profile-pp-value">0</span><small>PP</small></div>
+            <div class="pp-progress">
+              <div class="pp-progress-head">
+                <span>NEXT // <b id="profile-pp-next">DRIFTER</b></span>
+                <span id="profile-pp-next-gap">100 PP TO GO</span>
+              </div>
+              <div class="pp-track"><i id="profile-pp-fill"></i></div>
+            </div>
+            <div class="pp-ladder" id="profile-pp-ladder" aria-hidden="true"></div>
+          </div>
+
+          <div class="profile-record-panel">
+            <div class="panel-head">
+              <span class="panel-index">02</span>
+              <span>BEST RECORDS</span>
+              <span class="panel-rule"></span>
+            </div>
+            <div class="profile-summary">
+              <div><small>CHARTS CLEARED</small><b id="profile-cleared">0 / 5</b></div>
+              <div><small>BEST GRADE</small><b id="profile-best-grade">—</b></div>
+              <div><small>AVG ACCURACY</small><b id="profile-avg-acc">—</b></div>
+            </div>
+            <div class="profile-records" id="profile-records"></div>
+            <p class="profile-note">PP is scored from your best clear on every chart — level, accuracy and rank letter all feed the total.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
     <!-- ───────────────────────── PAUSE ───────────────────────── -->
     <section id="screen-pause" class="screen overlay-screen hidden">
       <div class="overlay-card pause-card">
@@ -319,9 +400,9 @@
         </div>
         <div class="results-grid">
           <div class="grade-block">
-            <div class="grade-ring" id="grade-ring">
-              <span id="result-grade">S</span>
-              <small>RANK</small>
+            <div class="grade-ring" id="grade-ring" data-rank="5">
+              <canvas id="result-rank-canvas" class="rank-emblem-canvas" width="384" height="384" aria-hidden="true"></canvas>
+              <div class="grade-caption"><span id="result-grade">S</span><small>RANK</small></div>
             </div>
             <div class="new-best hidden" id="new-best">NEW RECORD</div>
           </div>
@@ -332,6 +413,8 @@
               <span>ACCURACY <b id="result-accuracy">100.00%</b></span>
               <span>MAX COMBO <b id="result-combo">0</b></span>
               <span>GAUGE <b id="result-gauge">100%</b></span>
+              <span>RUN PP <b id="result-pp">0</b></span>
+              <span>TOTAL PP <b id="result-total-pp">0</b></span>
             </div>
             <div class="result-counts">
               <div data-grade="perfect"><span>PERFECT</span><b id="result-perfect">0</b></div>
@@ -340,6 +423,13 @@
               <div data-grade="miss"><span>MISS</span><b id="result-miss">0</b></div>
             </div>
           </div>
+        </div>
+        <div class="result-music" id="result-music">
+          <span class="result-music-label">RESULT MUSIC</span>
+          <button type="button" id="btn-result-music-prev" class="result-music-btn" aria-label="Previous result music variant">‹</button>
+          <span class="result-music-name" id="result-music-name">ECHO</span>
+          <button type="button" id="btn-result-music-next" class="result-music-btn" aria-label="Next result music variant">›</button>
+          <span class="result-music-kind" id="result-music-kind">PASS VARIANT</span>
         </div>
         <div class="result-actions">
           <button id="btn-retry" class="action-btn primary">RETRY</button>

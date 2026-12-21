@@ -136,13 +136,35 @@ const EDGE_FRAG = /* glsl */ `
     vec3 col;
     if (uGlow > 0.5) {
       float g = pow(across, 2.4);
-      a = g * (0.13 + pulse * 0.10 + uPulse * 0.08) * (0.35 + 0.65 * fade);
+      float rail = smoothstep(0.62, 0.8, across) * smoothstep(1.0, 0.86, across);
+      a = (g * (0.13 + pulse * 0.10 + uPulse * 0.08) + rail * 0.05) * (0.35 + 0.65 * fade);
       col = uColor;
     } else {
-      a = across * (0.62 + pulse * 0.85 + dashes * 0.26) * (0.62 + uPulse * 0.38) * (0.22 + 0.78 * fade);
-      col = mix(uColor, vec3(1.0), 0.48 + pulse * 0.45);
+      // Bright white core, segmented tech dashes and periodic diamond nodes.
+      float core = pow(across, 3.2);
+      float node = pow(abs(sin(units * 1.5707963 + 0.3)), 42.0);
+      float segment = smoothstep(0.46, 0.4, abs(fract(units / 0.55) - 0.5));
+      a = (core * 0.92 + across * node * 0.55 + across * segment * 0.2 + pulse * across * 0.65 + dashes * across * 0.14)
+        * (0.72 + uPulse * 0.28) * (0.22 + 0.78 * fade);
+      col = mix(uColor, vec3(1.0), clamp(0.62 + node * 0.38, 0.0, 1.0));
     }
-    gl_FragColor = vec4(col, a);
+    gl_FragColor = vec4(col, clamp(a, 0.0, 1.0));
+  }
+`;
+
+const RAIL_FRAG = /* glsl */ `
+  uniform float uTime;
+  uniform float uPulse;
+  uniform vec3 uColor;
+  varying vec2 vUv;
+  void main() {
+    float across = smoothstep(0.5, 0.0, abs(vUv.x - 0.5) * 2.0);
+    float units = vUv.y * 30.0;
+    float dash = smoothstep(0.42, 0.34, abs(fract(units - uTime * 0.35) - 0.5));
+    float pulse = pow(max(0.0, sin((units * 0.32 - uTime * 1.35) * 6.2831853)), 18.0);
+    float fade = smoothstep(0.0, 0.05, vUv.y) * smoothstep(1.0, 0.94, vUv.y);
+    float a = across * (0.16 + dash * 0.28 + pulse * 0.8) * fade * (0.6 + uPulse * 0.4);
+    gl_FragColor = vec4(mix(uColor, vec3(1.0), 0.5 + pulse * 0.5), a);
   }
 `;
 
@@ -489,23 +511,42 @@ export class AstralScene {
       scene.add(line);
       this._laneObjects.push(line);
       this.edgeMats.push(lineMat);
+
+      // Thin secondary rail outside the main edge, broken into data dashes.
+      const railMat = new THREE.ShaderMaterial({
+        uniforms: {
+          uTime: { value: 0 }, uPulse: { value: 0 }, uColor: { value: new THREE.Color('#eaffff') },
+        },
+        vertexShader: EDGE_VERT, fragmentShader: RAIL_FRAG,
+        transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+      });
+      const rail = new THREE.Mesh(new THREE.PlaneGeometry(0.055, LANE_LEN), railMat);
+      rail.rotation.x = -Math.PI / 2;
+      rail.position.set(x + side * 0.21, 0.028, LANE_CENTER_Z);
+      rail.renderOrder = 1;
+      scene.add(rail);
+      this._laneObjects.push(rail);
+      this.edgeMats.push(railMat);
     }
 
-    // Tech ticks along the outer edge.
+    // Tech ticks along the outer edge (long brackets every fifth tick).
     const tickGeo = new THREE.PlaneGeometry(0.26, 0.035);
     const tickMat = new THREE.MeshBasicMaterial({
-      color: 0xcdfaff, transparent: true, opacity: 0.62, blending: THREE.AdditiveBlending, depthWrite: false,
+      color: 0xeaffff, transparent: true, opacity: 0.7, blending: THREE.AdditiveBlending, depthWrite: false,
     });
     const ticks = new THREE.InstancedMesh(tickGeo, tickMat, 40);
     const m = new THREE.Matrix4();
     const q = new THREE.Quaternion().setFromEuler(new THREE.Euler(-Math.PI / 2, 0, 0));
     const one = new THREE.Vector3(1, 1, 1);
+    const tickScale = new THREE.Vector3();
     let ti = 0;
     for (const side of [-1, 1]) {
       for (let i = 0; i < 20; i++) {
         const z = LANE_FRONT - 0.6 - i * 1.1;
-        const p = new THREE.Vector3(side * (LANE_HALF + 0.16), 0.036, z);
-        m.compose(p, q, one);
+        const long = i % 5 === 0;
+        tickScale.set(long ? 2.2 : 1, long ? 1.7 : 1, 1);
+        const p = new THREE.Vector3(side * (LANE_HALF + (long ? 0.25 : 0.16)), 0.036, z);
+        m.compose(p, q, tickScale);
         ticks.setMatrixAt(ti++, m);
       }
     }
