@@ -8,6 +8,8 @@ import { LANE_X, LANE_COUNT, LANE_HALF, NOTE_Y, HIT_Z, LANE_W, NOTE_W, NOTE_H } 
 const wideSize = () => ({ w: LANE_W + 0.25, h: (LANE_W + 0.25) / 4 });
 const HOLD_BODY_W = NOTE_W * 0.72;
 const IDENTITY_SCROLL = (t) => t;
+const HOLD_FAIL_FADE_ALPHA = 0.42;
+const HOLD_FAIL_FADE_TIME = 0.6;
 
 export class NoteManager {
   constructor(scene, camera) {
@@ -244,6 +246,12 @@ export class NoteManager {
     if (view.group.parent) view.group.parent.remove(view.group);
     if (view.body && view.body.parent) view.body.parent.remove(view.body);
     if (view.tail && view.tail.parent) view.tail.parent.remove(view.tail);
+    if (view.fading) {
+      for (const item of view.fading.items) {
+        if (item.mat !== view.bodyMat) item.mat.dispose?.();
+      }
+      view.fading = null;
+    }
     if (view.bodyMat) view.bodyMat.dispose();
     if (view.bodyTex) view.bodyTex.dispose();
     if (view.arrows) view.arrows.forEach((a) => a.mat.dispose());
@@ -292,6 +300,18 @@ export class NoteManager {
       }
       const view = n.view;
       if (!view) continue;
+
+      // Failed holds stay frozen in place as translucent ghosts while fading
+      // out, instead of instantly disappearing.
+      if (view.fading) {
+        const fade = view.fading;
+        fade.elapsed += dt;
+        const p = Math.min(1, fade.elapsed / fade.duration);
+        const alpha = HOLD_FAIL_FADE_ALPHA * (1 - p);
+        for (const item of fade.items) item.mat.opacity = item.base * alpha;
+        if (p >= 1) this.removeNote(n);
+        continue;
+      }
 
       const z = HIT_Z - dtScroll * speed;
       const x = n.type === 'swipeL' || n.type === 'swipeR' || n.type === 'beam' ? 0 : LANE_X[n.lane];
@@ -413,8 +433,49 @@ export class NoteManager {
     if (view) view.holding = true;
   }
 
+  /**
+   * Failed hold notes fade out while staying visible and translucent instead
+   * of popping away immediately.  Materials are cloned per view so shared
+   * lane materials used by other notes are never dimmed.
+   */
+  _failHold(note) {
+    if (note.type !== 'hold') { this.removeNote(note); return; }
+    const view = this.views.get(note);
+    if (!view || view.fading) return;
+
+    const items = [];
+    const oldBodyMat = view.bodyMat;
+    const cloneMaterial = (mesh) => {
+      if (!mesh || !mesh.material || Array.isArray(mesh.material)) return;
+      const src = mesh.material;
+      const mat = src.clone();
+      mat.transparent = true;
+      mesh.material = mat;
+      if (mesh === view.body) view.bodyMat = mat;
+      items.push({ mat, base: typeof src.opacity === 'number' ? src.opacity : 1 });
+    };
+    view.group.traverse((o) => { if (o.isMesh) cloneMaterial(o); });
+    if (view.body) {
+      cloneMaterial(view.body);
+      // The failed hold now owns a cloned body material; release the original.
+      oldBodyMat?.dispose?.();
+    }
+    if (view.tail) view.tail.traverse((o) => { if (o.isMesh) cloneMaterial(o); });
+
+    view.fading = { elapsed: 0, duration: HOLD_FAIL_FADE_TIME, items };
+    for (const item of items) item.mat.opacity = item.base * HOLD_FAIL_FADE_ALPHA;
+  }
+
   onMiss(note) {
+    if (note.type === 'hold') {
+      this._failHold(note);
+      return;
+    }
     this.removeNote(note);
+  }
+
+  breakHold(note) {
+    this._failHold(note);
   }
 
   endHold(note) {

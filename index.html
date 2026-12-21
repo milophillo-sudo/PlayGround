@@ -56,7 +56,16 @@
 
         <div class="menu-grid">
           <div class="hero">
-            <div class="song-switch" id="song-switch" role="tablist" aria-label="Song select"></div>
+            <div class="song-switch" role="group" aria-label="Music selection">
+              <div class="song-tabs" id="song-tabs" role="tablist" aria-label="Song select"></div>
+              <button type="button" id="btn-change-song" class="song-cycle-btn" aria-label="Change music">
+                <span class="song-cycle-icon">⇄</span>
+                <span class="song-cycle-copy">
+                  <b>CHANGE MUSIC</b>
+                  <small id="change-song-next">NEXT TRACK</small>
+                </span>
+              </button>
+            </div>
             <div class="hero-kicker"><span class="kicker-line"></span> NOW PLAYING <span class="kicker-id" id="kicker-id">ASTRA-001</span></div>
             <h1 class="hero-title" id="hero-title" data-text="MOMENTUM">MOMENTUM</h1>
             <div class="hero-sub" id="hero-sub">ASTRAL CUT <span>//</span> ORIGINAL SIGNAL</div>

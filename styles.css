@@ -973,6 +973,10 @@ kbd {
   .hero { max-width: none; justify-content: center; }
   .song-switch { gap: 6px; margin-bottom: 8px; }
   .song-tab { padding: 6px 10px 6px 9px; gap: 8px; }
+  .song-cycle-btn { padding: 6px 9px; gap: 6px; }
+  .song-cycle-icon { font-size: 12px; }
+  .song-cycle-copy b { font-size: 7px; }
+  .song-cycle-copy small { font-size: 5px; }
   .hero-kicker { font-size: 7px; letter-spacing: 0.28em; gap: 8px; }
   .kicker-line { width: 24px; }
   .hero-title {
@@ -1126,6 +1130,46 @@ kbd {
   gap: 8px;
   margin-bottom: clamp(12px, 2.2vh, 20px);
 }
+.song-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: inherit;
+  flex: 1 0 auto;
+  max-width: 100%;
+  min-width: 0;
+}
+.song-cycle-btn {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  flex: 0 0 auto;
+  max-width: 100%;
+  padding: 8px 12px;
+  text-align: left;
+  color: var(--ink);
+  background: linear-gradient(120deg, rgba(var(--accent-rgb), 0.14), rgba(var(--accent-rgb), 0.03));
+  border: 1px solid rgba(var(--accent-rgb), 0.46);
+  clip-path: polygon(0 0, calc(100% - 10px) 0, 100% 10px, 100% 100%, 0 100%);
+  transition: background 0.25s, border-color 0.25s, transform 0.2s, box-shadow 0.25s;
+}
+.song-cycle-btn:hover {
+  background: linear-gradient(120deg, rgba(var(--accent-rgb), 0.24), rgba(var(--accent-rgb), 0.07));
+  border-color: rgba(var(--accent-rgb), 0.82);
+  transform: translateY(-1px);
+  box-shadow: 0 0 22px rgba(var(--accent-rgb), 0.16);
+}
+.song-cycle-btn:active { transform: translateY(0); }
+.song-cycle-btn:disabled { opacity: 0.55; cursor: wait; transform: none; box-shadow: none; }
+.song-cycle-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.song-cycle-icon { font-family: var(--font-tech); font-size: 15px; line-height: 1; color: var(--accent); }
+.song-cycle-copy { min-width: 0; }
+.song-cycle-copy b { display: block; font-size: 8px; letter-spacing: 0.16em; font-weight: 600; white-space: nowrap; }
+.song-cycle-copy small {
+  display: block; margin-top: 2px; font-size: 6px; letter-spacing: 0.12em; color: var(--muted-2);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 44vw;
+}
+.song-cycle-btn:hover .song-cycle-copy small { color: var(--accent-2); }
 .song-tab {
   position: relative;
   display: flex;
@@ -1185,6 +1229,9 @@ html[data-song="camellia"] .diff-card[data-diff="HD"] { --diff: #ff7a45; --diff-
   .song-tab-body b { font-size: 8px; }
   .song-tab-body small { font-size: 6px; }
   .song-tab { padding: 7px 9px 7px 8px; gap: 7px; }
+  .song-cycle-btn { padding: 7px 9px; gap: 7px; }
+  .song-cycle-icon { font-size: 13px; }
+  .song-cycle-copy small { font-size: 6px; }
 }
 
 /* ═══════════════════════════════════════════════════════════════════

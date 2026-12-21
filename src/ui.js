@@ -50,7 +50,7 @@ export class UI {
     this.e = {
       loading: $('screen-loading'), bootFill: $('boot-fill'), bootStatus: $('boot-status'), bootPct: $('boot-pct'),
       menu: $('screen-menu'), hud: $('hud'),
-      songSwitch: $('song-switch'), difficultyList: $('difficulty-list'),
+      songSwitch: $('song-tabs'), btnChangeSong: $('btn-change-song'), changeSongNext: $('change-song-next'), difficultyList: $('difficulty-list'),
       diffCards: [],
       heroTitle: $('hero-title'), heroSub: $('hero-sub'), heroCopy: $('hero-copy'),
       kickerId: $('kicker-id'), brandTag: $('brand-tag'),
@@ -226,6 +226,16 @@ export class UI {
       tab.setAttribute('aria-selected', on ? 'true' : 'false');
     });
 
+    // Explicit "change music" button cycles to the next available track.
+    const nextSong = this.songs[(idx + 1) % this.songs.length];
+    if (this.e.btnChangeSong && nextSong) {
+      const nextTitle = String(nextSong.song.title || '').toUpperCase();
+      this.e.btnChangeSong.disabled = this._songLoading;
+      this.e.btnChangeSong.setAttribute('aria-label', `Change music to ${nextSong.song.title}`);
+      this.e.btnChangeSong.title = `Change music to ${nextSong.song.title}`;
+      if (this.e.changeSongNext) this.e.changeSongNext.textContent = `NEXT // ${nextTitle}`;
+    }
+
     this._buildDifficultyCards();
   }
 
@@ -260,6 +270,7 @@ export class UI {
     this._songLoading = !!loading;
     this.e.btnStart.disabled = this._songLoading;
     this.e.btnStart.classList.toggle('loading', this._songLoading);
+    if (this.e.btnChangeSong) this.e.btnChangeSong.disabled = this._songLoading;
     if (this.e.startLabel) this.e.startLabel.textContent = this._songLoading ? 'LOADING SIGNAL' : 'INITIALIZE';
     this.e.songSwitch?.querySelectorAll('.song-tab').forEach((tab) => {
       tab.classList.toggle('loading', this._songLoading && tab.dataset.song === this.songData.id);
@@ -288,6 +299,11 @@ export class UI {
     this.e.songSwitch?.addEventListener('click', (e) => {
       const tab = e.target.closest('.song-tab');
       if (tab) this.selectSong(tab.dataset.song, true);
+    });
+    this.e.btnChangeSong?.addEventListener('click', () => {
+      const idx = this.songs.indexOf(this.songData);
+      const next = this.songs[(idx + 1) % this.songs.length];
+      if (next) this.selectSong(next.id, true);
     });
     this.e.btnStart.addEventListener('click', () => this.cb.start?.());
     this.e.btnPause.addEventListener('click', () => this.cb.pause?.());
