@@ -108,6 +108,7 @@ export class UI {
       results: $('screen-results'), resultsCard: $('results-card'),
       resultKicker: $('result-kicker'), resultTrack: $('result-track'), resultScore: $('result-score'),
       resultAccuracy: $('result-accuracy'), resultCombo: $('result-combo'), resultGauge: $('result-gauge'),
+      resultPp: $('result-pp'), resultTotalPp: $('result-total-pp'),
       resultGrade: $('result-grade'), gradeRing: $('grade-ring'), newBest: $('new-best'),
       resultRankCanvas: $('result-rank-canvas'),
       resultMusic: $('result-music'), resultMusicName: $('result-music-name'), resultMusicKind: $('result-music-kind'),
@@ -1075,6 +1076,16 @@ export class UI {
     this.e.resultAccuracy.textContent = `${(g.getAccuracy() * 100).toFixed(2)}%`;
     this.e.resultCombo.textContent = g.maxCombo;
     this.e.resultGauge.textContent = `${Math.round(g.maxHealth)}%`;
+    const runPp = failed ? 0 : chartPP(this.chart.level, g.getAccuracy(), grade);
+    const profileTotal = this._computeProfile().total;
+    if (this.e.resultPp) {
+      this.e.resultPp.textContent = String(runPp);
+      this.e.resultPp.dataset.pp = String(runPp);
+    }
+    if (this.e.resultTotalPp) {
+      this.e.resultTotalPp.textContent = profileTotal.toLocaleString('en-US');
+      this.e.resultTotalPp.dataset.pp = String(profileTotal);
+    }
     this.e.resultPerfect.textContent = g.counts.PERFECT;
     this.e.resultGreat.textContent = g.counts.GREAT;
     this.e.resultGood.textContent = g.counts.GOOD;
