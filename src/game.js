@@ -272,7 +272,7 @@ export class Game {
     this.scene.intro = 0;
     this.state = 'ready';
     this.autoPlay = this.wantAuto;
-    this.ui.showHud();
+    this.ui.showHud(this.autoPlay);
     this.ui.showReady();
     this.audio.unlock().then(() => {
       this.audio.setVolume((this.ui.settings.volume ?? 80) / 100);

@@ -1,15 +1,23 @@
 /**
- * Procedural rank sigils.
+ * Procedural rank badges.
  *
- * Every rank is represented by a hand-built geometric emblem drawn on a canvas
- * with layered gradients, facets and glow — never by a font glyph.  The same
- * generator feeds the in-play 3D diamond badge, the menu/results card and the
- * celebration accents so the whole rank language stays consistent.
+ * Every rank is a tech letter — D, C, B, A, S, SS, SSS (F when failed) — set
+ * inside a chamfered diamond housing.  The badge is drawn entirely on canvas
+ * with layered gradients, neon rim light, holographic slits and a faceted
+ * circuit plate so the same generator feeds the in-play HUD emblem and the
+ * results card.
  */
 
 export const GRADE_TO_RANK = { F: 0, D: 1, C: 2, B: 3, A: 4, S: 5, SS: 6, SSS: 7 };
+export const RANK_LETTERS = ['F', 'D', 'C', 'B', 'A', 'S', 'SS', 'SSS'];
+
+export function rankLetter(rank) {
+  const n = Math.max(0, Math.min(RANK_LETTERS.length - 1, Math.floor(Number(rank) || 0)));
+  return RANK_LETTERS[n];
+}
 
 const TAU = Math.PI * 2;
+const LETTER_FONT = '"Spin Cycle", "Chakra Petch", "Arial Black", sans-serif';
 
 function wrapHue(h) {
   return ((h % 360) + 360) % 360;
@@ -44,7 +52,7 @@ function hslToHex(h, s, l) {
   return `#${[r, g, b].map((x) => x.toString(16).padStart(2, '0')).join('')}`;
 }
 
-/** Colour + tier metadata for a rank index (0 = failed/broken, 1+ = emblems). */
+/** Colour + tier metadata for a rank index (0 = failed, 1+ = letter badges). */
 export function rankPalette(rank) {
   const n = Math.max(0, Math.floor(Number(rank) || 0));
   if (n <= 0) {
@@ -97,25 +105,6 @@ function diamondPts(rx, ry = rx) {
   return [[0, -ry], [rx, 0], [0, ry], [-rx, 0]];
 }
 
-function ngonPts(n, r, rot = -Math.PI / 2) {
-  const pts = [];
-  for (let i = 0; i < n; i++) {
-    const a = rot + (i / n) * TAU;
-    pts.push([Math.cos(a) * r, Math.sin(a) * r]);
-  }
-  return pts;
-}
-
-function starPts(points, outer, inner, rot = -Math.PI / 2) {
-  const pts = [];
-  for (let i = 0; i < points * 2; i++) {
-    const a = rot + (i / (points * 2)) * TAU;
-    const r = i % 2 === 0 ? outer : inner;
-    pts.push([Math.cos(a) * r, Math.sin(a) * r]);
-  }
-  return pts;
-}
-
 function paintShape(ctx, pts, fill, opts = {}) {
   const {
     stroke = null, lineWidth = 2, glow = null, blur = 14, alpha = 1,
@@ -149,9 +138,12 @@ function radial(ctx, r, stops) {
   return g;
 }
 
+/** Outer chamfered diamond housing with a faceted circuit plate inside. */
 function drawFrame(ctx, pal, opts = {}) {
   const edge = opts.frameColor || pal.glow;
-  // Soft aura behind the housing.
+  const sheen = opts.compact ? 0.05 : 0.08;
+
+  // Soft aura behind the badge.
   ctx.save();
   ctx.fillStyle = radial(ctx, 122, [
     [0, hsl(pal.hueA, 100, 62, 0.34)],
@@ -167,14 +159,61 @@ function drawFrame(ctx, pal, opts = {}) {
   const outer = [[0, -102], [12, -90], [90, -12], [102, 0], [90, 12], [12, 90], [0, 102], [-12, 90], [-90, 12], [-102, 0], [-90, -12], [-12, -90]];
   ctx.save();
   ctx.shadowColor = edge;
-  ctx.shadowBlur = 20;
+  ctx.shadowBlur = opts.compact ? 12 : 20;
   poly(ctx, outer);
   ctx.fillStyle = linear(ctx, -80, -90, 80, 90, [
-    [0, 'rgba(14, 26, 52, 0.96)'],
-    [0.46, 'rgba(5, 11, 25, 0.97)'],
-    [1, 'rgba(12, 18, 42, 0.96)'],
+    [0, 'rgba(14, 26, 52, 0.97)'],
+    [0.46, 'rgba(4, 9, 22, 0.98)'],
+    [1, 'rgba(12, 18, 42, 0.97)'],
   ]);
   ctx.fill();
+  ctx.restore();
+
+  // Inner faceted base plate where the rank letter sits.
+  const panel = [[0, -82], [10, -72], [72, -10], [82, 0], [72, 10], [10, 72], [0, 82], [-10, 72], [-72, 10], [-82, 0], [-72, -10], [-10, -72]];
+  ctx.save();
+  poly(ctx, panel);
+  ctx.fillStyle = linear(ctx, 0, -82, 0, 82, [
+    [0, hsl(pal.hueA, 70, 22, 0.68)],
+    [0.42, 'rgba(4, 9, 22, 0.88)'],
+    [1, hsl(pal.hueB, 75, 18, 0.72)],
+  ]);
+  ctx.fill();
+  ctx.clip();
+
+  // Circuit etching + energy bloom inside the plate.
+  ctx.fillStyle = radial(ctx, 68, [
+    [0, hsl(pal.hueA, 100, 58, 0.2)],
+    [0.68, hsl(pal.hueA, 100, 50, 0.05)],
+    [1, 'rgba(0, 0, 0, 0)'],
+  ]);
+  ctx.fillRect(-90, -90, 180, 180);
+
+  ctx.strokeStyle = hsl(pal.hueA, 80, 68, 0.11);
+  ctx.lineWidth = 1;
+  for (let i = -6; i <= 6; i++) {
+    const y = i * 13;
+    ctx.beginPath();
+    ctx.moveTo(-90, y);
+    ctx.lineTo(90, y);
+    ctx.stroke();
+  }
+  ctx.strokeStyle = hsl(pal.hueB, 90, 70, 0.08);
+  for (let i = -3; i <= 3; i++) {
+    const x = i * 24;
+    ctx.beginPath();
+    ctx.moveTo(x, -90);
+    ctx.lineTo(x, 90);
+    ctx.stroke();
+  }
+  ctx.restore();
+
+  // Inner plate edge highlight.
+  ctx.save();
+  poly(ctx, panel);
+  ctx.strokeStyle = hsl(pal.hueA, 100, 78, opts.failed ? 0.18 : 0.32);
+  ctx.lineWidth = 1.4;
+  ctx.stroke();
   ctx.restore();
 
   // Metallic gradient rim.
@@ -190,320 +229,297 @@ function drawFrame(ctx, pal, opts = {}) {
   ctx.strokeStyle = rimGrad;
   ctx.lineWidth = 5;
   ctx.shadowColor = edge;
-  ctx.shadowBlur = 14;
+  ctx.shadowBlur = opts.compact ? 8 : 14;
   ctx.stroke();
   ctx.shadowBlur = 0;
   ctx.strokeStyle = 'rgba(255,255,255,0.28)';
   ctx.lineWidth = 1.2;
-  poly(ctx, [[0, -93], [93, 0], [0, 93], [-93, 0]]);
+  poly(ctx, diamondPts(93));
   ctx.stroke();
   ctx.restore();
 
-  // Glass sheen + corner pins.
+  // Glass sheen + cardinal corner pins.
   ctx.save();
   poly(ctx, [[0, -98], [10, -88], [0, -70], [-54, -20], [-56, -28], [-10, -82]]);
-  ctx.fillStyle = 'rgba(255,255,255,0.07)';
+  ctx.fillStyle = `rgba(255,255,255,${sheen})`;
   ctx.fill();
   for (const [x, y] of [[0, -109], [109, 0], [0, 109], [-109, 0]]) {
-    paintShape(ctx, diamondPts(4.5), hsl(pal.hueC, 100, 82), { glow: edge, blur: 8 });
+    paintShape(ctx, diamondPts(4.2), hsl(pal.hueC, 100, 82), {
+      glow: edge, blur: opts.compact ? 4 : 8,
+    });
+  }
+  // Tiny angular side chevrons on the chamfered bevel.
+  ctx.strokeStyle = hsl(pal.hueC, 100, 80, 0.75);
+  ctx.lineWidth = 2;
+  ctx.lineCap = 'round';
+  for (const s of [-1, 1]) {
+    ctx.beginPath();
+    ctx.moveTo(s * 78, -21);
+    ctx.lineTo(s * 90, -9);
+    ctx.lineTo(s * 78, 3);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(s * 78, 21);
+    ctx.lineTo(s * 90, 9);
+    ctx.lineTo(s * 78, -3);
+    ctx.stroke();
   }
   ctx.restore();
 }
 
-function drawOrbits(ctx, pal, tier, cycle) {
-  const r = 78;
+/** Orbital arcs and circuit ticks that frame the diamond housing. */
+function drawOrbits(ctx, pal, tier, cycle, compact) {
+  const r = 96;
   ctx.save();
   ctx.lineCap = 'round';
+  if (pal.failed) {
+    // Shattered orbital arcs for a failed run.
+    ctx.shadowColor = pal.glow;
+    ctx.shadowBlur = compact ? 5 : 11;
+    for (let i = 0; i < 5; i++) {
+      const a0 = i * (TAU / 5) + 0.18;
+      ctx.beginPath();
+      ctx.arc(0, 0, r, a0, a0 + 0.6);
+      ctx.strokeStyle = i % 2 ? pal.secondary : pal.primary;
+      ctx.lineWidth = compact ? 2 : 2.6;
+      ctx.stroke();
+    }
+    ctx.restore();
+    return;
+  }
+
   const ringGrad = linear(ctx, -r, -r, r, r, [
-    [0, hsl(pal.hueA, 100, 66, 0.9)],
-    [0.5, 'rgba(255,255,255,0.22)'],
+    [0, hsl(pal.hueA, 100, 68, 0.9)],
+    [0.5, 'rgba(255,255,255,0.2)'],
     [1, hsl(pal.hueB, 100, 68, 0.82)],
   ]);
   for (let i = 0; i < 4; i++) {
-    const a0 = i * (TAU / 4) + 0.22;
-    const a1 = a0 + (TAU / 4) * 0.54;
+    const a0 = i * (TAU / 4) + 0.2;
+    const a1 = a0 + (TAU / 4) * 0.56;
     ctx.beginPath();
     ctx.arc(0, 0, r, a0, a1);
     ctx.strokeStyle = ringGrad;
-    ctx.lineWidth = 2.4;
+    ctx.lineWidth = compact ? 1.8 : 2.3;
     ctx.shadowColor = pal.glow;
-    ctx.shadowBlur = 8;
+    ctx.shadowBlur = compact ? 4 : 8;
     ctx.stroke();
   }
   ctx.shadowBlur = 0;
-  // Circuit ticks and energy pips orbiting the sigil.
-  const ticks = 24 + cycle * 4;
+
+  // Circuit ticks orbiting the housing. Extra cycles add finer ticks.
+  const ticks = compact ? 16 : 24 + cycle * 4;
   for (let i = 0; i < ticks; i++) {
     const a = (i / ticks) * TAU;
-    const len = i % 4 === 0 ? 5.5 : 2.5;
+    const major = i % 4 === 0;
+    const len = major ? 6 : 2.6;
     ctx.beginPath();
     ctx.moveTo(Math.cos(a) * (r + 3), Math.sin(a) * (r + 3));
     ctx.lineTo(Math.cos(a) * (r + 3 + len), Math.sin(a) * (r + 3 + len));
-    ctx.strokeStyle = i % 4 === 0 ? pal.accent : hsl(pal.hueA, 90, 70, 0.55);
-    ctx.lineWidth = i % 4 === 0 ? 2 : 1;
+    ctx.strokeStyle = major ? pal.accent : hsl(pal.hueA, 90, 70, 0.5);
+    ctx.lineWidth = major ? (compact ? 1.3 : 1.9) : 1;
+    if (major && !compact) {
+      ctx.shadowColor = pal.glow;
+      ctx.shadowBlur = 5;
+    }
     ctx.stroke();
+    ctx.shadowBlur = 0;
   }
-  // Tiny diamond pips mark the emblem's tier around the lower arc.
+
+  // Tiny tier pips along the lower arc (one per progression step).
   const pips = Math.max(1, Math.min(8, tier + 1));
-  for (let i = 0; i < pips; i++) {
-    const a = Math.PI * 0.5 + (i - (pips - 1) / 2) * 0.17;
-    const x = Math.cos(a) * (r + 10);
-    const y = Math.sin(a) * (r + 10);
-    ctx.save();
-    ctx.translate(x, y);
-    paintShape(ctx, diamondPts(3.3), i === pips - 1 ? pal.accent : pal.primary, {
-      glow: pal.glow, blur: 7,
-    });
-    ctx.restore();
+  if (!compact) {
+    for (let i = 0; i < pips; i++) {
+      const a = Math.PI * 0.5 + (i - (pips - 1) / 2) * 0.16;
+      const x = Math.cos(a) * (r + 11);
+      const y = Math.sin(a) * (r + 11);
+      ctx.save();
+      ctx.translate(x, y);
+      paintShape(ctx, diamondPts(3), i === pips - 1 ? pal.accent : pal.primary, {
+        glow: pal.glow, blur: 6,
+      });
+      ctx.restore();
+    }
   }
   ctx.restore();
 }
 
-function drawCore(ctx, pal) {
-  // Shared incandescent heart of every emblem.
-  paintShape(ctx, diamondPts(9, 13), linear(ctx, 0, -13, 0, 13, [
-    [0, '#ffffff'],
-    [0.55, hsl(pal.hueC, 100, 84)],
-    [1, pal.primary],
-  ]), { glow: '#ffffff', blur: 14 });
+/** Draw the oversized tech rank letter at the heart of the badge. */
+function drawRankLetter(ctx, pal, compact) {
+  const text = rankLetter(pal.rank);
+  const glyphCount = text.length;
+
+  // Measure at a fixed logical font size, then squash into the diamond plate.
   ctx.save();
-  ctx.fillStyle = radial(ctx, 9, [
-    [0, 'rgba(255,255,255,0.95)'],
-    [0.6, hsl(pal.hueA, 100, 60, 0.5)],
-    [1, hsl(pal.hueA, 100, 60, 0)],
-  ]);
-  ctx.beginPath();
-  ctx.arc(0, 0, 9, 0, TAU);
-  ctx.fill();
+  ctx.font = `100px ${LETTER_FONT}`;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'alphabetic';
+  const metrics = ctx.measureText(text);
+  const boxL = Number.isFinite(metrics.actualBoundingBoxLeft) ? metrics.actualBoundingBoxLeft : metrics.width / 2;
+  const boxR = Number.isFinite(metrics.actualBoundingBoxRight) ? metrics.actualBoundingBoxRight : metrics.width / 2;
+  // With textAlign center both boxes measure outward from the anchor.
+  const inkW = Math.max(1, boxL + boxR);
+  const asc = metrics.actualBoundingBoxAscent || 64;
+  const desc = metrics.actualBoundingBoxDescent || 0;
+  const inkH = Math.max(1, asc + desc);
+  const baseY = (asc - desc) / 2;
+
+  // Target boxes stay inside the diamond's |x| + |y| <= 97 silhouette.
+  const targets = glyphCount === 1
+    ? { w: 88, h: 94 }
+    : glyphCount === 2
+      ? { w: 118, h: 78 }
+      : { w: 130, h: 66 };
+  const sx = targets.w / inkW;
+  const sy = targets.h / inkH;
+  const shiftX = (boxL - boxR) / 2;
+
+  ctx.translate(shiftX, compact ? 0 : -1);
+  ctx.scale(sx, sy);
+
+  // Chromatic ghosting keeps the letter feeling holographic.
+  ctx.save();
+  ctx.globalAlpha = pal.failed ? 0.35 : 0.52;
+  ctx.fillStyle = hsl(pal.hueB, 100, 62, 0.85);
+  ctx.fillText(text, (compact ? 1.4 : 3.2) / sx, baseY);
+  ctx.fillStyle = hsl(pal.hueC, 100, 72, 0.75);
+  ctx.fillText(text, -(compact ? 1.4 : 3.2) / sx, baseY);
   ctx.restore();
-}
 
-function fillGrad(ctx, pal) {
-  return linear(ctx, -46, -52, 46, 52, [
-    [0, hsl(pal.hueC, 100, 88)],
-    [0.24, pal.secondary],
-    [0.62, pal.primary],
-    [1, hsl(pal.hueB, 100, 44)],
-  ]);
-}
-
-function strokeLight() {
-  return 'rgba(255,255,255,0.86)';
-}
-
-function drawTierMotif(ctx, pal, tier, cycle) {
-  const g = fillGrad(ctx, pal);
-  const glow = pal.glow;
-  const white = strokeLight();
-
-  // Every emblem gets subtle outer blade accents scaled by prestige cycle.
-  if (cycle > 0) {
-    ctx.save();
-    ctx.strokeStyle = hsl(pal.hueB, 100, 72, 0.6);
-    ctx.lineWidth = 1.6;
-    ctx.shadowColor = glow;
-    ctx.shadowBlur = 8;
-    for (let i = 0; i < Math.min(4, cycle); i++) {
-      const r = 54 + i * 6;
-      ctx.beginPath();
-      ctx.arc(0, 0, r, -0.55, 0.55);
-      ctx.stroke();
-      ctx.beginPath();
-      ctx.arc(0, 0, r, Math.PI - 0.55, Math.PI + 0.55);
-      ctx.stroke();
-    }
-    ctx.restore();
-  }
-
-  switch (tier) {
-    case 0: {
-      // Ascendant lance: sharp triangular keel with an inverted facet.
-      paintShape(ctx, [[-38, 32], [0, -56], [38, 32], [0, 14]], g, { stroke: white, lineWidth: 2, glow, blur: 16 });
-      paintShape(ctx, [[-20, 25], [0, -36], [20, 25], [0, 11]], 'rgba(4, 10, 24, 0.42)', { stroke: 'rgba(255,255,255,0.45)', lineWidth: 1.2 });
-      paintShape(ctx, diamondPts(12, 20), linear(ctx, 0, -22, 0, 22, [[0, '#fff'], [1, pal.secondary]]), { glow: '#fff', blur: 12 });
-      break;
-    }
-    case 1: {
-      // Twin wing diamonds: balanced blades with a bright split keel.
-      paintShape(ctx, [[-54, -10], [-22, -34], [-12, 0], [-34, 26]], g, { stroke: white, lineWidth: 1.8, glow, blur: 14 });
-      paintShape(ctx, [[54, -10], [22, -34], [12, 0], [34, 26]], g, { stroke: white, lineWidth: 1.8, glow, blur: 14 });
-      paintShape(ctx, [[0, -52], [30, 0], [0, 52], [-30, 0]], g, { stroke: white, lineWidth: 2.2, glow, blur: 16 });
-      paintShape(ctx, [[0, -31], [14, 0], [0, 31], [-14, 0]], 'rgba(3, 8, 20, 0.44)', { stroke: 'rgba(255,255,255,0.55)', lineWidth: 1.2 });
-      break;
-    }
-    case 2: {
-      // Hex reactor: hexagonal shield with prism ribs.
-      paintShape(ctx, ngonPts(6, 48), g, { stroke: white, lineWidth: 2.2, glow, blur: 16 });
-      paintShape(ctx, ngonPts(6, 31, 0), 'rgba(3, 9, 22, 0.5)', { stroke: 'rgba(255,255,255,0.5)', lineWidth: 1.3 });
-      ctx.save();
-      ctx.strokeStyle = white;
-      ctx.lineWidth = 3.2;
-      ctx.lineCap = 'round';
-      ctx.shadowColor = glow;
-      ctx.shadowBlur = 8;
-      for (let i = 0; i < 3; i++) {
-        const a = i * (TAU / 3) - Math.PI / 2;
-        ctx.beginPath();
-        ctx.moveTo(Math.cos(a) * 14, Math.sin(a) * 14);
-        ctx.lineTo(Math.cos(a) * 44, Math.sin(a) * 44);
-        ctx.stroke();
-      }
-      ctx.restore();
-      paintShape(ctx, diamondPts(8, 12), pal.accent, { glow: '#fff', blur: 10 });
-      break;
-    }
-    case 3: {
-      // Swept chevron wings: four layered blades around a crystal spine.
-      for (const s of [-1, 1]) {
-        paintShape(ctx, [[s * 8, -34], [s * 58, -14], [s * 42, 4], [s * 8, -10]], g, { stroke: white, lineWidth: 1.6, glow, blur: 13 });
-        paintShape(ctx, [[s * 8, 12], [s * 52, 18], [s * 34, 38], [s * 8, 26]], g, { stroke: white, lineWidth: 1.5, glow, blur: 12 });
-      }
-      paintShape(ctx, [[0, -56], [18, 0], [0, 56], [-18, 0]], g, { stroke: white, lineWidth: 2.2, glow, blur: 16 });
-      paintShape(ctx, [[0, -30], [7, 0], [0, 30], [-7, 0]], 'rgba(255,255,255,0.5)');
-      break;
-    }
-    case 4: {
-      // Eight-point star reactor.
-      paintShape(ctx, starPts(4, 58, 20, -Math.PI / 2), g, { stroke: white, lineWidth: 2.1, glow, blur: 18 });
-      paintShape(ctx, starPts(4, 34, 12, -Math.PI / 4), 'rgba(6, 12, 28, 0.5)', { stroke: 'rgba(255,255,255,0.55)', lineWidth: 1.2 });
-      ctx.save();
-      ctx.strokeStyle = pal.accent;
-      ctx.lineWidth = 2;
-      ctx.shadowColor = glow;
-      ctx.shadowBlur = 9;
-      ctx.beginPath();
-      ctx.arc(0, 0, 22, 0, TAU);
-      ctx.stroke();
-      ctx.restore();
-      for (const [x, y] of [[0, -46], [46, 0], [0, 46], [-46, 0]]) {
-        ctx.save();
-        ctx.translate(x, y);
-        paintShape(ctx, diamondPts(4.2), '#fff', { glow: pal.glow, blur: 7 });
-        ctx.restore();
-      }
-      break;
-    }
-    case 5: {
-      // Crowned shard: three crown spikes over a faceted gem base.
-      paintShape(ctx, [[-44, 30], [-52, -26], [-28, 4], [0, -58], [28, 4], [52, -26], [44, 30]], g, { stroke: white, lineWidth: 2, glow, blur: 16 });
-      paintShape(ctx, [[-34, 36], [0, 20], [34, 36], [24, 48], [0, 40], [-24, 48]], 'rgba(5, 10, 24, 0.55)', { stroke: 'rgba(255,255,255,0.5)', lineWidth: 1.2 });
-      paintShape(ctx, diamondPts(11, 17), linear(ctx, 0, -17, 0, 17, [[0, '#fff'], [1, pal.accent]]), { glow: '#fff', blur: 11 });
-      break;
-    }
-    case 6: {
-      // Orbital halo: dual tilted rings around a central prism.
-      ctx.save();
-      ctx.lineCap = 'round';
-      ctx.shadowColor = glow;
-      ctx.shadowBlur = 10;
-      for (const [rot, col, lw] of [[-0.62, pal.primary, 5], [0.62, pal.secondary, 4.2]]) {
-        ctx.save();
-        ctx.rotate(rot);
-        ctx.beginPath();
-        ctx.ellipse(0, 0, 58, 22, 0, 0, TAU);
-        ctx.strokeStyle = col;
-        ctx.lineWidth = lw;
-        ctx.stroke();
-        ctx.strokeStyle = 'rgba(255,255,255,0.6)';
-        ctx.lineWidth = 1.2;
-        ctx.stroke();
-        ctx.restore();
-      }
-      ctx.restore();
-      paintShape(ctx, [[0, -46], [22, 0], [0, 46], [-22, 0]], g, { stroke: white, lineWidth: 2.2, glow, blur: 16 });
-      paintShape(ctx, [[0, -25], [9, 0], [0, 25], [-9, 0]], 'rgba(255,255,255,0.5)');
-      for (const [x, y] of [[49, -30], [-49, 30], [32, 38], [-32, -38]]) {
-        ctx.save();
-        ctx.translate(x, y);
-        paintShape(ctx, diamondPts(4), pal.accent, { glow: pal.glow, blur: 7 });
-        ctx.restore();
-      }
-      break;
-    }
-    default: {
-      // Nova crest: blazing four-point star flanked by crescent wings.
-      ctx.save();
-      ctx.strokeStyle = pal.secondary;
-      ctx.lineWidth = 5;
-      ctx.lineCap = 'round';
-      ctx.shadowColor = glow;
-      ctx.shadowBlur = 12;
-      for (const s of [-1, 1]) {
-        ctx.beginPath();
-        ctx.arc(s * 20, 0, 52, s > 0 ? -0.72 : Math.PI - 0.72, s > 0 ? 0.72 : Math.PI + 0.72);
-        ctx.stroke();
-      }
-      ctx.restore();
-      paintShape(ctx, starPts(4, 60, 18, -Math.PI / 2), g, { stroke: white, lineWidth: 2.3, glow, blur: 20 });
-      paintShape(ctx, diamondPts(13, 21), linear(ctx, 0, -21, 0, 21, [[0, '#fff'], [0.5, pal.accent], [1, pal.primary]]), { glow: '#fff', blur: 14 });
-      break;
-    }
-  }
-  drawCore(ctx, pal);
-}
-
-function drawBrokenEmblem(ctx, pal) {
+  // Extruded block depth.
+  const depth = compact ? 2.2 : 5;
   ctx.save();
-  ctx.lineCap = 'round';
-  // Shattered orbital arcs.
+  ctx.fillStyle = pal.failed ? 'rgba(58, 6, 18, 0.96)' : hsl(pal.hueB, 92, 20, 0.96);
+  for (let i = Math.ceil(depth); i >= 1; i--) {
+    ctx.fillText(text, 0, baseY + i * (compact ? 1 : 0.9));
+  }
+  ctx.restore();
+
+  // Neon dark outline / glow.
+  ctx.save();
+  ctx.lineJoin = 'round';
+  ctx.strokeStyle = pal.failed ? 'rgba(72, 8, 22, 0.95)' : hsl(pal.hueA, 95, 30, 0.96);
+  ctx.lineWidth = (compact ? 5.5 : 9.5) / Math.max(0.7, sx * 0.55 + sy * 0.45);
   ctx.shadowColor = pal.glow;
-  ctx.shadowBlur = 12;
-  for (let i = 0; i < 5; i++) {
-    const a0 = i * (TAU / 5) + 0.18;
-    ctx.beginPath();
-    ctx.arc(0, 0, 78, a0, a0 + 0.62);
-    ctx.strokeStyle = i % 2 ? pal.secondary : pal.primary;
-    ctx.lineWidth = 2.6;
-    ctx.stroke();
-  }
+  ctx.shadowBlur = compact ? 9 : 22;
+  ctx.strokeText(text, 0, baseY);
   ctx.restore();
 
-  // Split keel diamond with a jagged crack through the middle.
-  const g = linear(ctx, -46, -52, 46, 52, [
-    [0, 'rgba(255, 180, 195, 0.9)'],
-    [0.32, '#ff5b77'],
-    [0.72, '#8b1731'],
-    [1, '#360714'],
-  ]);
-  paintShape(ctx, [[0, -54], [44, 0], [0, 54], [-44, 0]], g, {
-    stroke: 'rgba(255, 214, 222, 0.9)', lineWidth: 2.2, glow: pal.glow, blur: 18,
-  });
+  // Main metallic fill. Holo slits are only added at large sizes.
   ctx.save();
-  ctx.strokeStyle = '#12030a';
-  ctx.lineWidth = 5;
+  const top = baseY - asc;
+  const bottom = baseY + desc;
+  const fills = compact
+    ? [
+      [0, '#ffffff'],
+      [0.22, hsl(pal.hueC, 100, 88)],
+      [0.5, pal.secondary],
+      [0.78, pal.primary],
+      [1, hsl(pal.hueB, 100, 46)],
+    ]
+    : [
+      [0, '#ffffff'],
+      [0.14, hsl(pal.hueC, 100, 90)],
+      [0.34, pal.secondary],
+      [0.5, pal.primary],
+      [0.535, hsl(pal.hueA, 100, 52)],
+      [0.552, hsl(pal.hueA, 100, 46, 0.16)],
+      [0.572, hsl(pal.hueA, 100, 58)],
+      [0.76, hsl(pal.hueB, 100, 60)],
+      [0.84, hsl(pal.hueB, 100, 52)],
+      [0.855, hsl(pal.hueB, 100, 48, 0.18)],
+      [0.878, hsl(pal.hueB, 100, 44)],
+      [1, hsl(pal.hueB, 100, 32)],
+    ];
+  ctx.fillStyle = linear(ctx, 0, top, 0, bottom, fills);
+  ctx.fillText(text, 0, baseY);
+  ctx.restore();
+
+  // Crisp inner bevel highlight.
+  ctx.save();
+  ctx.lineJoin = 'round';
+  ctx.strokeStyle = pal.failed ? 'rgba(255, 220, 226, 0.72)' : 'rgba(255, 255, 255, 0.7)';
+  ctx.lineWidth = (compact ? 0.8 : 1.5) / Math.max(0.7, sx * 0.55 + sy * 0.45);
+  ctx.strokeText(text, 0, baseY);
+  ctx.restore();
+
+  // Slanted gloss cut across the top of the glyphs.
+  ctx.save();
+  const gloss = linear(ctx, -inkW * 0.55, top, inkW * 0.35, top + inkH * 0.62, [
+    [0, 'rgba(255,255,255,0.3)'],
+    [0.42, 'rgba(255,255,255,0.06)'],
+    [0.62, 'rgba(255,255,255,0)'],
+  ]);
+  ctx.fillStyle = gloss;
+  ctx.globalAlpha = 0.32;
+  ctx.fillText(text, 0, baseY);
+  ctx.restore();
+
+  // Tier accent sparks tucked at the sides of the letter.
+  if (!compact && pal.tier >= 5 && !pal.failed) {
+    ctx.save();
+    ctx.globalAlpha = 0.85;
+    for (const s of [-1, 1]) {
+      ctx.save();
+      ctx.translate(s * (targets.w / 2 + 12), -2);
+      ctx.rotate(Math.PI / 4);
+      paintShape(ctx, diamondPts(4.2), pal.accent, { glow: pal.glow, blur: 7 });
+      ctx.restore();
+    }
+    ctx.restore();
+  }
+
+  ctx.restore();
+}
+
+/** Failed rank: cracked F badge with shattered fragments. */
+function drawFailedEmblem(ctx, pal, compact) {
+  drawRankLetter(ctx, pal, compact);
+
+  // Jagged crack slicing through the plate and letter.
+  ctx.save();
   ctx.lineJoin = 'miter';
-  ctx.beginPath();
-  ctx.moveTo(2, -52); ctx.lineTo(-9, -20); ctx.lineTo(9, -4); ctx.lineTo(-7, 16); ctx.lineTo(5, 34); ctx.lineTo(0, 53);
+  ctx.lineCap = 'round';
+  const crack = [[14, -86], [4, -52], [20, -28], [2, -4], [16, 20], [0, 46], [-8, 62], [-4, 86]];
+  ctx.strokeStyle = 'rgba(18, 3, 9, 0.92)';
+  ctx.lineWidth = compact ? 3.4 : 5.6;
+  poly(ctx, crack);
   ctx.stroke();
-  ctx.strokeStyle = 'rgba(255, 238, 242, 0.9)';
-  ctx.lineWidth = 1.4;
-  ctx.beginPath();
-  ctx.moveTo(5, -48); ctx.lineTo(-5, -20); ctx.lineTo(12, -3); ctx.lineTo(-3, 16); ctx.lineTo(8, 35);
+  ctx.strokeStyle = 'rgba(255, 232, 238, 0.82)';
+  ctx.lineWidth = compact ? 1 : 1.6;
+  ctx.save();
+  ctx.translate(3, -1);
+  poly(ctx, crack);
   ctx.stroke();
   ctx.restore();
-  // Fallen fragments.
-  for (const [x, y, r, rot] of [[-56, 26, 7, 0.5], [52, -30, 6, -0.4], [-40, -44, 4.5, 0.2], [58, 28, 4, 0.9], [22, 58, 4.5, 0.3]]) {
+  ctx.restore();
+
+  if (compact) return;
+
+  // Fallen shards around the housing.
+  for (const [x, y, r, rot] of [[-62, 42, 6.5, 0.5], [58, -48, 5.5, -0.4], [-46, -56, 4.2, 0.2], [66, 34, 4, 0.9], [30, 74, 4.2, 0.3]]) {
     ctx.save();
     ctx.translate(x, y);
     ctx.rotate(rot);
-    paintShape(ctx, diamondPts(r, r * 1.4), 'rgba(255, 120, 145, 0.8)', { glow: pal.glow, blur: 8 });
+    paintShape(ctx, diamondPts(r, r * 1.4), 'rgba(255, 120, 145, 0.8)', {
+      glow: pal.glow, blur: 8,
+    });
     ctx.restore();
   }
-  // Hollow core.
+  // Hollow red core pulse behind the crack.
   ctx.save();
-  ctx.fillStyle = radial(ctx, 15, [
-    [0, 'rgba(255, 230, 235, 0.85)'],
-    [0.45, 'rgba(255, 70, 100, 0.5)'],
+  ctx.fillStyle = radial(ctx, 16, [
+    [0, 'rgba(255, 230, 235, 0.8)'],
+    [0.45, 'rgba(255, 70, 100, 0.42)'],
     [1, 'rgba(255, 30, 70, 0)'],
   ]);
   ctx.beginPath();
-  ctx.arc(0, 0, 15, 0, TAU);
+  ctx.arc(2, 4, 16, 0, TAU);
   ctx.fill();
   ctx.restore();
 }
 
 /**
- * Draw a rank emblem into a 2D canvas context.
+ * Draw a rank badge into a 2D canvas context.
  * @param {CanvasRenderingContext2D} ctx
  * @param {number|string} rank  numeric level, or a grade key such as 'S'
  * @param {number} size  logical pixel size (square)
@@ -515,6 +531,7 @@ export function drawRankEmblem(ctx, rank, size = 256, opts = {}) {
   if (opts.failed) n = 0;
   const pal = rankPalette(n);
   const k = size / 256;
+  const compact = !!opts.compact || size <= 200;
 
   ctx.save();
   ctx.setTransform(1, 0, 0, 1, 0, 0);
@@ -526,19 +543,16 @@ export function drawRankEmblem(ctx, rank, size = 256, opts = {}) {
   ctx.translate(128, 128);
 
   const framed = opts.frame !== false;
-  if (framed) drawFrame(ctx, pal, opts);
+  if (framed) {
+    drawOrbits(ctx, pal, pal.tier, pal.cycle, compact);
+    drawFrame(ctx, pal, { ...opts, compact });
+  }
 
   ctx.save();
-  if (framed) {
-    ctx.translate(0, 2);
-    ctx.scale(0.82, 0.82);
-  }
-  if (pal.failed) {
-    drawBrokenEmblem(ctx, pal);
-  } else {
-    drawOrbits(ctx, pal, pal.tier, pal.cycle);
-    drawTierMotif(ctx, pal, pal.tier, pal.cycle);
-  }
+  const scale = framed ? 0.92 : 1;
+  ctx.scale(scale, scale);
+  if (pal.failed) drawFailedEmblem(ctx, pal, compact);
+  else drawRankLetter(ctx, pal, compact);
   ctx.restore();
 
   ctx.restore();
