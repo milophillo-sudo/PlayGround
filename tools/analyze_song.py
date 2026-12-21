@@ -66,6 +66,40 @@ SONGS = {
             (288, "FADE"),
         ],
     },
+    "rip_me_apart": {
+        "bpm": 100.0,
+        "offset": 0.022,
+        "title": "RIP ME APART AGAIN",
+        "subtitle": "Frenchcore",
+        "artist": "ORIGINAL SIGNAL",
+        "audio": "assets/audio/rip-me-apart-again.mp3",
+        "out": "assets/charts/rip_me_apart_analysis.json",
+        "section_bounds": [
+            (0, "INTRO"), (8, "VERSE"), (16, "DROP I"), (32, "BREAK"),
+            (40, "BUILD"), (48, "DROP II"), (56, "DROP III"), (64, "CLIMAX"),
+            (72, "FINAL"), (84, "OUTRO"),
+        ],
+    },
+    "bpm_rt": {
+        # The track's display metadata is the requested 1962 BPM; the supplied
+        # audio itself sits on a 188 BPM beat grid, which is what the analysis
+        # and chart must lock onto.
+        "bpm": 1962.0,
+        "gridBpm": 188.0,
+        "offset": 0.053,
+        "title": "BPM=RT",
+        "subtitle": "Speedcore",
+        "artist": "t+pazolite",
+        "audio": "assets/audio/bpm-rt.mp3",
+        "out": "assets/charts/bpm_rt_analysis.json",
+        "section_bounds": [
+            (0, "INTRO"), (18, "VERSE"), (26, "BUILD"), (38, "BREAK"),
+            (42, "DROP I"), (50, "DROP II"), (66, "BREAK II"), (76, "DROP III"),
+            (84, "VOID"), (100, "DROP IV"), (120, "BRIDGE"), (128, "DROP V"),
+            (136, "RISE"), (137, "CLIMAX"), (153, "VERSE II"), (168, "BREAK III"),
+            (169, "FINAL"), (185, "OUTRO"),
+        ],
+    },
 }
 
 
@@ -97,6 +131,7 @@ def main() -> None:
 
     cfg = SONGS[config_name]
     BPM = float(cfg["bpm"])
+    GRID_BPM = float(cfg.get("gridBpm", BPM))
     OFFSET = float(cfg["offset"])
     audio_path = Path(audio_override) if audio_override else root / cfg["audio"]
     out_path = Path(out_override) if out_override else root / cfg["out"]
@@ -111,7 +146,7 @@ def main() -> None:
     x = stereo.mean(axis=1)
     duration = len(x) / SR
 
-    beat = 60.0 / BPM
+    beat = 60.0 / GRID_BPM
     step = beat / 4.0
     frames = 1 + (len(x) - WIN) // HOP
     window = np.hanning(WIN).astype(np.float32)
@@ -169,16 +204,16 @@ def main() -> None:
     estimated_bpm = float(60.0 / lags[mask][np.argmax(ac[mask])])
     if estimated_bpm < 90:
         estimated_bpm *= 2.0  # autocorrelation often locks to the half-time pulse
-    if abs(estimated_bpm * 2.0 - BPM) / BPM < 0.06:
+    if abs(estimated_bpm * 2.0 - GRID_BPM) / GRID_BPM < 0.06:
         estimated_bpm *= 2.0  # 230 BPM tracks often autocorrelate at 115 BPM
-    elif abs(estimated_bpm - BPM * 2.0) / BPM < 0.06:
+    elif abs(estimated_bpm - GRID_BPM * 2.0) / GRID_BPM < 0.06:
         estimated_bpm *= 0.5
 
     # Downbeat phase search (used as a diagnostic; config offset is the grid).
     peaks, _ = find_peaks(flux_n, distance=int(0.08 * SR / HOP), prominence=0.9)
     onset_times = peaks / (SR / HOP)
     best_offset, best_score = 0.0, -1.0
-    grid_step = step if BPM >= 200 else beat
+    grid_step = step if GRID_BPM >= 200 else beat
     for cand in np.arange(0.0, grid_step, 0.001):
         err = np.abs(((onset_times - cand + grid_step / 2) % grid_step) - grid_step / 2)
         score = float(np.exp(-((err / 0.018) ** 2)).sum())
@@ -320,16 +355,21 @@ def main() -> None:
                 "energy": round(clamp(energy, 0.0, 1.0), 2),
             })
 
+    song_meta = {
+        "title": cfg["title"],
+        "subtitle": cfg["subtitle"],
+        "artist": cfg["artist"],
+        "bpm": BPM,
+    }
+    if "gridBpm" in cfg:
+        song_meta["gridBpm"] = GRID_BPM
+    song_meta.update({
+        "offset": OFFSET,
+        "duration": round(duration, 3),
+        "audio": cfg["audio"],
+    })
     data = {
-        "song": {
-            "title": cfg["title"],
-            "subtitle": cfg["subtitle"],
-            "artist": cfg["artist"],
-            "bpm": BPM,
-            "offset": OFFSET,
-            "duration": round(duration, 3),
-            "audio": cfg["audio"],
-        },
+        "song": song_meta,
         "analysis": {
             "estimatedBpm": round(estimated_bpm, 2),
             "phaseOffset": round(best_offset, 4),
