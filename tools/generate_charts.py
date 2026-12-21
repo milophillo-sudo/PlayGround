@@ -2351,32 +2351,27 @@ def validate_rip_me_apart(diff: str, chart: dict, analysis: dict) -> None:
     if patterns.get("wide_events", 0) != sum(1 for n in notes if n["type"] in ("swipeL", "swipeR", "beam")):
         raise ValueError(f"{diff}: wide event diagnostics mismatch")
 
-# ── BPM=RT: 1962 BPM display, 188 BPM audio grid, IN-only LV 60 ─────────
+# ── BPM=RT: 1962 BPM display, 245.25 BPM audio grid, IN-only LV 60 ───────
 # The track metadata (and HUD/menu readout) shows the requested 1962 BPM.
-# The actual audio runs on a 188 BPM pulse, so the chart is generated on the
-# analysis' 188 BPM 16th grid (stepDuration ≈ 79.8 ms).  The level 60 chart is
-# deliberately relaxed at first -- sparse taps and melody holds during the
-# intro -- then ramps through builds/breaks into speedcore bursts and dense
-# stream/chord climaxes.
+# The supplied "Uncut Edition" audio sits on a 245.25 BPM pulse (1962 / 8),
+# so the chart is generated on the analysis' 245.25 BPM 16th grid
+# (stepDuration ≈ 61.2 ms).  The level 60 chart is deliberately relaxed at
+# first -- sparse taps and melody holds during the intro -- then ramps
+# through builds/breaks into speedcore bursts and dense stream/stamina
+# climaxes.  Note density follows the shorter bar so the chart keeps the
+# original difficulty pacing instead of becoming 30% faster by accident.
 BPM_RT_PLAN = [
-    (0, 18, "INTRO", "relaxed"),
-    (18, 26, "VERSE", "gentle"),
-    (26, 38, "BUILD", "build"),
-    (38, 42, "BREAK", "calm"),
-    (42, 50, "DROP I", "drop_a"),
-    (50, 66, "DROP II", "drop_b"),
-    (66, 76, "BREAK II", "calm_long"),
-    (76, 84, "DROP III", "drop_a"),
-    (84, 100, "VOID", "void"),
-    (100, 116, "DROP IV", "drop_max"),
-    (116, 128, "BRIDGE", "bridge"),
-    (128, 136, "DROP V", "drop_b"),
-    (136, 138, "RISE", "rise"),
-    (138, 153, "CLIMAX", "climax"),
-    (153, 168, "VERSE II", "mid"),
-    (168, 169, "BREAK III", "calm"),
-    (169, 185, "FINAL", "drop_a"),
-    (185, 201, "OUTRO", "outro"),
+    (0, 16, "INTRO", "relaxed"),
+    (16, 56, "VERSE I", "gentle"),
+    (56, 80, "DROP I", "drop_a"),
+    (80, 112, "BREAK I", "calm_long"),
+    (112, 128, "BUILD I", "build"),
+    (128, 165, "DROP II", "drop_b"),
+    (165, 176, "DROP III", "drop_max"),
+    (176, 195, "VERSE II", "mid"),
+    (195, 204, "BREAKDOWN", "calm_long"),
+    (204, 218, "VERSE III", "gentle"),
+    (218, 233, "OUTRO", "outro"),
 ]
 
 # Per-section hold rules: (minimum melodic phrase length, keep probability,
@@ -2421,7 +2416,7 @@ def build_bpm_rt(cfg: dict, analysis: dict) -> dict:
     kicks = steps.get("kick") or []
     snares = steps.get("snare") or []
     melodies = analysis.get("analysis", {}).get("melodyNotes") or []
-    min_lane_gap = 0.074  # just under a 16th at 188 BPM; 32nds need 3-lane spacing
+    min_lane_gap = step * 0.9  # just under a 16th at 245.25 BPM (~61.2 ms)
 
     def bar_time(bar: int, slot: float = 0.0) -> float:
         return offset + (bar * 16.0 + slot) * step
@@ -2625,7 +2620,8 @@ def build_bpm_rt(cfg: dict, analysis: dict) -> dict:
             }
             if not base_lanes:
                 continue
-            need = max(0, size - len(base_lanes))
+            stack_now = sum(1 for n in raw if abs(n["t"] - t) < 1e-4)
+            need = max(0, size - stack_now)
             if need <= 0:
                 continue
             base = next(iter(base_lanes))
@@ -2649,8 +2645,6 @@ def build_bpm_rt(cfg: dict, analysis: dict) -> dict:
 
     for b0, b1, _name, kind in BPM_RT_PLAN:
         for bar in range(b0, b1):
-            if bar > 200:
-                break
             i = bar - b0
             if kind == "relaxed":
                 if bar == 0:
@@ -2689,10 +2683,10 @@ def build_bpm_rt(cfg: dict, analysis: dict) -> dict:
                     add_slots(bar, slots, "flow", "stream")
                     add_accent_chords(bar, beat_slots, 1 if i >= 2 else 0, 2)
                 elif i < 8:
-                    add_slots(bar, uniform_slots(16), "flow", "stream")
+                    add_slots(bar, uniform_slots(12), "flow", "stream")
                     add_accent_chords(bar, eighth_slots, 2 if i % 2 else 1, 2)
                 else:
-                    slots = uniform_slots(24)
+                    slots = uniform_slots(16)
                     style = "stair" if i % 2 else "flow"
                     add_slots(bar, slots, style, "staircase" if style == "stair" else "stamina")
                     add_accent_chords(bar, beat_slots, 2, 2 if i % 3 else 3)
@@ -2708,54 +2702,55 @@ def build_bpm_rt(cfg: dict, analysis: dict) -> dict:
             elif kind == "drop_a":
                 m = i % 8
                 if m == 0:
-                    add_slots(bar, uniform_slots(16), "flow", "stream")
+                    add_slots(bar, uniform_slots(12), "flow", "stream")
                     add_accent_chords(bar, beat_slots, 2, 2)
                 elif m == 1:
-                    add_slots(bar, uniform_slots(16), "stair", "staircase")
+                    add_slots(bar, uniform_slots(12), "stair", "staircase")
                     add_accent_chords(bar, [4.0, 12.0], 2, 2)
                 elif m == 2:
-                    add_slots(bar, uniform_slots(16), "flow", "stream")
+                    add_slots(bar, uniform_slots(12), "flow", "stream")
                     add_accent_chords(bar, [0.0, 8.0], 2, 3)
                 elif m == 3:
-                    slots = [float(k) for k in range(8)] + [8.0 + k * 0.5 for k in range(16)]
+                    # 16th run, a short 32nd speed burst, then a 16th pickup.
+                    slots = [float(k) for k in range(8)] + [8.0 + k for k in range(4)] + [12.0 + k * 0.5 for k in range(8)]
                     add_slots(bar, slots, "flow", "stamina")
                     add_accent_chords(bar, beat_slots, 2, 2)
                 elif m == 4:
-                    add_slots(bar, uniform_slots(24), "flow", "stamina")
+                    add_slots(bar, uniform_slots(16), "flow", "stamina")
                     add_accent_chords(bar, beat_slots, 1, 2)
                 elif m == 5:
-                    add_slots(bar, uniform_slots(16), "flow", "stream")
+                    add_slots(bar, uniform_slots(12), "flow", "stream")
                     add_accent_chords(bar, beat_slots, 3, 2)
                 elif m == 6:
-                    add_slots(bar, uniform_slots(24), "stair", "staircase")
+                    add_slots(bar, uniform_slots(16), "stair", "staircase")
                     add_accent_chords(bar, [0.0, 8.0], 1, 2)
                 else:
-                    add_slots(bar, uniform_slots(16), "flow", "stream")
+                    add_slots(bar, uniform_slots(12), "flow", "stream")
                     add_accent_chords(bar, eighth_slots, 3, 2)
             elif kind == "drop_b":
                 m = i % 8
                 if m in (0, 3):
-                    add_slots(bar, uniform_slots(24), "flow", "stamina")
+                    add_slots(bar, uniform_slots(20), "flow", "stamina")
                     add_accent_chords(bar, beat_slots, 2 if m == 0 else 3, 2)
                 elif m in (1, 5):
-                    add_slots(bar, uniform_slots(24), "stair", "staircase")
+                    add_slots(bar, uniform_slots(16), "stair", "staircase")
                     add_accent_chords(bar, beat_slots, 2, 2)
                 elif m == 2:
                     slots = []
                     for b in range(4):
                         base = b * 4.0
-                        slots += [base + 0.0, base + 0.5, base + 1.0, base + 2.0, base + 2.5, base + 3.0]
+                        slots += [base + 0.0, base + 0.5, base + 2.0, base + 2.5]
                     add_slots(bar, slots, "flow", "stamina")
                     add_accent_chords(bar, beat_slots, 2, 2)
                 elif m == 4:
-                    slots = [k * 0.5 for k in range(8)] + [float(k) for k in range(4, 16)]
+                    slots = [k * 0.5 for k in range(4)] + [float(k) for k in range(2, 16)]
                     add_slots(bar, slots, "flow", "speed")
                     add_accent_chords(bar, [4.0, 8.0, 12.0], 2, 2)
                 elif m == 6:
-                    add_slots(bar, uniform_slots(16), "flow", "stream")
+                    add_slots(bar, uniform_slots(12), "flow", "stream")
                     add_accent_chords(bar, beat_slots, 4, 2)
                 else:
-                    add_slots(bar, uniform_slots(24), "flow", "stamina")
+                    add_slots(bar, uniform_slots(16), "flow", "stamina")
                     add_accent_chords(bar, eighth_slots, 3, 2)
             elif kind == "void":
                 rhythm = [
@@ -2768,32 +2763,32 @@ def build_bpm_rt(cfg: dict, analysis: dict) -> dict:
             elif kind == "drop_max":
                 m = i % 8
                 if m in (0, 4):
-                    add_slots(bar, uniform_slots(32), "flow", "speed")
+                    add_slots(bar, uniform_slots(24), "flow", "speed")
                     add_accent_chords(bar, beat_slots, 3 if m == 0 else 2, 2)
                 elif m in (1, 5):
-                    add_slots(bar, uniform_slots(24), "flow", "stamina")
+                    add_slots(bar, uniform_slots(16), "flow", "stamina")
                     add_accent_chords(bar, beat_slots, 4 if m == 1 else 3, 3)
                 elif m == 2:
                     slots = []
                     for beat in range(4):
                         base = beat * 4.0
                         if beat % 2 == 0:
-                            slots += [base + k * 0.5 for k in range(8)]
+                            slots += [base + k * (4.0 / 6.0) for k in range(6)]
                         else:
                             slots += [base + k for k in range(4)]
                     add_slots(bar, slots, "flow", "stamina")
                     add_accent_chords(bar, beat_slots, 2, 2)
                 elif m == 3:
-                    add_slots(bar, uniform_slots(24), "stair", "staircase")
+                    add_slots(bar, uniform_slots(16), "stair", "staircase")
                     add_accent_chords(bar, beat_slots, 3, 2)
                 elif m == 6:
-                    add_slots(bar, uniform_slots(32), "stair", "staircase")
+                    add_slots(bar, uniform_slots(24), "stair", "staircase")
                     add_accent_chords(bar, beat_slots, 2, 2)
                 else:
-                    # Four-beat lane jacks with a shifted partner on beat starts.
+                    # Four-beat lane triples with a shifted partner on beat starts.
                     jack_lanes = [0, 2, 1, 3] if (bar // 8) % 2 == 0 else [3, 1, 2, 0]
                     for beat, lane in enumerate(jack_lanes):
-                        for k in range(4):
+                        for k in range(3):
                             add_tap(bar_time(bar, beat * 4.0 + k), lane, "jack")
                         t = round(bar_time(bar, beat * 4.0), 4)
                         add_accent_chords(bar, [beat * 4.0], 1, 2)
@@ -2801,7 +2796,7 @@ def build_bpm_rt(cfg: dict, analysis: dict) -> dict:
                 rhythm = [
                     ([0.0, 4.0, 8.0, 12.0], "sparse"),
                     ([0.0, 2.0, 4.0, 6.0, 8.0, 10.0, 12.0, 14.0], "stream"),
-                    (uniform_slots(12), "staircase"),
+                    (uniform_slots(8), "staircase"),
                     ([0.0, 1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0, 12.0], "stream"),
                 ][i % 4]
                 style = "stair" if rhythm[1] == "staircase" else "flow"
@@ -2816,54 +2811,54 @@ def build_bpm_rt(cfg: dict, analysis: dict) -> dict:
                 if i == 0:
                     add_slots(bar, [0.0, 8.0], "flow", "sparse")
                 else:
-                    add_slots(bar, uniform_slots(16), "flow", "stream")
+                    add_slots(bar, uniform_slots(12), "flow", "stream")
                     add_accent_chords(bar, [0.0, 4.0, 8.0, 12.0], 3, 2)
             elif kind == "climax":
                 m = i % 5
                 if m in (0, 4):
-                    add_slots(bar, uniform_slots(32), "flow", "speed")
+                    add_slots(bar, uniform_slots(24), "flow", "speed")
                     add_accent_chords(bar, beat_slots, 2 if m == 0 else 3, 2)
                 elif m == 1:
-                    add_slots(bar, uniform_slots(24), "stair", "staircase")
+                    add_slots(bar, uniform_slots(16), "stair", "staircase")
                     add_accent_chords(bar, beat_slots, 4, 2)
                 elif m == 2:
                     slots = []
                     for beat in range(4):
                         base = beat * 4.0
                         if beat % 2 == 0:
-                            slots += [base + k * 0.5 for k in range(8)]
+                            slots += [base + k * (4.0 / 6.0) for k in range(6)]
                         else:
                             slots += [base + k for k in range(4)]
                     add_slots(bar, slots, "stair", "speed")
                     add_accent_chords(bar, [0.0, 8.0], 2, 2)
                 elif m == 3:
-                    add_slots(bar, uniform_slots(24), "flow", "stamina")
+                    add_slots(bar, uniform_slots(16), "flow", "stamina")
                     add_accent_chords(bar, beat_slots, 4, 3)
                 else:
-                    add_slots(bar, uniform_slots(16), "flow", "stream")
+                    add_slots(bar, uniform_slots(12), "flow", "stream")
                     add_accent_chords(bar, eighth_slots, 4, 2)
             elif kind == "mid":
                 m = i % 5
                 if m == 0:
-                    add_slots(bar, uniform_slots(12), "flow", "stream")
+                    add_slots(bar, uniform_slots(8), "flow", "stream")
                     add_accent_chords(bar, [0.0, 8.0], 2, 2)
                 elif m == 1:
-                    slots = [float(k) for k in range(8)] + [8.0, 10.0, 12.0, 14.0]
+                    slots = [float(k) for k in range(4)] + [4.0, 6.0, 8.0, 10.0, 12.0, 14.0]
                     add_slots(bar, slots, "flow", "stream")
                 elif m == 2:
                     add_slots(bar, uniform_slots(8), "flow", "stream")
                 elif m == 3:
-                    add_slots(bar, uniform_slots(12), "stair", "staircase")
+                    add_slots(bar, uniform_slots(8), "stair", "staircase")
                 else:
-                    add_slots(bar, uniform_slots(16), "flow", "stream")
+                    add_slots(bar, uniform_slots(12), "flow", "stream")
                     add_accent_chords(bar, [0.0, 4.0], 1, 2)
             elif kind == "outro":
                 if i < 4:
                     rhythm = [
-                        ([0.0, 2.0, 4.0, 6.0, 8.0, 10.0, 12.0, 14.0], "stream"),
-                        ([0.0, 4.0, 12.0], "sparse"),
-                        ([0.0, 2.0, 4.0, 6.0, 8.0, 10.0, 12.0, 14.0], "stream"),
                         ([0.0, 4.0, 8.0, 12.0], "sparse"),
+                        ([0.0, 8.0], "sparse"),
+                        ([0.0, 4.0, 8.0, 12.0], "sparse"),
+                        ([0.0, 8.0], "sparse"),
                     ][i]
                     add_slots(bar, rhythm[0], "flow", rhythm[1])
                 elif i < 10:
@@ -2982,8 +2977,8 @@ def validate_bpm_rt(chart: dict, analysis: dict) -> None:
         raise ValueError("BPM=RT chart must be IN LV.60")
     if int(chart.get("lanes", 0)) != 4:
         raise ValueError("BPM=RT chart must be 4K")
-    if analysis["song"].get("bpm") != 1962.0 or analysis["song"].get("gridBpm") != 188.0:
-        raise ValueError("BPM=RT metadata must keep display 1962 BPM and 188 BPM grid")
+    if analysis["song"].get("bpm") != 1962.0 or analysis["song"].get("gridBpm") != 245.25:
+        raise ValueError("BPM=RT metadata must keep display 1962 BPM and 245.25 BPM grid")
     if not notes:
         raise ValueError("BPM=RT chart has no notes")
     if notes != sorted(notes, key=lambda n: (n["t"], n["lane"], n["type"])):
@@ -3020,7 +3015,7 @@ def validate_bpm_rt(chart: dict, analysis: dict) -> None:
     for lane, times in by_lane.items():
         times.sort()
         for a, b in zip(times, times[1:]):
-            if b - a < 0.074 - 1e-4:
+            if b - a < step * 0.9 - 2e-4:
                 raise ValueError(f"BPM=RT same-lane taps too close at {a:.3f}/{b:.3f} lane {lane}")
         for t in times:
             for h0, h1 in held[lane]:
@@ -3035,20 +3030,20 @@ def validate_bpm_rt(chart: dict, analysis: dict) -> None:
         if size > 3:
             raise ValueError(f"BPM=RT {size}-note stack at {t:.3f}s")
 
-    # Calm introductory joke: sparse lanes for the first 18 bars, then much
+    # Calm opening joke: sparse lanes for the first 16 bars, then much
     # denser sections (drops / climax) once the track opens up.
-    intro_end = offset + 18 * bar_len
+    intro_end = offset + 16 * bar_len
     intro_notes = [n for n in notes if n["t"] < intro_end]
-    drop_notes = [n for n in notes if offset + 100 * bar_len <= n["t"] < offset + 116 * bar_len]
-    intro_per_bar = len(intro_notes) / 18.0
-    drop_per_bar = len(drop_notes) / 16.0
+    drop_notes = [n for n in notes if offset + 128 * bar_len <= n["t"] < offset + 176 * bar_len]
+    intro_per_bar = len(intro_notes) / 16.0
+    drop_per_bar = len(drop_notes) / 48.0
     if intro_per_bar > 6.5:
         raise ValueError(f"BPM=RT intro is not relaxed enough: {intro_per_bar:.2f} notes/bar")
     if drop_per_bar < intro_per_bar * 3.5:
         raise ValueError(
             f"BPM=RT later intensity does not ramp enough: intro {intro_per_bar:.2f} vs drop {drop_per_bar:.2f}"
         )
-    if len(notes) < 2500:
+    if len(notes) < 1900:
         raise ValueError(f"BPM=RT level 60 chart unexpectedly tiny: {len(notes)} notes")
 
 

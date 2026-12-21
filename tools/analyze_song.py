@@ -82,22 +82,20 @@ SONGS = {
     },
     "bpm_rt": {
         # The track's display metadata is the requested 1962 BPM; the supplied
-        # audio itself sits on a 188 BPM beat grid, which is what the analysis
-        # and chart must lock onto.
+        # audio is the real "Uncut Edition" and sits on a 245.25 BPM beat grid
+        # (exactly 1962 / 8), which is what the analysis and chart lock onto.
         "bpm": 1962.0,
-        "gridBpm": 188.0,
-        "offset": 0.053,
+        "gridBpm": 245.25,
+        "offset": 0.015,
         "title": "BPM=RT",
         "subtitle": "Speedcore",
         "artist": "t+pazolite",
         "audio": "assets/audio/bpm-rt.mp3",
         "out": "assets/charts/bpm_rt_analysis.json",
         "section_bounds": [
-            (0, "INTRO"), (18, "VERSE"), (26, "BUILD"), (38, "BREAK"),
-            (42, "DROP I"), (50, "DROP II"), (66, "BREAK II"), (76, "DROP III"),
-            (84, "VOID"), (100, "DROP IV"), (120, "BRIDGE"), (128, "DROP V"),
-            (136, "RISE"), (137, "CLIMAX"), (153, "VERSE II"), (168, "BREAK III"),
-            (169, "FINAL"), (185, "OUTRO"),
+            (0, "INTRO"), (16, "VERSE I"), (56, "DROP I"), (80, "BREAK I"),
+            (112, "BUILD I"), (128, "DROP II"), (165, "DROP III"), (176, "VERSE II"),
+            (195, "BREAKDOWN"), (202, "VERSE III"), (219, "OUTRO"), (233, "FADE"),
         ],
     },
 }
