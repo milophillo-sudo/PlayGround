@@ -295,6 +295,9 @@ export class Game {
     this.noteSpeed = Math.min(2, Math.max(0.5, Number(settings.noteSpeed) || 1));
     if (this.chart) this.approach = (APPROACH[this.diff] || APPROACH.HD) / this.noteSpeed;
     this.audio.setVolume((Number(settings.volume) || 0) / 100);
+    const auto = !!settings.autoPlay;
+    this.wantAuto = auto;
+    this.autoPlay = auto;
   }
 
   setBot(on) {

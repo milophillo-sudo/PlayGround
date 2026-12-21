@@ -37,7 +37,7 @@ export class UI {
     this.chart = this.songData.charts[this.difficulty];
     this._songDiff = readJSON('astral-rhythm-song-diff-v1', {});
     this.best = readJSON(BEST_KEY, {});
-    this.settings = Object.assign({ offset: 0, volume: 80, noteSpeed: 1 }, readJSON(SETTINGS_KEY, {}));
+    this.settings = Object.assign({ offset: 0, volume: 80, noteSpeed: 1, autoPlay: false }, readJSON(SETTINGS_KEY, {}));
     this._cache = {};
     this._judgeTimer = null;
     this._resultAnim = 0;
@@ -62,6 +62,7 @@ export class UI {
       readoutSwipes: $('readout-swipes'), readoutBeams: $('readout-beams'),
       noteSpeed: $('note-speed'), noteSpeedVal: $('note-speed-val'),
       offset: $('offset'), offsetVal: $('offset-val'), volume: $('volume'), volumeVal: $('volume-val'),
+      autoPlay: $('auto-play'), autoPlayVal: $('auto-play-val'), autoPlayRow: $('auto-play-row'),
       menuClock: $('menu-clock'),
       score: $('score'), accuracy: $('accuracy'), progress: $('song-progress'),
       comboWrap: $('combo-wrap'), combo: $('combo'),
@@ -327,6 +328,11 @@ export class UI {
       this._applySettingsToInputs();
       this.cb.settings?.(this.settings);
     });
+    this.e.autoPlay?.addEventListener('change', () => {
+      this.settings.autoPlay = !!this.e.autoPlay.checked;
+      this._applySettingsToInputs();
+      this.cb.settings?.(this.settings);
+    });
     // Button sound feedback for static controls.
     document.querySelectorAll('button').forEach((b) => {
       if (!b.dataset.dynamicBound) b.addEventListener('pointerenter', () => this.cb.hover?.());
@@ -342,6 +348,14 @@ export class UI {
     this.e.offsetVal.textContent = `${this.settings.offset > 0 ? '+' : ''}${this.settings.offset} ms`;
     this.e.volume.value = String(this.settings.volume);
     this.e.volumeVal.textContent = `${this.settings.volume}%`;
+    const auto = !!this.settings.autoPlay;
+    this.settings.autoPlay = auto;
+    if (this.e.autoPlay) {
+      this.e.autoPlay.checked = auto;
+      this.e.autoPlay.setAttribute('aria-checked', auto ? 'true' : 'false');
+    }
+    if (this.e.autoPlayVal) this.e.autoPlayVal.textContent = auto ? 'ON' : 'OFF';
+    this.e.autoPlayRow?.classList.toggle('on', auto);
   }
 
   saveSettings() {
@@ -476,7 +490,7 @@ export class UI {
     const c = this.chart;
     const s = this.songData.song;
     this.e.hudTrackTitle.textContent = String(s.title || '').toUpperCase();
-    this.e.hudDiff.textContent = `${this.difficulty} ${String(c.level).padStart(2, '0')}`;
+    this.e.hudDiff.textContent = `${this.difficulty} ${String(c.level).padStart(2, '0')}${this.settings.autoPlay ? ' · AUTO' : ''}`;
     this.e.hudBpm.textContent = `${Math.round(s.bpm)} BPM`;
     this.e.hudTip.classList.remove('fade');
     this.e.judgePop.className = 'judge-pop';
