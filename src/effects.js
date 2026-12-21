@@ -45,6 +45,8 @@ export class Effects {
     this.streaks = [];
     this.laneFlashes = [0, 0, 0, 0, 0];
     this.lineFlashValue = 0;
+    this.links = [];
+    this.swipeArrows = [];
     this._drawn = false;
     this.w = 1;
     this.h = 1;
@@ -481,6 +483,40 @@ export class Effects {
     this.lineFlashValue = Math.max(this.lineFlashValue, strength);
   }
 
+  /**
+   * Golden link connecting the receptors of a simultaneous-hit group.
+   * @param {number[]} xs world-space lane x positions, left to right
+   */
+  goldLink(xs, opts = {}) {
+    if (!Array.isArray(xs) || xs.length < 2) return;
+    const sorted = [...xs].sort((a, b) => a - b);
+    if (this.links.length >= 6) this.links.shift();
+    const life = opts.life ?? 0.5;
+    this.links.push({
+      xs: sorted, life, maxLife: life, elapsed: 0,
+      color: opts.color || '#ffd76a',
+    });
+    for (const x of sorted) {
+      this.burst(x, HIT_Y, HIT_Z, '#ffd76a', 9, { speed: 3.2, gravity: 1.6 });
+      this.star(x, HIT_Y, HIT_Z, '#ffe89a', 0.48, 0.38, { spin: 3.4, opacity: 0.92 });
+    }
+    this.star(0, HIT_Y, HIT_Z, '#fff4c2', 1.05, 0.4, { spin: -2.2, rotation: Math.PI / 4, opacity: 0.85 });
+  }
+
+  /**
+   * Large directional chevrons sweeping across the hit line.  Used for both
+   * clean swipes (pink/white) and reversed swipes (amber warning).
+   */
+  swipeBurst(dir, color = '#ffd6f8', opts = {}) {
+    const d = dir < 0 ? -1 : 1;
+    if (this.swipeArrows.length >= 6) this.swipeArrows.shift();
+    const life = opts.life ?? 0.52;
+    this.swipeArrows.push({
+      dir: d, color, wrong: !!opts.wrong,
+      life, maxLife: life, elapsed: 0,
+    });
+  }
+
   /* ── frame update ──────────────────────────────────────────────── */
   update(dt) {
     let active = false;
@@ -556,6 +592,24 @@ export class Effects {
       this.lineFlashValue = 0;
     }
 
+    w = 0;
+    for (let i = 0; i < this.links.length; i++) {
+      const l = this.links[i];
+      l.life -= dt;
+      l.elapsed += dt;
+      if (l.life > 0) { this.links[w++] = l; active = true; }
+    }
+    this.links.length = w;
+
+    w = 0;
+    for (let i = 0; i < this.swipeArrows.length; i++) {
+      const sw = this.swipeArrows[i];
+      sw.life -= dt;
+      sw.elapsed += dt;
+      if (sw.life > 0) { this.swipeArrows[w++] = sw; active = true; }
+    }
+    this.swipeArrows.length = w;
+
     if (active) {
       this._render();
       this._drawn = true;
@@ -616,6 +670,54 @@ export class Effects {
       ctx.drawImage(spr, at.x - width * 0.5, at.y - height * 0.5, width, height);
     }
 
+    // Golden links between lanes for simultaneous hits.
+    for (let i = 0; i < this.links.length; i++) {
+      const link = this.links[i];
+      const prog = 1 - link.life / link.maxLife;
+      const grow = Math.min(1, prog / 0.22);
+      const fade = Math.pow(1 - prog, 1.15);
+      const a = this._project(link.xs[0], HIT_Y, HIT_Z);
+      const b = this._project(link.xs[link.xs.length - 1], HIT_Y, HIT_Z);
+      const x0 = a.x, y0 = a.y;
+      const x1 = a.x + (b.x - a.x) * grow;
+      const y1 = a.y + (b.y - a.y) * grow;
+      const s = this._pxPerWorld(0, HIT_Y, HIT_Z);
+      const thickness = s * 0.075 * (0.75 + 0.55 * Math.sin(prog * Math.PI));
+      ctx.save();
+      ctx.lineCap = 'round';
+      ctx.globalAlpha = fade * 0.55;
+      ctx.strokeStyle = 'rgba(255, 196, 72, 0.6)';
+      ctx.lineWidth = thickness * 3.4;
+      ctx.shadowColor = '#ffca4f';
+      ctx.shadowBlur = 22;
+      ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke();
+      const grad = ctx.createLinearGradient(Math.min(x0, x1), y0, Math.max(x0, x1) + 0.01, y1);
+      grad.addColorStop(0, 'rgba(255, 224, 130, 0.35)');
+      grad.addColorStop(0.18, '#ffd978');
+      grad.addColorStop(0.5, '#ffffff');
+      grad.addColorStop(0.82, '#ffd978');
+      grad.addColorStop(1, 'rgba(255, 224, 130, 0.35)');
+      ctx.globalAlpha = fade;
+      ctx.strokeStyle = grad;
+      ctx.lineWidth = Math.max(1.4, thickness);
+      ctx.shadowBlur = 14;
+      ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke();
+      ctx.restore();
+      for (let k = 0; k < link.xs.length; k++) {
+        const span = link.xs[link.xs.length - 1] - link.xs[0] || 1;
+        const u = (link.xs[k] - link.xs[0]) / span;
+        if (u > grow + 0.001) continue;
+        const p = this._project(link.xs[k], HIT_Y, HIT_Z);
+        const size = this._pxPerWorld(link.xs[k], HIT_Y, HIT_Z) * (0.3 + 0.18 * Math.sin(prog * Math.PI));
+        ctx.save();
+        ctx.globalAlpha = fade * 0.95;
+        ctx.translate(p.x, p.y);
+        ctx.rotate(prog * 2.4 + k);
+        ctx.drawImage(this._sprite('star', '#ffe08a'), -size, -size, size * 2, size * 2);
+        ctx.restore();
+      }
+    }
+
     // Vertical light pillars (swipes).
     for (let i = 0; i < this.pillars.length; i++) {
       const p = this.pillars[i];
@@ -674,6 +776,50 @@ export class Effects {
       ctx.restore();
     }
 
+    // Sweeping directional swipe chevrons.
+    for (let i = 0; i < this.swipeArrows.length; i++) {
+      const sw = this.swipeArrows[i];
+      const prog = 1 - sw.life / sw.maxLife;
+      const appear = Math.min(1, prog / 0.08);
+      const fade = (1 - prog) * appear;
+      const a = this._project(-LANE_HALF, HIT_Y, HIT_Z);
+      const b = this._project(LANE_HALF, HIT_Y, HIT_Z);
+      const s = this._pxPerWorld(0, HIT_Y, HIT_Z);
+      const count = 5;
+      for (let k = 0; k < count; k++) {
+        const phase = (((sw.elapsed * 2.2 + k / count) % 1) + 1) % 1;
+        const u = sw.dir > 0 ? phase : 1 - phase;
+        const px = a.x + (b.x - a.x) * u;
+        const py = a.y + (b.y - a.y) * u;
+        const pulse = Math.sin(phase * Math.PI);
+        const alpha = fade * (0.28 + 0.72 * pulse) * (sw.wrong ? 1 : 0.9);
+        const size = s * (0.34 + 0.14 * pulse);
+        ctx.save();
+        ctx.translate(px, py);
+        ctx.globalAlpha = Math.max(0, alpha);
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+        ctx.strokeStyle = sw.color;
+        ctx.lineWidth = Math.max(2, size * 0.24);
+        ctx.shadowColor = sw.color;
+        ctx.shadowBlur = size * 0.85;
+        for (let layer = 0; layer < 2; layer++) {
+          const off = layer * size * 0.4 * sw.dir;
+          if (layer === 1) {
+            ctx.strokeStyle = 'rgba(255, 255, 255, 0.92)';
+            ctx.lineWidth = Math.max(1, size * 0.11);
+            ctx.shadowBlur = 0;
+          }
+          ctx.beginPath();
+          ctx.moveTo(off - sw.dir * size * 0.3, -size * 0.6);
+          ctx.lineTo(off + sw.dir * size * 0.3, 0);
+          ctx.lineTo(off - sw.dir * size * 0.3, size * 0.6);
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
+    }
+
     // Spark particles (dots and spinning crystal shards).
     for (let i = 0; i < MAX_PARTICLES; i++) {
       const p = this.particles[i];
@@ -708,6 +854,8 @@ export class Effects {
     this.streaks.length = 0;
     this.laneFlashes.fill(0);
     this.lineFlashValue = 0;
+    this.links.length = 0;
+    this.swipeArrows.length = 0;
     this._clear();
     this._drawn = false;
   }

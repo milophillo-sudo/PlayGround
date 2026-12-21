@@ -1,4 +1,6 @@
 import { LANE_COLORS } from './textures.js';
+import { paintRankEmblem, rankPalette, GRADE_TO_RANK } from './rank.js';
+import { RESULT_MUSIC_VARIANTS } from './audio.js';
 
 const BEST_KEY = 'astral-rhythm-best-v1';
 const SETTINGS_KEY = 'astral-rhythm-settings-v1';
@@ -45,6 +47,11 @@ export class UI {
     this._celebrateTimer = null;
     this._celebration = null;
     this._songLoading = false;
+    this._rankInfo = { rank: 0, value: -1, pct: -1, state: '' };
+    this._rankUpTimer = null;
+    this._swipeTimer = null;
+    this._resultMusic = { kind: 'pass', index: 0 };
+    this._resultMusicSelection = { pass: 0, fail: 0 };
 
     const $ = (id) => document.getElementById(id);
     this.e = {
@@ -67,6 +74,9 @@ export class UI {
       score: $('score'), accuracy: $('accuracy'), progress: $('song-progress'),
       comboWrap: $('combo-wrap'), combo: $('combo'),
       gaugeWrap: $('gauge-wrap'), gaugeFill: $('gauge-fill'), gaugeValue: $('gauge-value'), gaugeState: $('gauge-state'),
+      rankWrap: $('rank-wrap'), hudRankEmblem: $('hud-rank-emblem'),
+      rankLabel: $('rank-label'), rankState: $('rank-state'), rankValue: $('rank-value'), rankFill: $('rank-fill'),
+      swipeFeedback: $('swipe-feedback'),
       countPerfect: $('count-perfect'), countGreat: $('count-great'), countGood: $('count-good'), countMiss: $('count-miss'),
       counterEls: {
         perfect: document.querySelector('.counter[data-grade="perfect"]'),
@@ -87,6 +97,9 @@ export class UI {
       resultKicker: $('result-kicker'), resultTrack: $('result-track'), resultScore: $('result-score'),
       resultAccuracy: $('result-accuracy'), resultCombo: $('result-combo'), resultGauge: $('result-gauge'),
       resultGrade: $('result-grade'), gradeRing: $('grade-ring'), newBest: $('new-best'),
+      resultRankCanvas: $('result-rank-canvas'),
+      resultMusic: $('result-music'), resultMusicName: $('result-music-name'), resultMusicKind: $('result-music-kind'),
+      btnResultMusicPrev: $('btn-result-music-prev'), btnResultMusicNext: $('btn-result-music-next'),
       resultPerfect: $('result-perfect'), resultGreat: $('result-great'), resultGood: $('result-good'), resultMiss: $('result-miss'),
       btnStart: $('btn-start'), btnPause: $('btn-pause'), btnResume: $('btn-resume'),
       btnPauseRestart: $('btn-pause-restart'), btnQuit: $('btn-quit'), btnRetry: $('btn-retry'), btnResultsMenu: $('btn-results-menu'),
@@ -313,6 +326,8 @@ export class UI {
     this.e.btnQuit.addEventListener('click', () => this.cb.quit?.());
     this.e.btnRetry.addEventListener('click', () => this.cb.restart?.());
     this.e.btnResultsMenu.addEventListener('click', () => this.cb.menu?.());
+    this.e.btnResultMusicPrev?.addEventListener('click', () => this._cycleResultMusic(-1));
+    this.e.btnResultMusicNext?.addEventListener('click', () => this._cycleResultMusic(1));
     this.e.noteSpeed.addEventListener('input', () => {
       this.settings.noteSpeed = Number(this.e.noteSpeed.value);
       this._applySettingsToInputs();
@@ -377,6 +392,7 @@ export class UI {
 
   showMenu() {
     this.hideCelebration();
+    this.hideSwipeFeedback();
     this.e.menu.classList.remove('hidden');
     this.e.hud.classList.add('hidden');
     this.e.pause.classList.add('hidden');
@@ -479,6 +495,107 @@ export class UI {
     return false;
   }
 
+  /* ── result music selector ─────────────────────────────────────── */
+  _cycleResultMusic(step) {
+    const kind = this._resultMusic.kind === 'fail' ? 'fail' : 'pass';
+    const list = RESULT_MUSIC_VARIANTS[kind] || [];
+    if (!list.length) return;
+    const cur = Number(this._resultMusic.index) || 0;
+    this._resultMusicSelection[kind] = ((cur + step) % list.length + list.length) % list.length;
+    this._applyResultMusic(true);
+    this.cb.hover?.();
+  }
+
+  _applyResultMusic(play = false) {
+    const kind = this._resultMusic.kind === 'fail' ? 'fail' : 'pass';
+    const list = RESULT_MUSIC_VARIANTS[kind] || [];
+    if (!list.length) {
+      if (this.e.resultMusicName) this.e.resultMusicName.textContent = '—';
+      return;
+    }
+    let index = Number(this._resultMusicSelection[kind]) || 0;
+    index = ((index % list.length) + list.length) % list.length;
+    this._resultMusicSelection[kind] = index;
+    this._resultMusic = { kind, index };
+    const name = list[index];
+    if (this.e.resultMusicName) this.e.resultMusicName.textContent = name;
+    if (this.e.resultMusicKind) this.e.resultMusicKind.textContent = kind === 'fail' ? 'FAIL VARIANT' : 'PASS VARIANT';
+    if (this.e.resultMusic) this.e.resultMusic.dataset.kind = kind;
+    if (play) this.cb.resultMusic?.(kind, index);
+  }
+
+  /* ── rank emblem / progression ─────────────────────────────────── */
+  _updateRankHud(info, force = false) {
+    if (!info) return;
+    const rank = Math.max(1, Math.min(7, Number(info.rank) || 1));
+    const value = Math.max(0, Math.min(1, Number(info.value) || 0));
+    const pct = Math.round(value * 100);
+    const prev = this._rankInfo;
+    if (force || prev.rank !== rank) {
+      const pal = rankPalette(rank);
+      if (this.e.rankWrap) {
+        this.e.rankWrap.dataset.rank = String(rank);
+        this.e.rankWrap.style.setProperty('--rank-color', pal.primaryHex);
+        this.e.rankWrap.style.setProperty('--rank-color-2', pal.accentHex);
+        this.e.rankWrap.style.setProperty('--rank-glow', pal.glowHex);
+      }
+      paintRankEmblem(this.e.hudRankEmblem, rank, { size: 64 });
+      if (this.e.rankLabel) this.e.rankLabel.textContent = String(rank).padStart(2, '0');
+      if (this.e.rankState) this.e.rankState.textContent = info.state || '';
+      if (!force && prev.rank > 0 && rank > prev.rank) {
+        this._pulseRankUp();
+        this.cb.rankUp?.(info, prev.rank);
+      }
+    }
+    if (force || prev.pct !== pct) {
+      if (this.e.rankFill) this.e.rankFill.style.transform = `scaleX(${value.toFixed(4)})`;
+      if (this.e.rankValue) this.e.rankValue.textContent = `${pct}%`;
+    }
+    this._rankInfo = { rank, value, pct, state: info.state || '' };
+  }
+
+  _pulseRankUp() {
+    const el = this.e.rankWrap;
+    if (!el) return;
+    el.classList.remove('rank-up');
+    void el.offsetWidth;
+    el.classList.add('rank-up');
+    clearTimeout(this._rankUpTimer);
+    this._rankUpTimer = setTimeout(() => {
+      el.classList.remove('rank-up');
+      this._rankUpTimer = null;
+    }, 980);
+  }
+
+  /* ── swipe feedback ────────────────────────────────────────────── */
+  showSwipeFeedback(kind, dir = 1) {
+    const el = this.e.swipeFeedback;
+    if (!el) return;
+    const wrong = kind === 'wrong';
+    const d = dir < 0 ? -1 : 1;
+    const glyph = d < 0 ? '‹' : '›';
+    const arrows = glyph.repeat(wrong ? 3 : 4);
+    el.innerHTML = `<span class="swipe-arrows" aria-hidden="true">${arrows}</span><b>${wrong ? 'WRONG WAY' : 'SWIPE'}</b>`;
+    el.className = `swipe-feedback ${wrong ? 'wrong' : 'ok'} ${d < 0 ? 'dir-left' : 'dir-right'}`;
+    void el.offsetWidth;
+    el.classList.add('show');
+    clearTimeout(this._swipeTimer);
+    this._swipeTimer = setTimeout(() => {
+      el.classList.remove('show');
+      this._swipeTimer = null;
+    }, wrong ? 620 : 430);
+  }
+
+  hideSwipeFeedback() {
+    clearTimeout(this._swipeTimer);
+    this._swipeTimer = null;
+    const el = this.e.swipeFeedback;
+    if (el) {
+      el.className = 'swipe-feedback';
+      el.innerHTML = '';
+    }
+  }
+
   /* ── HUD ───────────────────────────────────────────────────────── */
   showHud() {
     this._cache = {};
@@ -487,6 +604,7 @@ export class UI {
     this.e.pause.classList.add('hidden');
     this.e.hud.classList.remove('hidden');
     this.hideCelebration();
+    this.hideSwipeFeedback();
     const c = this.chart;
     const s = this.songData.song;
     this.e.hudTrackTitle.textContent = String(s.title || '').toUpperCase();
@@ -505,6 +623,9 @@ export class UI {
     this.e.progress.style.transform = 'scaleX(0)';
     this.e.gaugeWrap.classList.remove('danger');
     this.e.keyHints.forEach((k) => k.classList.remove('on'));
+    this._rankInfo = { rank: 0, value: -1, pct: -1, state: '' };
+    this.e.rankWrap?.classList.remove('rank-up');
+    this._updateRankHud({ rank: 1, grade: 'D', state: 'SYNC', value: 0 }, true);
     this._cache.counts = { PERFECT: 0, GREAT: 0, GOOD: 0, MISS: 0 };
   }
 
@@ -556,6 +677,8 @@ export class UI {
         }
       }
     }
+    // Live rank emblem + progress gauge (animated rank-ups).
+    if (typeof g.getRankInfo === 'function') this._updateRankHud(g.getRankInfo());
     // Fade the tutorial tip after some progress.
     if (!c.tipFaded && g.songTime > 16) {
       c.tipFaded = true;
@@ -563,20 +686,23 @@ export class UI {
     }
   }
 
-  showJudgement(grade, deltaMs, combo) {
+  showJudgement(grade, deltaMs, combo, opts = {}) {
     const pop = this.e.judgePop;
     const cls = grade.toLowerCase();
+    const wrongWay = !!opts.wrongWay;
     pop.className = 'judge-pop';
     pop.style.animation = 'none';
     void pop.offsetWidth;
     pop.style.animation = '';
     this.e.judgeText.textContent = grade;
     let sub = '';
-    if (grade === 'MISS') sub = 'SIGNAL LOST';
+    if (wrongWay) sub = 'WRONG WAY';
+    else if (grade === 'MISS') sub = 'SIGNAL LOST';
     else if (Math.abs(deltaMs) < 14) sub = 'SYNC';
     else sub = `${deltaMs > 0 ? 'LATE' : 'EARLY'} ${deltaMs > 0 ? '+' : '−'}${Math.abs(Math.round(deltaMs))} ms`;
     this.e.judgeSub.textContent = sub;
     pop.classList.add('show', cls);
+    if (wrongWay) pop.classList.add('wrong');
     // Restart counter/combo pops.
     if (combo > 0) {
       this.e.comboWrap.classList.remove('pop');
@@ -719,6 +845,7 @@ export class UI {
   showResults(g, info) {
     const { failed, grade, newBest, outcome } = info;
     this.hideCelebration();
+    this.hideSwipeFeedback();
     cancelAnimationFrame(this._resultAnim);
     this.e.failed.classList.add('hidden');
     document.body.classList.remove('failing');
@@ -740,10 +867,19 @@ export class UI {
     this.e.resultGood.textContent = g.counts.GOOD;
     this.e.resultMiss.textContent = g.counts.MISS;
     this.e.resultGrade.textContent = grade;
-    const color = failed ? GRADE_COLORS.F : (GRADE_COLORS[grade] || '#9efcff');
+    const rank = failed ? 0 : (GRADE_TO_RANK[grade] ?? 1);
+    const palette = rankPalette(rank);
+    const color = failed ? GRADE_COLORS.F : (GRADE_COLORS[grade] || palette.primaryHex);
+    this.e.gradeRing.dataset.rank = String(rank);
     this.e.gradeRing.style.setProperty('--grade', color);
-    this.e.gradeRing.style.setProperty('--accent-rgb', this._hexToRgb(color).r + ',' + this._hexToRgb(color).g + ',' + this._hexToRgb(color).b);
+    const rgb = this._hexToRgb(color);
+    this.e.gradeRing.style.setProperty('--accent-rgb', `${rgb.r}, ${rgb.g}, ${rgb.b}`);
+    paintRankEmblem(this.e.resultRankCanvas, rank, { size: 256, failed });
     this.e.newBest.classList.toggle('hidden', !newBest);
+
+    // Result music: pick the pass/fail bank and resume the saved variant.
+    this._resultMusic.kind = failed ? 'fail' : 'pass';
+    this._applyResultMusic(true);
 
     this.e.results.classList.remove('hidden');
     // Re-trigger card animation.
@@ -774,6 +910,7 @@ export class UI {
     this.hidePause();
     this.hideResults();
     this.hideCelebration();
+    this.hideSwipeFeedback();
     this.e.fxRed.style.opacity = '0';
   }
 }

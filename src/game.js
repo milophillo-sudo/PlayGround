@@ -1,4 +1,4 @@
-import { LANE_X, LANE_COUNT, HIT_Y, HIT_Z } from './scene.js';
+import { LANE_X, LANE_COUNT, LANE_HALF, HIT_Y, HIT_Z } from './scene.js';
 import { LANE_COLORS } from './textures.js';
 
 const KEY_MAPS = {
@@ -17,8 +17,26 @@ const MISS_PENALTY = { EZ: 7, NM: 9, HD: 11, IN: 13 };
 const HIT_GAIN = { PERFECT: 1.5, GREAT: 1.0, GOOD: 0.5 };
 const GRADE_FACTOR = { PERFECT: 1, GREAT: 0.72, GOOD: 0.4, MISS: 0 };
 const START_HEALTH = 65;
+const SWIPE_PENDING_MS = 140;
+const SIM_WINDOW_S = 0.012;
+const LINK_WINDOW_S = 0.18;
+
+// Live rank thresholds use the same accuracy boundaries as final grading.
+// During a run, `earned / totalWeight` smoothly accounts for both timing
+// quality and how much of the chart has been played, so the emblem climbs
+// from rank 01 to 07 as the performance locks in.
+const RANK_TIERS = [
+  { rank: 7, min: 0.99, grade: 'SSS', state: 'SINGULARITY' },
+  { rank: 6, min: 0.97, grade: 'SS', state: 'ECLIPSE' },
+  { rank: 5, min: 0.93, grade: 'S', state: 'ASCEND' },
+  { rank: 4, min: 0.86, grade: 'A', state: 'RESONANCE' },
+  { rank: 3, min: 0.78, grade: 'B', state: 'LOCK' },
+  { rank: 2, min: 0.68, grade: 'C', state: 'PHASE' },
+  { rank: 1, min: 0, grade: 'D', state: 'SYNC' },
+];
 
 const isWide = (n) => n.type === 'beam' || n.type === 'swipeL' || n.type === 'swipeR';
+const isSwipe = (n) => n.type === 'swipeL' || n.type === 'swipeR';
 
 export class Game {
   constructor({ scene, notes, audio, ui, data }) {
@@ -55,6 +73,8 @@ export class Game {
 
     this.keyDown = [false, false, false, false, false];
     this.activePointers = new Map();
+    this.pointerGestures = new Map();
+    this.pendingSwipes = [];
     this.audioEnded = false;
 
     // Scroll-velocity map (piecewise-constant multiplier with integrated
@@ -96,6 +116,8 @@ export class Game {
       n.judged = false; n.missed = false; n.holdActive = false; n.holdBroken = false;
       n.grade = null; n.spawned = false; n.spawnedView = false; n.view = null; n.skipView = false;
       n.earned = 0; n.ticksDone = 0; n.held = false;
+      n.pending = false; n.linkFired = false; n.wrongWay = false;
+      n.simGroup = -1; n.simPeers = null;
       if (n.type === 'hold') {
         n.weight = 1600;
         n.headShare = 0.35; n.tickShare = 0.5; n.tailShare = 0.15;
@@ -115,11 +137,32 @@ export class Game {
     this.endTime = Math.min(songDur - 0.15, this.lastNoteEnd + 3.2);
     this.beat = 60 / (song.bpm || 128);
     this.offset = song.offset || 0;
+    this._buildSimGroups();
 
     // Build the scroll-velocity timeline for this chart and hand it to the
     // note renderer. Charts without SV data stay at a steady 1.0x.
     this._buildScrollMap(chart.sv);
     this.notes.setScrollFn(this._scrollAt);
+  }
+
+  /** Group notes sharing a chart timestamp for simultaneous-hit linking. */
+  _buildSimGroups() {
+    const sorted = [...this.notesList].sort((a, b) => a.t - b.t);
+    let groupId = 0;
+    let i = 0;
+    while (i < sorted.length) {
+      let j = i + 1;
+      while (j < sorted.length && Math.abs(sorted[j].t - sorted[i].t) <= SIM_WINDOW_S) j++;
+      if (j - i > 1) {
+        const peers = sorted.slice(i, j);
+        for (const n of peers) {
+          n.simGroup = groupId;
+          n.simPeers = peers;
+        }
+        groupId++;
+      }
+      i = j;
+    }
   }
 
   _buildScrollMap(events) {
@@ -209,6 +252,8 @@ export class Game {
     this.shake = 0;
     this.keyDown.fill(false);
     this.activePointers.clear();
+    this._cancelPendingSwipes();
+    this.pointerGestures.clear();
     this.audio.reset();
     this.effects.reset();
     this.notes.setChart(this.notesList);
@@ -252,6 +297,8 @@ export class Game {
   pause() {
     if (this.state !== 'playing') return;
     this.state = 'paused';
+    this._cancelPendingSwipes();
+    this.pointerGestures.clear();
     this.audio.pause();
     this.ui.showPause(this);
   }
@@ -331,6 +378,15 @@ export class Game {
     return 'F';
   }
 
+  /** Live rank state shown by the HUD emblem and rank gauge. */
+  getRankInfo() {
+    const value = this.totalWeight > 0
+      ? Math.max(0, Math.min(1, this.earned / this.totalWeight))
+      : 0;
+    const tier = RANK_TIERS.find((t) => value >= t.min) || RANK_TIERS[RANK_TIERS.length - 1];
+    return { rank: tier.rank, grade: tier.grade, state: tier.state, value };
+  }
+
   /* ── main update ───────────────────────────────────────────────── */
   update(now, dt) {
     this.now = now;
@@ -352,6 +408,8 @@ export class Game {
       const bp = (((this.songTime - this.offset) / beat) % 1 + 1) % 1;
       scene.pulse = Math.pow(1 - bp, 5) * 0.85 + 0.15;
 
+      this._updatePendingSwipes(now);
+      if (this.state !== 'playing') return;
       this._updateHolds();
       this._updateAuto();
       this._updateMisses();
@@ -438,11 +496,37 @@ export class Game {
   _updateMisses() {
     const limit = this.windows.good / 1000;
     for (const n of this.notesList) {
-      if (n.judged) continue;
+      if (n.judged || n.pending) continue;
       if (this.songTime - n.t > limit) {
         this._judge(n, 'MISS', -999, { miss: true });
         if (this.state !== 'playing') return;
       }
+    }
+  }
+
+  /** Cancel any pending swipe gestures without judging them (pause/fail/blur). */
+  _cancelPendingSwipes(note = null) {
+    if (!this.pendingSwipes.length) return;
+    if (note) {
+      for (const entry of this.pendingSwipes) {
+        if (entry.note === note) entry.note.pending = false;
+      }
+      this.pendingSwipes = this.pendingSwipes.filter((entry) => entry.note !== note);
+      return;
+    }
+    for (const entry of this.pendingSwipes) entry.note.pending = false;
+    this.pendingSwipes.length = 0;
+  }
+
+  _updatePendingSwipes(now) {
+    if (!this.pendingSwipes.length) return;
+    const due = [];
+    for (const entry of this.pendingSwipes) {
+      if (now - entry.startedAt >= SWIPE_PENDING_MS) due.push(entry);
+    }
+    for (const entry of due) {
+      if (this.state !== 'playing') break;
+      this._resolveSwipe(entry, 0);
     }
   }
 
@@ -518,6 +602,8 @@ export class Game {
     window.addEventListener('blur', () => {
       this.keyDown.fill(false);
       this.activePointers.clear();
+      this.pointerGestures.clear();
+      this._cancelPendingSwipes();
       this._syncLaneHints();
     });
 
@@ -530,8 +616,16 @@ export class Game {
       this.audio.unlock();
       const lane = this.scene.laneFromClientX(e.clientX);
       this.activePointers.set(e.pointerId, lane);
+      this.pointerGestures.set(e.pointerId, {
+        pointerId: e.pointerId,
+        startX: e.clientX,
+        startY: e.clientY,
+        lastX: e.clientX,
+        lastY: e.clientY,
+        startAt: performance.now(),
+      });
       this._syncLaneHints();
-      this.pressLane(lane, 'pointer', e.pointerId);
+      this.pressLane(lane, 'pointer', e.pointerId, e);
     }, { passive: false });
 
     // Sliding a finger (or held mouse button) across lanes hits every lane it
@@ -540,6 +634,13 @@ export class Game {
     window.addEventListener('pointermove', (e) => {
       if (this.state !== 'playing' || !this.activePointers.has(e.pointerId)) return;
       if (e.cancelable) e.preventDefault();
+      const gesture = this.pointerGestures.get(e.pointerId);
+      if (gesture) {
+        gesture.lastX = e.clientX;
+        gesture.lastY = e.clientY;
+        this._checkSwipeDirection(e.pointerId, e.clientX - gesture.startX, e.clientY - gesture.startY);
+        if (this.state !== 'playing') return;
+      }
       const next = this.scene.laneFromClientX(e.clientX);
       const prev = this.activePointers.get(e.pointerId);
       if (next === prev) return;
@@ -551,16 +652,22 @@ export class Game {
       const step = next > prev ? 1 : -1;
       if (prev >= 0) {
         for (let lane = prev + step; lane !== next; lane += step) {
-          this.pressLane(lane, 'pointer', e.pointerId);
+          this.pressLane(lane, 'pointer', e.pointerId, e);
           if (this.state !== 'playing') return;
         }
       }
-      this.pressLane(next, 'pointer', e.pointerId);
+      this.pressLane(next, 'pointer', e.pointerId, e);
     }, { passive: false });
 
     const release = (e) => {
-      if (!this.activePointers.has(e.pointerId)) return;
+      const hadPointer = this.activePointers.has(e.pointerId);
+      const hadGesture = this.pointerGestures.has(e.pointerId);
+      if (!hadPointer && !hadGesture) return;
+      // A quick tap (or pointer cancel) resolves a pending swipe without a
+      // directional flick; it is graded by timing like a wide tap.
+      this._resolvePendingForPointer(e.pointerId, 0);
       this.activePointers.delete(e.pointerId);
+      this.pointerGestures.delete(e.pointerId);
       this._syncLaneHints();
     };
     window.addEventListener('pointerup', release);
@@ -568,7 +675,90 @@ export class Game {
     window.addEventListener('contextmenu', (e) => e.preventDefault());
   }
 
-  pressLane(lane, source = 'key', pointerId = null) {
+  _swipeThresholdPx() {
+    const { left, right } = this.scene.getLaneBounds();
+    return Math.max(18, (right - left) * 0.11);
+  }
+
+  _checkSwipeDirection(pointerId, dx, dy) {
+    if (!this.pendingSwipes.length) return;
+    const threshold = this._swipeThresholdPx();
+    if (Math.abs(dx) < threshold || Math.abs(dx) < Math.abs(dy) * 0.75) return;
+    this._resolvePendingForPointer(pointerId, dx > 0 ? 1 : -1);
+  }
+
+  _resolvePendingForPointer(pointerId, dir) {
+    if (!this.pendingSwipes.length) return;
+    const matches = this.pendingSwipes.filter((entry) => entry.pointerId === pointerId);
+    for (const entry of matches) {
+      if (this.state !== 'playing') {
+        entry.note.pending = false;
+        this.pendingSwipes = this.pendingSwipes.filter((e) => e !== entry);
+        continue;
+      }
+      this._resolveSwipe(entry, dir);
+    }
+  }
+
+  _startPendingSwipe(note, lane, pointerId, event) {
+    if (note.pending) return;
+    const deltaMs = (this.songTime - note.t) * 1000;
+    const gesture = this.pointerGestures.get(pointerId);
+    const entry = {
+      note,
+      pointerId,
+      lane,
+      deltaMs,
+      startX: event?.clientX ?? gesture?.startX ?? 0,
+      startY: event?.clientY ?? gesture?.startY ?? 0,
+      startedAt: performance.now(),
+    };
+    note.pending = true;
+    this.pendingSwipes.push(entry);
+    // If the pointer already travelled far enough while sliding across lanes,
+    // resolve the flick immediately instead of waiting for the timeout.
+    if (gesture) {
+      const dx = gesture.lastX - gesture.startX;
+      const dy = gesture.lastY - gesture.startY;
+      const threshold = this._swipeThresholdPx();
+      if (Math.abs(dx) >= threshold && Math.abs(dx) >= Math.abs(dy) * 0.75) {
+        this._resolveSwipe(entry, dx > 0 ? 1 : -1);
+      }
+    }
+  }
+
+  _resolveSwipe(entry, dir) {
+    const idx = this.pendingSwipes.indexOf(entry);
+    if (idx >= 0) this.pendingSwipes.splice(idx, 1);
+    const note = entry.note;
+    note.pending = false;
+    if (this.state !== 'playing' || note.judged) return;
+
+    const W = this.windows;
+    const ad = Math.abs(entry.deltaMs);
+    let grade;
+    if (ad <= W.perfect) grade = 'PERFECT';
+    else if (ad <= W.great) grade = 'GREAT';
+    else if (ad <= W.good) grade = 'GOOD';
+    else grade = 'MISS';
+
+    const expectedDir = note.type === 'swipeL' ? -1 : 1;
+    const wrongWay = dir !== 0 && dir !== expectedDir;
+    // Reversing the arrow is penalised to GREAT at best — never upgraded
+    // from a sloppier timing grade.
+    if (wrongWay && grade === 'PERFECT') grade = 'GREAT';
+
+    this._judge(note, grade, entry.deltaMs, {
+      source: 'pointer',
+      lane: entry.lane,
+      pointerId: entry.pointerId,
+      wrongWay,
+      swipeDir: dir || expectedDir,
+      swipeGesture: dir !== 0,
+    });
+  }
+
+  pressLane(lane, source = 'key', pointerId = null, event = null) {
     if (this.state !== 'playing') return;
     const fxLane = lane >= 0 ? lane : Math.floor(this.laneCount / 2);
     this.scene.triggerLane(fxLane, lane >= 0 ? 0.85 : 0.55);
@@ -577,6 +767,10 @@ export class Game {
 
     const note = this._findCandidate(lane);
     if (!note) return;
+    if (source === 'pointer' && isSwipe(note)) {
+      this._startPendingSwipe(note, lane, pointerId, event);
+      return;
+    }
     const deltaMs = (this.songTime - note.t) * 1000;
     const W = this.windows;
     const ad = Math.abs(deltaMs);
@@ -607,9 +801,14 @@ export class Game {
   /* ── judgement ─────────────────────────────────────────────────── */
   _judge(note, grade, deltaMs, opts = {}) {
     if (note.judged) return;
+    if (note.pending) {
+      note.pending = false;
+      this._cancelPendingSwipes(note);
+    }
     const factor = GRADE_FACTOR[grade];
     const hold = note.type === 'hold';
     const wide = isWide(note);
+    const wrongWay = !!opts.wrongWay;
     const x = wide ? 0 : LANE_X[note.lane];
     const color = wide ? (note.type === 'beam' ? '#bfefff' : '#ff9be1') : LANE_COLORS[note.lane];
 
@@ -617,6 +816,7 @@ export class Game {
     note.grade = grade;
     note.judgeTime = this.songTime;
     note.source = opts.source || 'auto';
+    note.wrongWay = wrongWay;
 
     this.counts[grade]++;
     this.accuracyCount++;
@@ -641,8 +841,9 @@ export class Game {
       const award = note.weight * factor * share;
       this.earned += award; note.earned += award;
 
-      this.ui.showJudgement(grade, deltaMs, this.combo);
-      this.audio.sfx(grade.toLowerCase());
+      this.ui.showJudgement(grade, deltaMs, this.combo, { wrongWay });
+      if (wrongWay) this.audio.sfx('wrongWay');
+      else this.audio.sfx(grade.toLowerCase());
 
       const power = grade === 'PERFECT' ? 1 : grade === 'GREAT' ? 0.72 : 0.42;
       if (note.type === 'beam') {
@@ -655,21 +856,33 @@ export class Game {
         this.shake = Math.max(this.shake, 0.36 * power);
         this.ui.flashScreen();
         this.notes.onHit(note);
-      } else if (note.type === 'swipeL' || note.type === 'swipeR') {
-        const dir = note.type === 'swipeL' ? -1 : 1;
-        this.scene.triggerAll(0.85);
-        this.effects.judgeHit(0, HIT_Y, HIT_Z, grade, '#ff9be1', { wide: true });
+      } else if (isSwipe(note)) {
+        const expectedDir = note.type === 'swipeL' ? -1 : 1;
+        const shownDir = wrongWay ? (opts.swipeDir || expectedDir) : expectedDir;
+        const swipeColor = wrongWay ? '#ffd35c' : '#ff9be1';
+        const swipeAccent = wrongWay ? '#fff1b0' : '#ffd0f2';
+        this.scene.triggerAll(wrongWay ? 0.5 : 0.85);
+        this.effects.judgeHit(0, HIT_Y, HIT_Z, grade, swipeColor, { wide: true });
         for (let i = 0; i < this.laneCount; i++) {
           const bx = LANE_X[i];
-          this.effects.burst(bx, HIT_Y, HIT_Z, LANE_COLORS[i], 5, { speed: 4.4, gravity: 2.2 });
-          this.effects.flashLane(i, 0.6);
+          const c = wrongWay ? '#ffd35c' : LANE_COLORS[i];
+          this.effects.burst(bx, HIT_Y, HIT_Z, c, wrongWay ? 3 : 5, { speed: 4.4, gravity: 2.2 });
+          this.effects.flashLane(i, wrongWay ? 0.35 : 0.6);
         }
-        this.effects.pillar(-dir * 1.6, HIT_Y + 1.6, HIT_Z, '#ff9be1', 2.4, 5.0, 0.5, 0.75);
-        this.effects.pillar(dir * 1.6, HIT_Y + 1.6, HIT_Z, '#ffd0f2', 2.4, 5.0, 0.5, 0.6);
-        this.effects.ring(0, HIT_Y, HIT_Z, '#ff9be1', { s0: 0.5, s3: 4.6, life: 0.62, opacity: 0.9 });
-        this.effects.flashLine(0.7);
-        this.audio.sfx('swipe', { dir });
-        this.shake = Math.max(this.shake, 0.22 * power);
+        this.effects.pillar(-shownDir * 1.6, HIT_Y + 1.6, HIT_Z, swipeColor, 2.4, 5.0, 0.5, 0.75);
+        this.effects.pillar(shownDir * 1.6, HIT_Y + 1.6, HIT_Z, swipeAccent, 2.4, 5.0, 0.5, 0.6);
+        this.effects.ring(0, HIT_Y, HIT_Z, swipeColor, { s0: 0.5, s3: 4.6, life: 0.62, opacity: 0.9 });
+        this.effects.flashLine(wrongWay ? 0.35 : 0.7);
+        this.effects.swipeBurst(shownDir, wrongWay ? '#ffd35c' : '#ffd6f8', { wrong: wrongWay });
+        if (wrongWay) {
+          this.ui.showSwipeFeedback('wrong', shownDir);
+          this.shake = Math.max(this.shake, 0.28 * power);
+        } else {
+          this.ui.showSwipeFeedback('ok', expectedDir);
+          this.audio.sfx('swipeOk', { dir: expectedDir });
+          this.audio.sfx('swipe', { dir: expectedDir });
+          this.shake = Math.max(this.shake, 0.22 * power);
+        }
         this.notes.onHit(note);
       } else {
         this.scene.triggerLane(note.lane, 1);
@@ -686,9 +899,44 @@ export class Game {
           this.notes.onHit(note);
         }
       }
+      this._maybeGoldLink(note);
     }
 
     if (this.health <= 0 && this.state === 'playing') this.startFail();
+  }
+
+  /**
+   * Reward simultaneous notes hit within LINK_WINDOW_S of each other with a
+   * golden link spanning their lanes.  Fires once per group, and only when
+   * every peer was hit cleanly (no misses or wrong-way swipes).
+   */
+  _maybeGoldLink(note) {
+    const peers = note.simPeers;
+    if (!peers || peers.length < 2 || note.linkFired) return;
+    let minT = Infinity;
+    let maxT = -Infinity;
+    for (const p of peers) {
+      if (!p.judged) return;
+      if (p.grade === 'MISS' || p.wrongWay) return;
+      if (!Number.isFinite(p.judgeTime)) return;
+      if (p.judgeTime < minT) minT = p.judgeTime;
+      if (p.judgeTime > maxT) maxT = p.judgeTime;
+    }
+    if (maxT - minT > LINK_WINDOW_S) return;
+    for (const p of peers) p.linkFired = true;
+
+    const pts = peers
+      .filter((p) => !isWide(p))
+      .map((p) => ({ lane: p.lane, x: LANE_X[p.lane] }))
+      .sort((a, b) => a.x - b.x);
+    if (pts.length < 2) return;
+    this.effects.goldLink(pts.map((p) => p.x));
+    for (const p of pts) {
+      this.scene.triggerLane(p.lane, 0.7);
+      this.effects.flashLane(p.lane, 0.5);
+    }
+    this.effects.flashLine(0.35);
+    this.audio.sfx('goldLink');
   }
 
   _completeHold(note, silent = false) {
@@ -860,6 +1108,8 @@ export class Game {
   warp(t, keepBot = true) {
     if (this.state !== 'playing') return;
     if (!this.autoPlay) this.autoPlay = true;
+    this._cancelPendingSwipes();
+    this.pointerGestures.clear();
     this.earned = 0;
     this.combo = 0; this.maxCombo = 0;
     this.counts = { PERFECT: 0, GREAT: 0, GOOD: 0, MISS: 0 };
@@ -868,6 +1118,8 @@ export class Game {
     for (const n of this.notesList) {
       n.judged = false; n.missed = false; n.holdActive = false; n.holdBroken = false;
       n.earned = 0; n.ticksDone = 0; n.spawned = false; n.view = null; n.skipView = false; n.holdSource = null;
+      n.pending = false; n.linkFired = false; n.wrongWay = false; n.judgeTime = -Infinity;
+      n.grade = null;
     }
     this.notes.setChart(this.notesList);
     for (const n of this.notesList) {

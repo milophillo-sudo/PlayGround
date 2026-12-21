@@ -210,14 +210,33 @@
             <span class="gauge-state" id="gauge-state">STABLE</span>
             <span class="gauge-value" id="gauge-value">60%</span>
           </div>
-          <div class="gauge-track">
-            <div class="gauge-fill" id="gauge-fill"></div>
+          <div class="gauge-track gauge-track-3d health-track">
+            <div class="gauge-fill gauge-fill-3d" id="gauge-fill"></div>
             <div class="gauge-ticks" aria-hidden="true">
               <i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i>
             </div>
             <div class="gauge-sheen"></div>
             <div class="gauge-edge left"></div>
             <div class="gauge-edge right"></div>
+          </div>
+          <div class="rank-wrap" id="rank-wrap" data-rank="1">
+            <div class="rank-emblem-shell">
+              <canvas id="hud-rank-emblem" class="rank-emblem-canvas" width="192" height="192" aria-hidden="true"></canvas>
+            </div>
+            <div class="rank-info">
+              <div class="gauge-head rank-head">
+                <span class="gauge-label rank-label">RANK <b id="rank-label">01</b></span>
+                <span class="gauge-state rank-state" id="rank-state">SYNC</span>
+                <span class="gauge-value rank-value" id="rank-value">0%</span>
+              </div>
+              <div class="gauge-track gauge-track-3d rank-track">
+                <div class="gauge-fill gauge-fill-3d rank-fill" id="rank-fill"></div>
+                <div class="gauge-ticks" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+                <div class="gauge-sheen"></div>
+                <div class="gauge-edge left"></div>
+                <div class="gauge-edge right"></div>
+              </div>
+            </div>
           </div>
         </div>
 
@@ -245,6 +264,7 @@
         <div class="judge-text" id="judge-text">PERFECT</div>
         <div class="judge-sub" id="judge-sub"></div>
       </div>
+      <div class="swipe-feedback" id="swipe-feedback" aria-live="polite"></div>
 
       <div class="hud-bottom">
         <div class="key-hints" id="key-hints">
@@ -319,9 +339,9 @@
         </div>
         <div class="results-grid">
           <div class="grade-block">
-            <div class="grade-ring" id="grade-ring">
-              <span id="result-grade">S</span>
-              <small>RANK</small>
+            <div class="grade-ring" id="grade-ring" data-rank="5">
+              <canvas id="result-rank-canvas" class="rank-emblem-canvas" width="384" height="384" aria-hidden="true"></canvas>
+              <div class="grade-caption"><span id="result-grade">S</span><small>RANK</small></div>
             </div>
             <div class="new-best hidden" id="new-best">NEW RECORD</div>
           </div>
@@ -340,6 +360,13 @@
               <div data-grade="miss"><span>MISS</span><b id="result-miss">0</b></div>
             </div>
           </div>
+        </div>
+        <div class="result-music" id="result-music">
+          <span class="result-music-label">RESULT MUSIC</span>
+          <button type="button" id="btn-result-music-prev" class="result-music-btn" aria-label="Previous result music variant">‹</button>
+          <span class="result-music-name" id="result-music-name">ECHO</span>
+          <button type="button" id="btn-result-music-next" class="result-music-btn" aria-label="Next result music variant">›</button>
+          <span class="result-music-kind" id="result-music-kind">PASS VARIANT</span>
         </div>
         <div class="result-actions">
           <button id="btn-retry" class="action-btn primary">RETRY</button>

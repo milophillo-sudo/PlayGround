@@ -95,6 +95,14 @@ async function boot() {
       game?.setSettings(settings);
       ui.saveSettings();
     },
+    rankUp() {
+      if (audio.ctx) audio.sfx('rankUp');
+    },
+    resultMusic(kind, index) {
+      audio.unlock().then(() => {
+        if (game && game.state === 'results') audio.playResultMusic(kind, index);
+      });
+    },
     hover() { if (audio.ctx) audio.sfx('hover'); },
   };
 
