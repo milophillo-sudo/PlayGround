@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { rgba, LANE_COLORS } from './textures.js';
-import { LANE_X, HIT_Y, HIT_Z, LANE_HALF } from './layout.js';
+import { LANE_X, LANE_COUNT, HIT_Y, HIT_Z, LANE_HALF } from './layout.js';
 
 const MAX_PARTICLES = 360;
 const MAX_RINGS = 24;
@@ -472,7 +472,7 @@ export class Effects {
   }
 
   flashLane(lane, strength = 1) {
-    if (lane >= 0 && lane < 5) {
+    if (lane >= 0 && lane < LANE_COUNT) {
       this.laneFlashes[lane] = Math.max(this.laneFlashes[lane], strength);
     }
   }
@@ -541,7 +541,7 @@ export class Effects {
     this.streaks.length = w;
 
     const decay = Math.exp(-dt * 7.5);
-    for (let i = 0; i < 5; i++) {
+    for (let i = 0; i < LANE_COUNT; i++) {
       if (this.laneFlashes[i] > 0.002) {
         this.laneFlashes[i] *= decay;
         active = true;
@@ -604,7 +604,7 @@ export class Effects {
     }
 
     // Per-lane receptor flashes, anchored to the projected hit line.
-    for (let i = 0; i < 5; i++) {
+    for (let i = 0; i < LANE_COUNT; i++) {
       const v = this.laneFlashes[i];
       if (v <= 0.002) continue;
       const at = this._project(LANE_X[i], HIT_Y, HIT_Z);

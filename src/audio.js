@@ -14,31 +14,56 @@ export class AudioEngine {
   }
 
   async load() {
-    if (this.audio.readyState >= 1) return;
+    return this.loadSource(this.src);
+  }
+
+  /** Switch the backing audio source (song select). Safe to call rapidly. */
+  async loadSource(src) {
+    if (!src) return;
+    if (src === this._loadedSrc && this.audio.readyState >= 1) return;
+    this.stop();
+    this._loadToken = (this._loadToken || 0) + 1;
+    const token = this._loadToken;
+    this.src = src;
+    this._loadedSrc = null;
+
     // Fetch as a typed blob so playback and seeking work even when the host
     // serves .mp3 files as application/octet-stream without range support.
-    // Keep the element without a src until then so the browser does not start
-    // (and immediately abort) a second request for the original file.
+    let nextUrl = null;
     let ready = false;
     try {
-      const res = await fetch(this.src, { cache: 'force-cache' });
+      const res = await fetch(src, { cache: 'force-cache' });
       if (res.ok) {
         const buf = await res.arrayBuffer();
-        if (this._blobUrl) URL.revokeObjectURL(this._blobUrl);
-        this._blobUrl = URL.createObjectURL(new Blob([buf], { type: 'audio/mpeg' }));
-        this.audio.src = this._blobUrl;
+        if (token !== this._loadToken) return;
+        nextUrl = URL.createObjectURL(new Blob([buf], { type: 'audio/mpeg' }));
         ready = true;
       }
     } catch { /* fall back to the original URL */ }
-    if (!ready) this.audio.src = this.src;
-    if (this.audio.readyState >= 1) return;
+    if (token !== this._loadToken) {
+      if (nextUrl) URL.revokeObjectURL(nextUrl);
+      return;
+    }
+    if (ready) {
+      if (this._blobUrl) URL.revokeObjectURL(this._blobUrl);
+      this._blobUrl = nextUrl;
+      this.audio.src = this._blobUrl;
+    } else {
+      this.audio.src = src;
+    }
+    this.audio.load?.();
+    if (this.audio.readyState >= 1) {
+      this._loadedSrc = src;
+      return;
+    }
     await new Promise((resolve) => {
       let done = false;
       const finish = () => { if (!done) { done = true; resolve(); } };
       this.audio.addEventListener('loadedmetadata', finish, { once: true });
       this.audio.addEventListener('error', finish, { once: true });
-      setTimeout(finish, 2500);
+      setTimeout(finish, 3000);
     });
+    if (token === this._loadToken) this._loadedSrc = src;
   }
 
   async unlock() {
@@ -197,9 +222,33 @@ export class AudioEngine {
         this._tone(1100, 0.035, 'sine', 0.016);
         break;
       case 'clear':
-        this._tone(520, 0.25, 'triangle', 0.05, 0, 780);
-        this._tone(780, 0.3, 'triangle', 0.045, 0.12, 1040);
-        this._tone(1040, 0.5, 'sine', 0.05, 0.24, 1560);
+        this._tone(523.25, 0.28, 'triangle', 0.055, 0, 783.99);
+        this._tone(659.25, 0.3, 'triangle', 0.045, 0.11, 987.77);
+        this._tone(1046.5, 0.55, 'sine', 0.055, 0.22, 1567.98);
+        this._noiseBurst(0.45, 0.028, 2400, 5200, 0.18, 1.0);
+        break;
+      case 'fc':
+        // Golden full-combo fanfare.
+        this._tone(523.25, 0.2, 'triangle', 0.06, 0, 783.99);
+        this._tone(659.25, 0.22, 'triangle', 0.055, 0.13, 987.77);
+        this._tone(783.99, 0.24, 'triangle', 0.055, 0.26, 1174.66);
+        this._tone(1046.5, 0.75, 'sine', 0.065, 0.4, 2093.0);
+        this._tone(1567.98, 0.6, 'sine', 0.04, 0.46, 1567.98);
+        this._tone(2093.0, 0.7, 'sine', 0.028, 0.52, 2637.02);
+        this._noiseBurst(0.85, 0.04, 3600, 9000, 0.38, 1.4);
+        break;
+      case 'ap':
+        // All-perfect rainbow finale: fast rising arpeggio + sparkle tail.
+        this._tone(523.25, 0.16, 'triangle', 0.055, 0.0, 659.25);
+        this._tone(659.25, 0.16, 'triangle', 0.055, 0.08, 783.99);
+        this._tone(783.99, 0.16, 'triangle', 0.055, 0.16, 1046.5);
+        this._tone(1046.5, 0.18, 'triangle', 0.055, 0.24, 1318.51);
+        this._tone(1318.51, 0.2, 'triangle', 0.055, 0.32, 1567.98);
+        this._tone(1567.98, 0.95, 'sine', 0.075, 0.42, 3135.96);
+        this._tone(2093.0, 0.8, 'sine', 0.045, 0.5, 4186.01);
+        this._tone(2637.02, 0.7, 'sine', 0.035, 0.6, 2637.02);
+        this._tone(130.81, 0.75, 'sine', 0.085, 0.0, 65.41);
+        this._noiseBurst(1.1, 0.05, 4200, 11000, 0.42, 1.6);
         break;
       default: break;
     }

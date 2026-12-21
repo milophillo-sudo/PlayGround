@@ -5,7 +5,7 @@ import {
 } from './textures.js';
 import {
   LANE_COUNT, LANE_WIDTH, LANE_W, LANE_HALF, NOTE_Y, HIT_Y, HIT_Z, LANE_FRONT, LANE_BACK,
-  LANE_LEN, LANE_CENTER_Z, LANE_X, NOTE_W, NOTE_H,
+  LANE_LEN, LANE_CENTER_Z, LANE_X, NOTE_W, NOTE_H, setLaneCount as applyLaneCount,
 } from './layout.js';
 
 export {
@@ -213,6 +213,10 @@ export class AstralScene {
     this._cullSphere = new THREE.Sphere();
     this._cullItems = [];
 
+    this._laneObjects = [];
+    this._decorObjects = [];
+    this._gateObjects = [];
+    this.laneCount = LANE_COUNT;
     this._buildBackground();
     this._buildLane();
     this._buildDecor();
@@ -450,6 +454,7 @@ export class AstralScene {
     lane.position.set(0, 0.012, LANE_CENTER_Z);
     lane.renderOrder = 0;
     scene.add(lane);
+    this._laneObjects.push(lane);
 
     // Edge glow + crisp tech lines on both sides (and nowhere in between).
     this.edgeMats = [];
@@ -467,6 +472,7 @@ export class AstralScene {
       glow.position.set(x - side * 0.1, 0.026, LANE_CENTER_Z);
       glow.renderOrder = 1;
       scene.add(glow);
+      this._laneObjects.push(glow);
       this.edgeMats.push(glowMat);
 
       const lineMat = new THREE.ShaderMaterial({
@@ -481,6 +487,7 @@ export class AstralScene {
       line.position.set(x, 0.035, LANE_CENTER_Z);
       line.renderOrder = 2;
       scene.add(line);
+      this._laneObjects.push(line);
       this.edgeMats.push(lineMat);
     }
 
@@ -505,6 +512,7 @@ export class AstralScene {
     ticks.instanceMatrix.needsUpdate = true;
     ticks.renderOrder = 2;
     scene.add(ticks);
+    this._laneObjects.push(ticks);
     this.ticks = ticks;
 
     // Judgment line glow — the sole hit-position marker, a glowing blue line.
@@ -519,6 +527,7 @@ export class AstralScene {
     jGlow.position.set(0, HIT_Y - 0.012, HIT_Z);
     jGlow.renderOrder = 2;
     scene.add(jGlow);
+    this._laneObjects.push(jGlow);
 
     const lineMat = new THREE.ShaderMaterial({
       uniforms: { uPulse: { value: 0 }, uColor: { value: new THREE.Color('#4fc3ff') } },
@@ -531,6 +540,37 @@ export class AstralScene {
     jLine.position.set(0, HIT_Y, HIT_Z);
     jLine.renderOrder = 3;
     scene.add(jLine);
+    this._laneObjects.push(jLine);
+  }
+
+  _disposeObjects(list) {
+    for (const obj of list) {
+      this.scene.remove(obj);
+      if (obj.geometry) obj.geometry.dispose?.();
+      if (obj.material) {
+        const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
+        mats.forEach((m) => m?.dispose?.());
+      }
+    }
+    list.length = 0;
+  }
+
+  /** Switch the playfield between 5 lanes (Momentum) and 4 (CAMELLIA). */
+  setLaneCount(count) {
+    const n = applyLaneCount(count);
+    if (n === this.laneCount) return n;
+    this.laneCount = n;
+    this._disposeObjects(this._laneObjects);
+    this._disposeObjects(this._decorObjects);
+    this._cullItems = this._cullItems.filter((it) => !this._gateObjects.includes(it.object));
+    this._disposeObjects(this._gateObjects);
+    this.shards = [];
+    this.receptorPulse = new Array(n).fill(0);
+    this._buildLane();
+    this._buildDecor();
+    this._buildGate();
+    this._updateCulling();
+    return n;
   }
 
   _buildDecor() {
@@ -578,6 +618,7 @@ export class AstralScene {
     posts.renderOrder = 1;
     caps.renderOrder = 2;
     this.scene.add(posts, caps);
+    this._decorObjects.push(posts, caps);
     this.decorPosts = posts;
     this.decorCaps = caps;
 
@@ -603,6 +644,7 @@ export class AstralScene {
       mesh.rotation.set(0.4, x, 0.2);
       mesh.renderOrder = -1;
       this.scene.add(mesh);
+      this._decorObjects.push(mesh);
       this.shards.push({
         mesh, baseY: y, phase: x * 0.7 + z * 0.2, spin: 0.14 + i * 0.03,
         radius: Math.max(scale * 1.25, 0.8),
@@ -615,6 +657,7 @@ export class AstralScene {
       new THREE.MeshBasicMaterial({ color: 0xbfe9ff, transparent: true, opacity: 0.85, toneMapped: false }),
     );
     this.scene.add(this.moon);
+    this._decorObjects.push(this.moon);
   }
 
   _buildGate() {
@@ -635,6 +678,7 @@ export class AstralScene {
     });
     const gate = new THREE.Line(geo, this.gateMat);
     this.scene.add(gate);
+    this._gateObjects.push(gate);
     this.gate = gate;
     this._addCullSphere(gate, 0, 3.2, z, 7.4);
 
@@ -645,6 +689,7 @@ export class AstralScene {
     const ring = new THREE.Mesh(new THREE.TorusGeometry(4.3, 0.035, 6, 120), ringMat);
     ring.position.set(0, 6.2, z - 2.5);
     this.scene.add(ring);
+    this._gateObjects.push(ring);
     this.gateRing = ring;
     this._addCullSphere(ring, 0, 6.2, z - 2.5, 4.5);
 
@@ -655,6 +700,7 @@ export class AstralScene {
     ring2.material.opacity = 0.14;
     ring2.position.set(0, 6.2, z - 4);
     this.scene.add(ring2);
+    this._gateObjects.push(ring2);
     this.gateRing2 = ring2;
     this._addCullSphere(ring2, 0, 6.2, z - 4, 5.8);
   }

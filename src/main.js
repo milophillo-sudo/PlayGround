@@ -53,9 +53,16 @@ async function boot() {
   await document.fonts.ready.catch(() => {});
   bootUi.setBoot(76, 'LOADING AUDIO SIGNAL');
 
-  const audio = new AudioEngine(`./${data.song.audio}`);
+  const songs = Array.isArray(data.songs) && data.songs.length
+    ? data.songs
+    : [{ id: 'momentum', song: data.song, analysis: data.analysis, charts: data.charts }];
+  const requestedSong = url.searchParams.get('song')?.toLowerCase();
+  const initialSong = songs.find((s) => s.id === requestedSong)
+    || songs.find((s) => s.id === (data.defaultSong || songs[0].id))
+    || songs[0];
+  const audio = new AudioEngine(`./${initialSong.song.audio}`);
   await audio.load();
-  bootUi.setBoot(92, 'MAPPING FIVE LANES');
+  bootUi.setBoot(92, 'MAPPING LANES');
   await nextFrame();
 
   const notes = new NoteManager(scene.scene, scene.camera);
@@ -63,13 +70,19 @@ async function boot() {
   let ui = null;
 
   const callbacks = {
-    selectDifficulty(diff, chart, user) {
+    song(songData, user) {
+      if (game) game.setSong(songData);
+      const pending = audio.loadSource(`./${songData.song.audio}`);
+      if (user && audio.ctx) audio.sfx('hover');
+      return pending;
+    },
+    difficulty(diff, chart, user) {
       scene.setAccent(chart.color);
       if (game) game._prepareChart(diff);
       if (user && audio.ctx) audio.sfx('hover');
     },
     start() {
-      if (!game || game.state !== 'idle') return;
+      if (!game || game.state !== 'idle' || ui.isSongLoading()) return;
       audio.unlock();
       game.start(ui.difficulty);
     },
@@ -88,8 +101,11 @@ async function boot() {
   ui = new UI(data, callbacks);
   game = new Game({ scene, notes, audio, ui, data });
   game.setSettings(ui.settings);
-  ui.selectDifficulty(url.searchParams.get('diff')?.toUpperCase() || 'NM', false);
-  game._prepareChart(ui.difficulty);
+  await ui.selectSong(initialSong.id, false);
+  const requestedDiff = url.searchParams.get('diff')?.toUpperCase();
+  if (requestedDiff && ui.songData.charts[requestedDiff]) {
+    ui.selectDifficulty(requestedDiff, false);
+  }
   if (url.searchParams.get('bot') === '1' || url.searchParams.get('auto') === '1') {
     game.setBot(true);
   }
@@ -108,12 +124,17 @@ async function boot() {
     const tag = e.target && e.target.tagName;
     if (tag === 'INPUT' && e.code !== 'Escape') return;
     if (game.state === 'idle') {
-      if (e.code === 'Digit1') { audio.unlock(); ui.selectDifficulty('EZ', true); }
-      else if (e.code === 'Digit2') { audio.unlock(); ui.selectDifficulty('NM', true); }
-      else if (e.code === 'Digit3') { audio.unlock(); ui.selectDifficulty('HD', true); }
-      else if (e.code === 'Enter' || e.code === 'Space') {
+      const diffKeys = Object.keys(ui.songData.charts);
+      if (/^Digit[1-4]$/.test(e.code)) {
+        const key = diffKeys[Number(e.code.slice(-1)) - 1];
+        if (key) { audio.unlock(); ui.selectDifficulty(key, true); }
+      } else if (e.code === 'KeyQ' || e.code === 'KeyE') {
+        const idx = songs.indexOf(ui.songData);
+        const next = songs[(idx + (e.code === 'KeyE' ? 1 : songs.length - 1)) % songs.length];
+        if (next) { audio.unlock(); ui.selectSong(next.id, true); }
+      } else if (e.code === 'Enter' || e.code === 'Space') {
         e.preventDefault();
-        if (game.state === 'idle') { audio.unlock(); game.start(ui.difficulty); }
+        if (game.state === 'idle' && !ui.isSongLoading()) { audio.unlock(); game.start(ui.difficulty); }
       }
     } else if (game.state === 'results') {
       if (e.code === 'Enter') { e.preventDefault(); game.start(game.diff); }
@@ -136,6 +157,7 @@ async function boot() {
       case 'playing': return 'playing';
       case 'paused': return 'paused';
       case 'failing': return 'failing';
+      case 'celebrating': return 'results';
       case 'results': return 'results';
       default: return 'menu';
     }
@@ -161,10 +183,14 @@ async function boot() {
   // Debug / automation API.
   window.__astral = {
     game, scene, ui, audio, notes, data,
+    selectSong: async (id, bot) => {
+      if (bot !== undefined) game.setBot(bot);
+      return ui.selectSong(id, false);
+    },
     start: (diff, bot) => {
       if (diff) ui.selectDifficulty(diff, false);
       if (bot !== undefined) game.setBot(bot);
-      if (game.state === 'results' || game.state === 'paused' || game.state === 'failing') {
+      if (game.state === 'results' || game.state === 'paused' || game.state === 'failing' || game.state === 'celebrating') {
         game.state = 'idle';
       }
       game.start(ui.difficulty);
@@ -173,7 +199,20 @@ async function boot() {
     seek: (t) => game.seek(t),
     setBot: (on) => game.setBot(on),
     fail: () => game.failNow(),
-    state: () => ({ state: game.state, songTime: game.songTime, score: game.displayScore, combo: game.combo, health: game.health, counts: game.counts }),
+    finish: (outcome) => {
+      if (outcome === 'AP') {
+        for (const n of game.notesList) {
+          if (!n.judged) game._judge(n, 'PERFECT', 0, { auto: true });
+        }
+      }
+      game.finish(false);
+    },
+    celebration: () => ui.getCelebration(),
+    state: () => ({
+      state: game.state, song: ui.songData.id, diff: ui.difficulty, lanes: game.laneCount,
+      songTime: game.songTime, score: game.displayScore, combo: game.combo,
+      health: game.health, counts: game.counts, celebration: ui.getCelebration(),
+    }),
   };
 }
 
