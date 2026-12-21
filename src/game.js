@@ -295,6 +295,9 @@ export class Game {
     this.noteSpeed = Math.min(2, Math.max(0.5, Number(settings.noteSpeed) || 1));
     if (this.chart) this.approach = (APPROACH[this.diff] || APPROACH.HD) / this.noteSpeed;
     this.audio.setVolume((Number(settings.volume) || 0) / 100);
+    const auto = !!settings.autoPlay;
+    this.wantAuto = auto;
+    this.autoPlay = auto;
   }
 
   setBot(on) {
@@ -450,7 +453,12 @@ export class Game {
       if (n.holdSource === 'key') held = !!this.keyDown[n.holdKey];
       else if (n.holdSource === 'pointer') held = this.activePointers.has(n.holdPointer);
       if (!held && n.holdSource !== 'auto') {
-        this._breakHold(n, silent);
+        // Releasing during the final moments of a hold (within the same
+        // tolerance as the GOOD timing window) completes it instead of
+        // breaking it. Only releasing earlier counts as a hold miss.
+        const releaseGrace = Math.max(0.14, this.windows.good / 1000);
+        if (n.end - this.songTime <= releaseGrace) this._completeHold(n, silent);
+        else this._breakHold(n, silent);
         continue;
       }
       while (n.ticksDone < n.ticksTotal && this.songTime >= n.t + (n.ticksDone + 1) * n.tickStep) {
@@ -683,6 +691,21 @@ export class Game {
     if (this.health <= 0 && this.state === 'playing') this.startFail();
   }
 
+  _completeHold(note, silent = false) {
+    // Grant any remaining ticks before the tail payout so an on-time (or
+    // slightly early, within tolerance) release keeps full hold credit.
+    while (note.ticksDone < note.ticksTotal) {
+      note.ticksDone++;
+      const award = (note.weight * note.tickShare) / note.ticksTotal;
+      this.earned += award; note.earned += award;
+      if (!silent) {
+        this.health = Math.min(100, this.health + 0.14);
+        this.maxHealth = Math.max(this.maxHealth, this.health);
+      }
+    }
+    this._finalizeHold(note, silent);
+  }
+
   _breakHold(note, silent = false) {
     note.holdActive = false;
     note.holdBroken = true;
@@ -695,7 +718,7 @@ export class Game {
       this.audio.sfx('miss');
       this.effects.judgeHit(LANE_X[note.lane], HIT_Y, HIT_Z, 'MISS', '#ff4d6d');
     }
-    this.notes.endHold(note);
+    this.notes.breakHold(note);
     if (this.health <= 0 && this.state === 'playing') this.startFail();
   }
 

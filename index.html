@@ -56,7 +56,16 @@
 
         <div class="menu-grid">
           <div class="hero">
-            <div class="song-switch" id="song-switch" role="tablist" aria-label="Song select"></div>
+            <div class="song-switch" role="group" aria-label="Music selection">
+              <div class="song-tabs" id="song-tabs" role="tablist" aria-label="Song select"></div>
+              <button type="button" id="btn-change-song" class="song-cycle-btn" aria-label="Change music">
+                <span class="song-cycle-icon">⇄</span>
+                <span class="song-cycle-copy">
+                  <b>CHANGE MUSIC</b>
+                  <small id="change-song-next">NEXT TRACK</small>
+                </span>
+              </button>
+            </div>
             <div class="hero-kicker"><span class="kicker-line"></span> NOW PLAYING <span class="kicker-id" id="kicker-id">ASTRA-001</span></div>
             <h1 class="hero-title" id="hero-title" data-text="MOMENTUM">MOMENTUM</h1>
             <div class="hero-sub" id="hero-sub">ASTRAL CUT <span>//</span> ORIGINAL SIGNAL</div>
@@ -160,6 +169,13 @@
               <div class="tune-row">
                 <label for="volume">VOLUME <span id="volume-val">80%</span></label>
                 <input id="volume" type="range" min="0" max="100" step="1" value="80" />
+              </div>
+              <div class="tune-row tune-toggle-row" id="auto-play-row">
+                <label for="auto-play">AUTO PLAY <span id="auto-play-val">OFF</span></label>
+                <span class="toggle-switch">
+                  <input id="auto-play" type="checkbox" role="switch" aria-checked="false" />
+                  <span class="toggle-track" aria-hidden="true"><span class="toggle-knob"></span></span>
+                </span>
               </div>
             </div>
           </aside>
