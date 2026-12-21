@@ -637,7 +637,10 @@ export class Game {
     for (const n of this.notesList) {
       if (n.holdActive) this._finalizeHold(n, false);
     }
-    this._updateMisses();
+    // Account for every remaining note so results always reflect the full chart.
+    for (const n of this.notesList) {
+      if (!n.judged) this._judge(n, 'MISS', -999, { miss: true });
+    }
     this.displayScore = this.targetScore();
     this.ui.updateHud(this);
     this.ui.hideReady();
