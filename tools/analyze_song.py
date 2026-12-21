@@ -80,24 +80,45 @@ SONGS = {
             (72, "FINAL"), (84, "OUTRO"),
         ],
     },
-    "bpm_rt": {
-        # The track's display metadata is the requested 1962 BPM; the supplied
-        # audio itself sits on a 188 BPM beat grid, which is what the analysis
-        # and chart must lock onto.
-        "bpm": 1962.0,
-        "gridBpm": 188.0,
+    "cremated": {
+        # 親愛なるあなたは火葬 by 虻瀬, requested as "I want to be cremated".
+        # The audio sits on a 94 / 188 BPM pulse grid; use 188 BPM so the
+        # 16th-note chart grid follows every sung/percussive onset.
+        "bpm": 188.0,
         "offset": 0.053,
+        "title": "I Want To Be Cremated",
+        "subtitle": "親愛なるあなたは火葬",
+        "artist": "虻瀬",
+        "audio": "assets/audio/i-want-to-be-cremated.mp3",
+        "out": "assets/charts/cremated_analysis.json",
+        "section_bounds": [
+            (0, "INTRO"), (18, "VERSE"), (26, "BUILD"), (38, "BREAK"),
+            (42, "DROP I"), (50, "DROP II"), (66, "BREAK II"),
+            (76, "DROP III"), (84, "VOID"), (100, "DROP IV"),
+            (120, "BRIDGE"), (128, "DROP V"), (136, "RISE"),
+            (137, "CLIMAX"), (153, "VERSE II"), (168, "BREAK III"),
+            (169, "FINAL"), (185, "OUTRO"),
+        ],
+    },
+    "bpm_rt": {
+        # The track is officially 1962 BPM.  The chart and analysis lock onto
+        # the 245.25 BPM playable pulse (1962 / 8), which is one of the mapped
+        # grids for this song and keeps every 16th step aligned with the audio.
+        "bpm": 1962.0,
+        "gridBpm": 245.25,
+        "offset": 0.293,
         "title": "BPM=RT",
         "subtitle": "Speedcore",
         "artist": "t+pazolite",
         "audio": "assets/audio/bpm-rt.mp3",
         "out": "assets/charts/bpm_rt_analysis.json",
         "section_bounds": [
-            (0, "INTRO"), (18, "VERSE"), (26, "BUILD"), (38, "BREAK"),
-            (42, "DROP I"), (50, "DROP II"), (66, "BREAK II"), (76, "DROP III"),
-            (84, "VOID"), (100, "DROP IV"), (120, "BRIDGE"), (128, "DROP V"),
-            (136, "RISE"), (137, "CLIMAX"), (153, "VERSE II"), (168, "BREAK III"),
-            (169, "FINAL"), (185, "OUTRO"),
+            (0, "INTRO"), (16, "DROP I"), (32, "BREAK I"), (40, "BUILD I"),
+            (56, "DROP II"), (80, "BREAK II"), (96, "BUILD II"), (112, "RISE"),
+            (126, "BREAK III"), (129, "CLIMAX"), (164, "BREAKDOWN"),
+            (166, "DROP III"), (168, "BREAK IV"), (170, "DROP IV"),
+            (176, "BREAK V"), (177, "FINAL DROP"), (194, "OUTRO I"),
+            (202, "BRIDGE"), (218, "OUTRO II"), (232, "FADE"),
         ],
     },
 }
