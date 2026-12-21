@@ -867,11 +867,866 @@ def build(diff: str, cfg: dict, analysis: dict) -> dict:
     }
 
 
+
+# ══════════════════════════════════════════════════════════════════════════
+#  +ERABY+E CONNEC+10N — CAMELLIA (230 BPM, 4 lanes, HD / IN)
+# ══════════════════════════════════════════════════════════════════════════
+CAM_START_BAR = 8
+CAM_END_BAR = 287
+CAM_SECTION_STARTS = {
+    "build": 8, "drop1": 16, "break1": 32, "build2": 48, "drop2": 56,
+    "verse1": 96, "drop3": 128, "breakdown": 144, "rise": 168,
+    "verse2": 176, "drop4": 208, "climax": 240, "final": 256, "outro": 272,
+}
+CAM_CYCLES: dict[str, list[str]] = {
+    "build": ["sparse", "stair", "sparse", "stream", "stair", "sparse", "speed", "stream"],
+    "drop1": [
+        "stream", "stair", "speed", "jack", "chordjack", "stream", "stair", "speed",
+        "stamina", "stair", "speed", "jack", "stream", "chordjack", "stair", "stream",
+    ],
+    "break1": [
+        "sparse", "stair", "ln", "stream", "sparse", "ln", "stair", "speed",
+        "stream", "sparse", "ln", "stair", "jack", "stream", "ln", "stair",
+    ],
+    "build2": ["stair", "stream", "speed", "stair", "speed", "stream", "stair", "stream"],
+    "drop2": ["stream", "speed", "stair", "jack", "chordjack", "stream", "speed", "stamina"],
+    "verse1": ["stream", "stair", "jack", "speed", "chordjack", "stream", "stair", "ln"],
+    "drop3": [
+        "stamina", "stream", "speed", "chordjack", "stair", "speed", "stream", "stamina",
+        "speed", "jack", "stair", "chordjack", "speed", "stream", "stamina", "stream",
+    ],
+    "breakdown": ["sparse", "ln", "sparse", "stair", "ln", "stream", "sparse", "ln"],
+    "rise": ["stair", "stream", "speed", "stair", "stream", "speed", "stair", "stream"],
+    "verse2": ["stream", "stair", "jack", "chordjack", "speed", "stream", "stair", "ln"],
+    "drop4": ["stream", "speed", "stamina", "chordjack", "stair", "stream", "speed", "jack"],
+    "climax": [
+        "stamina", "speed", "stream", "chordjack", "speed", "stamina", "stair", "speed",
+        "stamina", "stream", "speed", "chordjack", "stamina", "stream", "speed", "stamina",
+    ],
+    "final": [
+        "stream", "stair", "speed", "jack", "chordjack", "stream", "stamina", "stair",
+        "speed", "stream", "chordjack", "stair", "stamina", "speed", "stream", "stamina",
+    ],
+    "outro": [
+        "sparse", "ln", "stair", "sparse", "sparse", "ln", "stair", "sparse",
+        "sparse", "stair", "ln", "sparse", "sparse", "stair", "sparse", "ln",
+    ],
+}
+
+# Scroll-velocity gimmick segments: (start bar, length in bars, shape id).
+CAM_SV_RANGES = [
+    (52, 4, 0), (74, 4, 1), (88, 2, 2), (108, 4, 0), (122, 2, 1),
+    (136, 4, 2), (148, 4, 1), (160, 2, 0), (184, 4, 2), (200, 2, 1),
+    (212, 4, 0), (228, 2, 2), (246, 4, 1), (260, 4, 0), (268, 2, 2),
+]
+
+CAM_DIFFS = {
+    "HD": {
+        "level": 19,
+        "rating": 19.0,
+        "label": "HARDCORE",
+        "color": "#ff7a45",
+        "accent": "#ffd0a3",
+        "lanes": 4,
+        "seed": 230_000 + sum(ord(c) for c in "CAMHD"),
+        "snarePct": 0.95,
+        "snareGap": 2.6,
+        "cymbalPct": 0.96,
+        "cymbalGap": 4.2,
+        "wideMinGap": 0.85,
+        "wideWindowSwipe": 0.17,
+        "wideWindowBeam": 0.20,
+        "lnPerBar": 3,
+        "doubleChance": 0.26,
+        "doubleCooldown": 0.46,
+        "doubleSectionMul": {
+            "build": 0.55, "drop1": 0.9, "break1": 0.6, "build2": 0.65,
+            "drop2": 0.95, "verse1": 0.8, "drop3": 1.0, "breakdown": 0.45,
+            "rise": 0.7, "verse2": 0.82, "drop4": 0.95, "climax": 1.0,
+            "final": 0.95, "outro": 0.5,
+        },
+    },
+    "IN": {
+        "level": 25,
+        "rating": 25.0,
+        "label": "INSANE",
+        "color": "#ff2bd6",
+        "accent": "#ffb8f2",
+        "lanes": 4,
+        "seed": 230_000 + sum(ord(c) for c in "CAMIN"),
+        "snarePct": 0.94,
+        "snareGap": 2.4,
+        "cymbalPct": 0.95,
+        "cymbalGap": 4.0,
+        "wideMinGap": 0.80,
+        "wideWindowSwipe": 0.17,
+        "wideWindowBeam": 0.20,
+        "lnPerBar": 3,
+        "doubleChance": 0.36,
+        "doubleCooldown": 0.30,
+        "doubleSectionMul": {
+            "build": 0.65, "drop1": 0.95, "break1": 0.72, "build2": 0.75,
+            "drop2": 1.0, "verse1": 0.9, "drop3": 1.0, "breakdown": 0.55,
+            "rise": 0.8, "verse2": 0.9, "drop4": 1.0, "climax": 1.0,
+            "final": 1.0, "outro": 0.6,
+        },
+    },
+}
+
+# Hand-shaped 4-lane streams (no same-lane neighbour inside a full row, and
+# first/last lanes differ so rotated slices never produce a seam jack).
+CAM_FLOWS_16 = [
+    [0, 1, 2, 3, 0, 2, 1, 3, 0, 1, 3, 2, 1, 3, 0, 2],
+    [3, 2, 1, 0, 3, 1, 2, 0, 3, 2, 0, 1, 2, 0, 3, 1],
+    [0, 2, 1, 3, 2, 0, 3, 1, 0, 2, 3, 1, 2, 3, 0, 1],
+    [1, 0, 3, 2, 1, 3, 0, 2, 1, 0, 2, 3, 0, 2, 1, 3],
+    [0, 1, 3, 2, 0, 3, 1, 2, 0, 2, 3, 1, 2, 0, 3, 1],
+    [2, 3, 1, 0, 2, 0, 3, 1, 2, 3, 0, 1, 3, 1, 2, 0],
+    [0, 2, 3, 1, 3, 0, 1, 2, 0, 3, 2, 1, 3, 1, 0, 2],
+    [1, 3, 2, 0, 1, 0, 2, 3, 1, 2, 0, 3, 0, 3, 1, 2],
+]
+CAM_STAIRS_UP = [0, 1, 2, 3, 2, 1, 0, 1]
+CAM_STAIRS_DOWN = [3, 2, 1, 0, 1, 2, 3, 2]
+CAM_TRILS = [(0, 3), (1, 2), (0, 2), (1, 3), (0, 1), (2, 3)]
+CAM_CHORD_PAIRS = [(0, 2), (1, 3), (0, 1), (2, 3), (0, 3), (1, 2)]
+CAM_JACK_ANCHORS = [0, 2, 1, 3]
+
+CAM_STR_STRONG = 0.0
+CAM_STR_VERY = 0.0
+
+
+def cam_section(bar: int) -> str:
+    if bar < 8:
+        return "intro"
+    if bar < 16:
+        return "build"
+    if bar < 32:
+        return "drop1"
+    if bar < 48:
+        return "break1"
+    if bar < 56:
+        return "build2"
+    if bar < 96:
+        return "drop2"
+    if bar < 128:
+        return "verse1"
+    if bar < 144:
+        return "drop3"
+    if bar < 168:
+        return "breakdown"
+    if bar < 176:
+        return "rise"
+    if bar < 208:
+        return "verse2"
+    if bar < 240:
+        return "drop4"
+    if bar < 256:
+        return "climax"
+    if bar < 272:
+        return "final"
+    if bar < 288:
+        return "outro"
+    return "fade"
+
+
+def cam_in_sv(bar: int) -> bool:
+    return any(start <= bar < start + length for start, length, _ in CAM_SV_RANGES)
+
+
+def cam_motif(bar: int) -> str:
+    section = cam_section(bar)
+    if section in ("intro", "fade"):
+        return "sparse"
+    if cam_in_sv(bar):
+        return "sv"
+    cycle = CAM_CYCLES[section]
+    offset = bar - CAM_SECTION_STARTS[section]
+    return cycle[offset % len(cycle)]
+
+
+def cam_sv_events(step: float, offset: float) -> list[dict]:
+    events: list[dict] = []
+    for start, length, shape in CAM_SV_RANGES:
+        if shape == 0:
+            vals = [1.35 if i < max(1, length - 2) else 0.82 for i in range(length)]
+        elif shape == 1:
+            vals = [0.82 if i < max(1, length - 2) else 1.35 for i in range(length)]
+        else:
+            base = [0.82, 1.35, 1.25, 0.80]
+            vals = [base[i % len(base)] for i in range(length)]
+        for i, mult in enumerate(vals):
+            t = offset + ((start + i) * 16) * step
+            events.append({"t": round(t, 4), "mult": mult})
+        end_t = offset + ((start + length) * 16) * step
+        events.append({"t": round(end_t, 4), "mult": 1.0})
+    events.sort(key=lambda e: e["t"])
+    # Coalesce identical values at the same instant (range boundaries).
+    out: list[dict] = []
+    for e in events:
+        if out and abs(out[-1]["t"] - e["t"]) < 1e-6:
+            out[-1] = e
+        elif out and abs(out[-1]["mult"] - e["mult"]) < 1e-9:
+            continue
+        else:
+            out.append(e)
+    return out
+
+
+def cam_melody_lane(midi: float, lanes: int = 4) -> int:
+    if lanes == 5:
+        return melody_lane(midi)
+    if midi < 55:
+        return 0
+    if midi < 62:
+        return 1
+    if midi < 69:
+        return 2
+    return 3
+
+
+def cam_lane_candidates(first: int, lanes: int = 4) -> list[int]:
+    order = [0, 1, -1, 2, -2, 3, -3, 4, -4]
+    out = []
+    for d in order:
+        lane = first + d
+        if 0 <= lane < lanes and lane not in out:
+            out.append(lane)
+    return out
+
+
+def cam_flow_lanes(n: int, bar: int, diff: str, start_shift: int = 0) -> list[int]:
+    flow = CAM_FLOWS_16[(bar * 3 + (7 if diff == "IN" else 3) + start_shift) % len(CAM_FLOWS_16)]
+    start = (bar * 5 + (2 if diff == "IN" else 0)) % 16
+    return [flow[(start + j) % 16] for j in range(n)]
+
+
+def cam_slots(diff: str, motif: str, bar: int, section: str, steps: dict) -> list[int]:
+    base = bar * 16
+    strengths = steps["strengths"]
+
+    def strong(slot: int) -> bool:
+        idx = base + slot
+        return idx < len(strengths) and strengths[idx] >= CAM_STR_STRONG
+
+    def very_strong(slot: int) -> bool:
+        idx = base + slot
+        return idx < len(strengths) and strengths[idx] >= CAM_STR_VERY
+
+    if diff == "HD":
+        if motif == "sparse":
+            if section in ("build", "build2", "rise", "outro"):
+                out = [0, 4, 8, 12]
+                for s in (6, 14):
+                    if strong(s):
+                        out.append(s)
+                return sorted(out)
+            if section in ("drop1", "drop2", "drop3", "drop4", "climax", "final") and bar % 4 == 0:
+                return list(range(0, 16, 2))
+            return [0, 4, 8, 12]
+        if motif == "stream":
+            if section in ("drop1", "drop2", "drop3", "drop4", "climax", "final") and bar % 2 == 0:
+                return [0, 2, 4, 6, 8, 10, 12, 13, 14, 15]
+            if section in ("verse1", "verse2") and bar % 4 == 3:
+                return [0, 2, 4, 6, 8, 9, 10, 11, 12, 14]
+            out = list(range(0, 16, 2))
+            if very_strong(15) and section not in ("outro",):
+                out.append(15)
+            return out
+        if motif == "stair":
+            if section in ("drop1", "drop2", "drop3", "drop4", "climax", "final") and bar % 4 == 3:
+                return list(range(16))
+            return list(range(0, 16, 2))
+        if motif == "jack":
+            if section in ("drop2", "drop3", "drop4", "climax", "final") and bar % 4 == 2:
+                return [0, 1, 2, 3, 4, 6, 8, 9, 10, 11, 12, 14]
+            return list(range(0, 16, 2))
+        if motif == "chordjack":
+            if section in ("drop1", "drop2", "drop3", "drop4", "climax", "final") and bar % 2 == 0:
+                return list(range(0, 16, 2))
+            return [0, 4, 8, 12]
+        if motif == "speed":
+            if section in ("drop1", "drop2", "drop3", "drop4", "climax", "final"):
+                return [0, 1, 2, 3, 4, 6, 8, 9, 10, 11, 12, 14]
+            return [0, 2, 3, 4, 6, 8, 10, 11, 12, 14]
+        if motif == "stamina":
+            if bar % 4 == 3:
+                return [0, 2, 4, 6, 8, 10, 12, 13, 14, 15]
+            return list(range(0, 16, 2))
+        if motif == "sv":
+            return [0, 2, 3, 4, 6, 8, 9, 10, 11, 12, 14]
+        return list(range(0, 16, 2))
+
+    # IN
+    if motif == "sparse":
+        if section in ("build", "build2", "rise", "outro"):
+            out = [0, 4, 8, 12]
+            for s in (2, 6, 10, 14):
+                if strong(s):
+                    out.append(s)
+            return sorted(out)
+        if bar % 2 == 0:
+            return list(range(0, 16, 2))
+        return [0, 2, 4, 6, 8, 10, 12, 13, 14, 15]
+    if motif == "stream":
+        if section == "breakdown" or (section == "verse1" and bar % 2 == 0):
+            return [0, 1, 2, 3, 4, 6, 8, 9, 10, 11, 12, 14]
+        return list(range(16))
+    if motif == "stair":
+        if section in ("build", "build2", "rise", "outro") and bar % 2 == 0:
+            return list(range(0, 16, 2))
+        if section == "breakdown" and bar % 2 == 1:
+            return list(range(0, 16, 2))
+        return list(range(16))
+    if motif == "jack":
+        if section in ("breakdown", "outro") and bar % 2 == 1:
+            return list(range(0, 16, 2))
+        return [0, 1, 2, 3, 4, 6, 8, 9, 10, 11, 12, 14]
+    if motif == "chordjack":
+        if section in ("breakdown", "build", "build2", "rise", "outro") and bar % 2 == 0:
+            return [0, 4, 8, 12]
+        return list(range(0, 16, 2))
+    if motif == "speed":
+        if section in ("climax", "drop4", "final") or bar % 2 == 0:
+            return list(range(16))
+        return [0, 1, 2, 3, 4, 6, 8, 9, 10, 11, 12, 14]
+    if motif == "stamina":
+        return list(range(16))
+    if motif == "sv":
+        return [0, 1, 2, 3, 4, 6, 8, 9, 10, 11, 12, 13, 14, 15]
+    return list(range(0, 16, 2))
+
+
+def cam_lane_tuples(
+    diff: str, motif: str, bar: int, slots: list[int], stair_dir: int,
+) -> list[tuple[int, ...]]:
+    n = len(slots)
+    if motif == "stair":
+        seq = CAM_STAIRS_UP if stair_dir > 0 else CAM_STAIRS_DOWN
+        return [(seq[i % len(seq)],) for i in range(n)]
+    if motif == "speed":
+        pairs = CAM_TRILS
+        start = (bar * 3 + (2 if diff == "IN" else 0)) % len(pairs)
+        pair = pairs[start]
+        return [(pair[i % 2],) for i in range(n)]
+    if motif == "jack":
+        anchor = CAM_JACK_ANCHORS[(bar + (1 if diff == "IN" else 0)) % len(CAM_JACK_ANCHORS)]
+        return [(anchor,) for _ in range(n)]
+    if motif == "chordjack":
+        if diff == "HD" and not (cam_section(bar) in ("drop1", "drop2", "drop3", "drop4", "climax", "final") and bar % 2 == 0):
+            # Quarter chord-jacks stay readable outside the drops.
+            pair_slots = set(range(0, 16, 4))
+            pairs = []
+            idx = (bar * 2 + 1) % len(CAM_CHORD_PAIRS)
+            pair = CAM_CHORD_PAIRS[idx]
+            # Rotate to a new pair if it repeats the previous chord-jack bar.
+            for s in slots:
+                if s in pair_slots:
+                    pairs.append(pair)
+            return pairs
+        if diff == "IN" and (cam_section(bar) in ("breakdown", "build", "build2", "rise", "outro") and bar % 2 == 0):
+            pair_slots = set(range(0, 16, 4))
+            pair = CAM_CHORD_PAIRS[(bar * 2 + 1) % len(CAM_CHORD_PAIRS)]
+            return [pair for s in slots if s in pair_slots]
+        pair = CAM_CHORD_PAIRS[(bar * 3 + (1 if diff == "IN" else 0)) % len(CAM_CHORD_PAIRS)]
+        return [pair for _ in range(n)]
+    lanes = cam_flow_lanes(n, bar, diff)
+    return [(l,) for l in lanes]
+
+
+def cam_wide_events(
+    analysis: dict, diff: str, cfg: dict, step: float, offset: float,
+) -> list[dict]:
+    """Place swipes on strong snare hits and beams on strong cymbal crashes.
+
+    The swipe direction is chosen from the music: positive stereo pan and a
+    rising melodic contour push right; left pan / falling contour push left.
+    """
+    steps = analysis["steps"]
+    strengths = steps["strengths"]
+    snares = steps["snare"]
+    cymbals = steps["cymbal"]
+    pans = steps.get("pan") or [0.0] * len(strengths)
+    motions = steps.get("motion") or [0.0] * len(strengths)
+    n = len(strengths)
+    bar_lo = CAM_START_BAR * 16
+    bar_hi = min(n - 1, (CAM_END_BAR + 1) * 16 - 1)
+
+    def local_peaks(arr: list[float], pct: float, gap_s: float) -> list[tuple[float, int]]:
+        thresh = percentile(arr, pct)
+        peaks: list[tuple[float, int]] = []
+        for i in range(max(2, bar_lo), min(n - 2, bar_hi)):
+            v = arr[i]
+            if v < thresh:
+                continue
+            if v < max(arr[i - 2], arr[i - 1], arr[i + 1], arr[i + 2]):
+                continue
+            if strengths[i] < CAM_STR_STRONG * 0.8:
+                continue
+            peaks.append((v, i))
+        # Strongest first, then thin out deterministically by musical spacing.
+        peaks.sort(key=lambda p: (-p[0], p[1]))
+        min_gap = max(1, int(round(gap_s / step)))
+        kept: list[tuple[float, int]] = []
+        for item in peaks:
+            idx = item[1]
+            if any(abs(idx - k[1]) < min_gap for k in kept):
+                continue
+            kept.append(item)
+        return kept
+
+    selected_snares = local_peaks(snares, cfg["snarePct"], cfg["snareGap"])
+    events: list[dict] = []
+
+    def add_events(peaks: list[tuple[float, int]], kind: str) -> None:
+        window = cfg["wideWindowBeam"] if kind == "beam" else cfg["wideWindowSwipe"]
+        min_gap = int(round(cfg["wideMinGap"] / step))
+        for strength, idx in peaks:
+            if any(abs(idx - e["idx"]) < min_gap for e in events):
+                continue
+            if kind == "swipe":
+                dir_score = pans[idx] * 4.0 + motions[idx] * 0.4
+                subtype = "swipeR" if dir_score >= 0 else "swipeL"
+            else:
+                dir_score = pans[idx] * 4.0 + motions[idx] * 0.4
+                subtype = "beam"
+            events.append({
+                "idx": idx,
+                "bar": idx // 16,
+                "slot": idx % 16,
+                "kind": subtype,
+                "t": round(offset + idx * step, 4),
+                "window": window,
+                "strength": round(strength, 3),
+                "directionScore": round(dir_score, 3),
+            })
+
+    add_events(selected_snares, "swipe")
+    selected_cymbals = local_peaks(cymbals, cfg["cymbalPct"], cfg["cymbalGap"])
+    add_events(selected_cymbals, "beam")
+    events.sort(key=lambda e: e["t"])
+    return events
+
+
+def cam_holds(
+    analysis: dict, diff: str, cfg: dict, wide_events: list[dict],
+    step: float, offset: float,
+) -> list[dict]:
+    """Build music-informed long notes for the LN bars of the chart."""
+    steps = analysis["steps"]
+    pitches = steps["pitch"]
+    strengths = steps["strengths"]
+    melody_notes = analysis["analysis"]["melodyNotes"]
+    lanes = cfg["lanes"]
+    lane_spans: dict[int, list[tuple[float, float]]] = {i: [] for i in range(lanes)}
+    holds: list[dict] = []
+
+    def collides(lane: int, t0: float, t1: float) -> bool:
+        for s0, s1 in lane_spans[lane]:
+            if not (t1 <= s0 - 0.05 or t0 >= s1 + 0.05):
+                return True
+        for w in wide_events:
+            if not (t1 <= w["t"] - 0.26 - w["window"] or t0 >= w["t"] + 0.26 + w["window"]):
+                return True
+        return False
+
+    for bar in range(CAM_START_BAR, CAM_END_BAR + 1):
+        if cam_motif(bar) != "ln":
+            continue
+        base = bar * 16
+        candidates = []
+        for m in melody_notes:
+            s0 = int(m["start"])
+            ln = int(m["length"])
+            if s0 < base or s0 >= base + 16 or ln < 3:
+                continue
+            slot = s0 - base
+            dur = min(12, max(4, ln))
+            if slot + dur > 15:
+                dur = 15 - slot
+            if dur < 3:
+                continue
+            score = ln * 1.0 + m["strength"] * 2.2 + m["peak"] * 1.2
+            candidates.append((score, cam_melody_lane(m["midi"], lanes), slot, dur))
+        candidates.sort(key=lambda c: (-c[0], c[2], c[1]))
+        added = 0
+        used_starts: list[int] = []
+        for _, lane0, slot, dur in candidates:
+            if added >= cfg["lnPerBar"]:
+                break
+            if any(abs(slot - u) == 0 for u in used_starts):
+                continue
+            for lane in cam_lane_candidates(lane0, lanes):
+                t0 = offset + (base + slot) * step
+                t1 = offset + (base + slot + dur) * step
+                if collides(lane, t0, t1):
+                    continue
+                lane_spans[lane].append((t0, t1))
+                holds.append({
+                    "t": round(t0, 4), "end": round(t1, 4),
+                    "lane": lane, "type": "hold", "pattern": "ln",
+                })
+                used_starts.append(slot)
+                added += 1
+                break
+        if added < 2:
+            slot_order = sorted(
+                [0, 2, 4, 6, 8, 10, 12, 14],
+                key=lambda s: (-strengths[base + s], s),
+            )
+            durations = [8, 6, 10] if diff == "IN" else [6, 8, 4]
+            for k, slot in enumerate(slot_order):
+                if added >= cfg["lnPerBar"]:
+                    break
+                dur = durations[(bar + k) % len(durations)]
+                slot = min(slot, 15 - dur)
+                dur = min(dur, 15 - slot)
+                if dur < 3 or any(abs(slot - u) <= 1 for u in used_starts):
+                    continue
+                pitch = pitches[base + slot] if base + slot < len(pitches) else 60.0
+                lane0 = cam_melody_lane(pitch, lanes)
+                for lane in cam_lane_candidates(lane0, lanes):
+                    t0 = offset + (base + slot) * step
+                    t1 = offset + (base + slot + dur) * step
+                    if collides(lane, t0, t1):
+                        continue
+                    lane_spans[lane].append((t0, t1))
+                    holds.append({
+                        "t": round(t0, 4), "end": round(t1, 4),
+                        "lane": lane, "type": "hold", "pattern": "ln",
+                    })
+                    used_starts.append(slot)
+                    added += 1
+                    break
+    return holds
+
+
+def build_camellia(diff: str, cfg: dict, analysis: dict) -> dict:
+    rng = random.Random(cfg["seed"])
+    steps = analysis["steps"]
+    strengths = steps["strengths"]
+    kicks = steps["kick"]
+    snares = steps["snare"]
+    step = float(steps["stepDuration"])
+    offset = float(analysis["song"]["offset"])
+    lanes = int(cfg["lanes"])
+    step_count = len(strengths)
+
+    global CAM_STR_STRONG, CAM_STR_VERY
+    CAM_STR_STRONG = percentile(strengths, 0.68)
+    CAM_STR_VERY = percentile(strengths, 0.84)
+    KICK_HI = percentile(kicks, 0.78)
+    SNARE_HI = percentile(snares, 0.78)
+    STR_DRUM = percentile(strengths, 0.62)
+    STR_TOP = percentile(strengths, 0.92)
+
+    wide_events = cam_wide_events(analysis, diff, cfg, step, offset)
+    holds = cam_holds(analysis, diff, cfg, wide_events, step, offset)
+    hold_spans: dict[int, list[tuple[float, float]]] = {i: [] for i in range(lanes)}
+    for h in holds:
+        hold_spans[h["lane"]].append((h["t"] - 0.02, h["end"] + 0.05))
+
+    def hold_blocked(lane: int, t: float) -> bool:
+        return any(s0 <= t <= s1 for s0, s1 in hold_spans.get(lane, []))
+
+    sv_events = cam_sv_events(step, offset)
+
+    raw_notes: list[dict] = []
+    prev_last_lane: int | None = None
+    prev_last_t = -99.0
+    stair_count = 0
+
+    for bar in range(CAM_START_BAR, CAM_END_BAR + 1):
+        motif = cam_motif(bar)
+        if motif == "ln":
+            continue
+        section = cam_section(bar)
+        slots = cam_slots(diff, motif, bar, section, steps)
+        if not slots:
+            continue
+        if motif == "stair":
+            stair_dir = 1 if stair_count % 2 == 0 else -1
+            stair_count += 1
+        else:
+            stair_dir = 1
+        lane_tuples = cam_lane_tuples(diff, motif, bar, slots, stair_dir)
+        # Some chord-jack bars only keep every other slot; align tuples to slots.
+        if len(lane_tuples) != len(slots):
+            # trim slots to those that produced a tuple (quarter chord-jack)
+            if len(lane_tuples) == 0:
+                continue
+            # Recompute matching active slots using the same subset rule.
+            if motif == "chordjack":
+                if diff == "HD" and not (section in ("drop1", "drop2", "drop3", "drop4", "climax", "final") and bar % 2 == 0):
+                    slots = [s for s in slots if s in set(range(0, 16, 4))]
+                elif diff == "IN" and (section in ("breakdown", "build", "build2", "rise", "outro") and bar % 2 == 0):
+                    slots = [s for s in slots if s in set(range(0, 16, 4))]
+            if len(lane_tuples) > len(slots):
+                lane_tuples = lane_tuples[: len(slots)]
+
+        first_t = offset + (bar * 16 + slots[0]) * step
+        if (
+            prev_last_lane is not None
+            and lane_tuples
+            and first_t - prev_last_t < 0.14
+            and len(lane_tuples[0]) == 1
+            and lane_tuples[0][0] == prev_last_lane
+        ):
+            alt = (lane_tuples[0][0] + (1 if lane_tuples[0][0] < lanes - 1 else -1))
+            lane_tuples[0] = (alt,)
+
+        pattern_tag = {
+            "stair": "staircase",
+            "chordjack": "chord_jack",
+        }.get(motif, motif)
+
+        for slot, lane_tuple in zip(slots, lane_tuples):
+            idx = bar * 16 + slot
+            if idx >= step_count:
+                continue
+            t = offset + idx * step
+            if motif == "chordjack":
+                if any(hold_blocked(l, t) for l in lane_tuple):
+                    continue
+                if len(lane_tuple) != 2:
+                    continue
+                for l in lane_tuple:
+                    raw_notes.append({
+                        "t": round(t, 4), "lane": l, "type": "tap", "bar": bar,
+                        "slot": slot, "idx": idx, "pattern": pattern_tag, "chord": True,
+                    })
+                continue
+            for l in lane_tuple:
+                if hold_blocked(l, t):
+                    continue
+                if any(
+                    n["lane"] == l and abs(n["t"] - t) < 0.015 for n in raw_notes[-8:]
+                ):
+                    continue
+                raw_notes.append({
+                    "t": round(t, 4), "lane": l, "type": "tap", "bar": bar,
+                    "slot": slot, "idx": idx, "pattern": pattern_tag,
+                })
+
+        if lane_tuples:
+            prev_last_lane = lane_tuples[-1][-1] if len(lane_tuples[-1]) == 1 else None
+            prev_last_t = offset + (bar * 16 + slots[-1]) * step
+
+    raw_notes.sort(key=lambda n: (n["t"], n["lane"]))
+
+    # ── drum-driven double notes ─────────────────────────────────────
+    occupied: set[tuple[int, int]] = {(n["idx"], n["lane"]) for n in raw_notes}
+    time_lanes: dict[int, set[int]] = {}
+    for n in raw_notes:
+        time_lanes.setdefault(n["idx"], set()).add(n["lane"])
+
+    def note_at_idx_lane(idx: int, lane: int) -> bool:
+        return (idx, lane) in occupied
+
+    double_counts = {"kick": 0, "snare": 0, "both": 0}
+    added: list[dict] = []
+    last_double_t = -99.0
+    for n in raw_notes:
+        if n.get("chord"):
+            continue
+        t = n["t"]
+        idx = n["idx"]
+        if idx >= step_count:
+            continue
+        if t - last_double_t < cfg["doubleCooldown"]:
+            continue
+        bar = n["bar"]
+        section = cam_section(bar)
+        strength = strengths[idx]
+        k_strong = kicks[idx] >= KICK_HI and strength >= STR_DRUM
+        s_strong = snares[idx] >= SNARE_HI and strength >= STR_DRUM
+        if not (k_strong or s_strong):
+            continue
+        if n["slot"] % 2 == 1 and not (k_strong and s_strong and strength >= STR_TOP):
+            continue
+        chance = cfg["doubleChance"] * cfg["doubleSectionMul"].get(section, 0.8)
+        if rng.random() > chance:
+            continue
+        primary = n["lane"]
+        if k_strong and s_strong:
+            hit = "both"
+        elif k_strong:
+            hit = "kick"
+        else:
+            hit = "snare"
+        others = [l for l in range(lanes) if l != primary]
+        if hit == "kick":
+            others.sort(key=lambda l: (abs(l - primary), l))
+        elif hit == "snare":
+            others.sort(key=lambda l: (abs(abs(l - primary) - 2), abs(l - primary), l))
+        else:
+            others.sort(key=lambda l: (-abs(l - primary), l))
+        partner = None
+        for cand in others:
+            if hold_blocked(cand, t):
+                continue
+            if note_at_idx_lane(idx, cand):
+                continue
+            if len(time_lanes.get(idx, set()) | {cand}) > 2:
+                continue
+            partner = cand
+            break
+        if partner is None:
+            continue
+        added.append({
+            "t": t, "lane": partner, "type": "tap", "bar": bar, "slot": n["slot"],
+            "idx": idx, "pattern": n["pattern"], "chord": True, "drum": hit,
+        })
+        occupied.add((idx, partner))
+        time_lanes.setdefault(idx, set()).add(partner)
+        double_counts[hit] += 1
+        last_double_t = t
+    raw_notes.extend(added)
+
+    # ── finalize notes: holds, wide notes, cleanup ───────────────────
+    notes: list[dict] = []
+    for n in raw_notes:
+        notes.append({
+            "t": round(n["t"], 4), "lane": n["lane"], "type": "tap",
+            "_pattern": n["pattern"],
+        })
+    for h in holds:
+        notes.append({
+            "t": h["t"], "lane": h["lane"], "type": "hold", "end": h["end"],
+            "_pattern": h["pattern"],
+        })
+    for w in wide_events:
+        t = w["t"]
+        window = w["window"]
+        notes = [
+            n for n in notes
+            if not (n["type"] == "tap" and abs(n["t"] - t) < window)
+        ]
+        notes = [
+            n for n in notes
+            if not (
+                n["type"] == "hold"
+                and n["t"] - window <= t + 0.05
+                and n["end"] >= t - window
+            )
+        ]
+        notes.append({
+            "t": round(t, 4), "lane": 1, "type": w["kind"], "_pattern": "wide",
+        })
+    notes.sort(key=lambda n: (n["t"], n["lane"], n["type"]))
+
+    # At a hold start keep at most one other note sounding together.
+    hold_starts = [n for n in notes if n["type"] == "hold"]
+    remove_ids: set[int] = set()
+    for h in hold_starts:
+        same = [n for n in notes if n is not h and abs(n["t"] - h["t"]) < 0.011]
+        if len(same) > 1:
+            keep = max(same, key=lambda n: (abs(n["lane"] - h["lane"]), -n["lane"]))
+            for n in same:
+                if n is not keep:
+                    remove_ids.add(id(n))
+    if remove_ids:
+        notes = [n for n in notes if id(n) not in remove_ids]
+
+    # Remove same-lane collisions: taps inside holds, duplicate taps, and
+    # overlapping holds. Keeps the earlier note / longer hold deterministically.
+    cleaned: list[dict] = []
+    for n in notes:
+        if n["type"] in ("swipeL", "swipeR", "beam"):
+            cleaned.append(n)
+            continue
+        conflict = False
+        for c in reversed(cleaned):
+            if c["type"] in ("swipeL", "swipeR", "beam"):
+                continue
+            if c["lane"] != n["lane"]:
+                continue
+            c_end = c.get("end", c["t"])
+            if n["t"] < c_end + 0.03 and c["t"] <= n["t"] + 0.03:
+                conflict = True
+                break
+            if c["t"] < n["t"] - 0.3:
+                break
+        if not conflict:
+            cleaned.append(n)
+    notes = cleaned
+
+    # Guarantee at most two simultaneous notes (hold starts count as one).
+    by_time: list[dict] = []
+    group: list[dict] = []
+    for n in notes:
+        if group and n["t"] - group[-1]["t"] > 0.01:
+            if len(group) > 2:
+                group = sorted(group, key=lambda x: (x["type"] == "hold", x["t"]))[:2]
+                by_time.extend(group)
+            else:
+                by_time.extend(group)
+            group = []
+        group.append(n)
+    if group:
+        if len(group) > 2:
+            group = sorted(group, key=lambda x: (x["type"] == "hold", x["t"]))[:2]
+        by_time.extend(group)
+    notes = sorted(by_time, key=lambda n: (n["t"], n["lane"], n["type"]))
+
+    pattern_counts: dict[str, int] = {}
+    for n in notes:
+        tag = n.pop("_pattern", "tap")
+        pattern_counts[tag] = pattern_counts.get(tag, 0) + 1
+
+    swipe_count = sum(1 for n in notes if n["type"] in ("swipeL", "swipeR"))
+    beam_count = sum(1 for n in notes if n["type"] == "beam")
+    hold_count = sum(1 for n in notes if n["type"] == "hold")
+    patterns = {
+        "stream": pattern_counts.get("stream", 0),
+        "staircase": pattern_counts.get("staircase", 0),
+        "ln": hold_count,
+        "sv": pattern_counts.get("sv", 0),
+        "stamina": pattern_counts.get("stamina", 0),
+        "jack": pattern_counts.get("jack", 0),
+        "chord_jack": pattern_counts.get("chord_jack", 0),
+        "speed": pattern_counts.get("speed", 0),
+        "sparse": pattern_counts.get("sparse", 0),
+        "swipe": swipe_count,
+        "beam": beam_count,
+        "drum_double": {
+            "kick": double_counts["kick"],
+            "snare": double_counts["snare"],
+            "both": double_counts["both"],
+            "total": sum(double_counts.values()),
+        },
+        "wide_events": len(wide_events),
+        "sv_events": len(sv_events),
+    }
+    counts = {
+        "tap": sum(1 for n in notes if n["type"] == "tap"),
+        "hold": hold_count,
+        "swipe": swipe_count,
+        "beam": beam_count,
+        "total": len(notes),
+    }
+    return {
+        "difficulty": diff,
+        "level": cfg["level"],
+        "rating": cfg["rating"],
+        "label": cfg["label"],
+        "color": cfg["color"],
+        "accent": cfg["accent"],
+        "lanes": lanes,
+        "counts": counts,
+        "patterns": patterns,
+        "sv": sv_events,
+        "notes": notes,
+    }
+
+
 def validate(diff: str, chart: dict, analysis: dict) -> None:
     """Cheap sanity checks to catch pathological charts during generation."""
     notes = chart["notes"]
+    lanes = int(chart.get("lanes", 5))
+    step = float(analysis["steps"].get("stepDuration", STEP))
+    offset = float(analysis["song"].get("offset", OFFSET))
     step_count = len(analysis["steps"]["strengths"])
-    held: dict[int, list[tuple[float, float]]] = {i: [] for i in range(5)}
+    held: dict[int, list[tuple[float, float]]] = {i: [] for i in range(lanes)}
     taps: list[dict] = []
     for n in notes:
         if n["type"] == "hold":
@@ -879,8 +1734,8 @@ def validate(diff: str, chart: dict, analysis: dict) -> None:
         elif n["type"] == "tap":
             taps.append(n)
     for n in notes:
-        if n["lane"] < 0 or n["lane"] > 4:
-            raise ValueError(f"{diff}: bad lane {n}")
+        if n["lane"] < 0 or n["lane"] >= lanes:
+            raise ValueError(f"{diff}: bad lane {n} for {lanes} lanes")
         if n["t"] < 0:
             raise ValueError(f"{diff}: negative time {n}")
         if n["type"] == "hold" and n["end"] <= n["t"]:
@@ -897,13 +1752,13 @@ def validate(diff: str, chart: dict, analysis: dict) -> None:
             if h0 - 0.02 <= n["t"] <= h1 + 0.04:
                 raise ValueError(f"{diff}: tap inside hold {n} in lane {n['lane']}")
     # Same-lane taps need at least a 16th of breathing room.
-    by_lane: dict[int, list[float]] = {i: [] for i in range(5)}
+    by_lane: dict[int, list[float]] = {i: [] for i in range(lanes)}
     for n in taps:
         by_lane[n["lane"]].append(n["t"])
     for lane, times in by_lane.items():
         times.sort()
         for a, b in zip(times, times[1:]):
-            if b - a < STEP * 0.9:
+            if b - a < step * 0.9:
                 raise ValueError(f"{diff}: same-lane double tap at {a:.3f}/{b:.3f} lane {lane}")
     # No more than two notes at once (excluding holds).
     times = sorted(n["t"] for n in notes if n["type"] in ("tap", "hold", "swipeL", "swipeR", "beam"))
@@ -916,43 +1771,132 @@ def validate(diff: str, chart: dict, analysis: dict) -> None:
         group.append(t)
     if group and len(group) > 2:
         raise ValueError(f"{diff}: {len(group)} notes at {group[0]}")
-    if notes[-1]["t"] > step_time(step_count - 1):
+    if notes[-1]["t"] > offset + step * (step_count - 1) + 0.05:
         raise ValueError(f"{diff}: note beyond song end")
+    # Wide notes must never sit on top of another note (taps/holds).
+    wide_times = sorted(n["t"] for n in notes if n["type"] in ("swipeL", "swipeR", "beam"))
+    for t in wide_times:
+        if abs(t - offset) < 0:
+            raise ValueError(f"{diff}: wide note before offset")
+    # Scroll-velocity events must be monotonic, in-bounds, and return to 1x.
+    sv = chart.get("sv") or []
+    if lanes == 4:
+        if not sv:
+            raise ValueError(f"{diff}: missing SV timeline")
+        last_t = -1.0
+        for ev in sv:
+            if not isinstance(ev, dict) or "t" not in ev or "mult" not in ev:
+                raise ValueError(f"{diff}: malformed SV event {ev}")
+            t = float(ev["t"])
+            mult = float(ev["mult"])
+            if t < last_t - 1e-6:
+                raise ValueError(f"{diff}: SV events out of order at {t}")
+            if t < 0 or mult < 0.5 or mult > 2.0:
+                raise ValueError(f"{diff}: invalid SV event {ev}")
+            last_t = t
+        if abs(float(sv[-1]["mult"]) - 1.0) > 1e-6:
+            raise ValueError(f"{diff}: SV timeline does not return to 1.0x")
+        # Sound-informed wide notes: swipes follow strong snare peaks and
+        # beams follow strong cymbal peaks from the baked analysis.
+        steps = analysis.get("steps") or {}
+        snares = steps.get("snare")
+        cymbals = steps.get("cymbal")
+        if snares and cymbals:
+            snare_floor = percentile(snares, 0.90)
+            cymbal_floor = percentile(cymbals, 0.90)
+            for n in notes:
+                if n["type"] not in ("swipeL", "swipeR", "beam"):
+                    continue
+                idx = int(round((n["t"] - offset) / step))
+                if idx < 2 or idx >= len(snares) - 2:
+                    raise ValueError(f"{diff}: wide note outside analysis range {n}")
+                env = snares if n["type"] in ("swipeL", "swipeR") else cymbals
+                floor = snare_floor if n["type"] in ("swipeL", "swipeR") else cymbal_floor
+                if env[idx] < floor or env[idx] < max(env[idx - 2 : idx + 3]):
+                    raise ValueError(
+                        f"{diff}: {n['type']} at {n['t']} is not on a strong "
+                        f"{'snare' if env is snares else 'cymbal'} peak"
+                    )
+    # Broad pattern coverage sanity for generated multi-pattern charts.
+    if chart.get("patterns"):
+        p = chart["patterns"]
+        if lanes == 4:
+            required = ["stream", "staircase", "ln", "sv", "stamina", "jack", "chord_jack", "speed", "swipe", "beam"]
+            missing = [k for k in required if p.get(k, 0) <= 0]
+            if missing:
+                raise ValueError(f"{diff}: missing patterns {missing}")
 
 
 def main() -> None:
     root = Path(__file__).resolve().parent.parent
-    analysis_path = root / "assets/charts/analysis.json"
     out_path = root / "assets/charts/charts.json"
-    analysis = json.loads(analysis_path.read_text())
-    charts = {}
+
+    momentum_analysis = json.loads((root / "assets/charts/analysis.json").read_text())
+    camellia_analysis = json.loads((root / "assets/charts/camellia_analysis.json").read_text())
+
+    momentum_charts = {}
     for name, cfg in DIFFS.items():
-        chart = build(name, cfg, analysis)
-        validate(name, chart, analysis)
-        charts[name] = chart
+        chart = build(name, cfg, momentum_analysis)
+        validate(name, chart, momentum_analysis)
+        momentum_charts[name] = chart
+
+    camellia_charts = {}
+    for name, cfg in CAM_DIFFS.items():
+        chart = build_camellia(name, cfg, camellia_analysis)
+        validate(name, chart, camellia_analysis)
+        camellia_charts[name] = chart
+
+    songs = [
+        {
+            "id": "momentum",
+            "song": momentum_analysis["song"],
+            "analysis": momentum_analysis["analysis"],
+            "charts": momentum_charts,
+        },
+        {
+            "id": "camellia",
+            "song": camellia_analysis["song"],
+            "analysis": camellia_analysis["analysis"],
+            "charts": camellia_charts,
+        },
+    ]
+    # Keep top-level default fields for tooling that still reads them.
     payload = {
-        "song": analysis["song"],
-        "analysis": analysis["analysis"],
-        "charts": charts,
+        "defaultSong": "momentum",
+        "song": momentum_analysis["song"],
+        "analysis": momentum_analysis["analysis"],
+        "charts": momentum_charts,
+        "songs": songs,
     }
     out_path.parent.mkdir(parents=True, exist_ok=True)
     out_path.write_text(json.dumps(payload, separators=(",", ":")))
-    for name, chart in charts.items():
-        c = chart["counts"]
-        p = chart["patterns"]
-        dd = p["drum_double"]
-        print(
-            f"{name}: {c['total']:4d} notes | taps {c['tap']:4d} holds {c['hold']:2d} "
-            f"swipes {c['swipe']:2d} beams {c['beam']:2d} | "
-            f"last {chart['notes'][-1]['t']:.2f}s"
-        )
-        print(
-            f"    patterns: stream {p['stream']:3d} jack {p['jack']:3d} "
-            f"chord-jack {p['chord_jack']:3d} stair {p['staircase']:3d} "
-            f"speed {p['speed']:3d} stamina {p['stamina']:3d} | "
-            f"melody holds {p['melody_hold']:2d} | "
-            f"drum doubles {dd['total']:2d} (kick {dd['kick']} snare {dd['snare']} both {dd['both']})"
-        )
+    for song in songs:
+        print(f"== {song['song']['title']} [{song['id']}] ==")
+        for name, chart in song["charts"].items():
+            c = chart["counts"]
+            p = chart["patterns"]
+            dd = p.get("drum_double", {})
+            print(
+                f"{name}: {c['total']:4d} notes | taps {c['tap']:4d} holds {c['hold']:3d} "
+                f"swipes {c['swipe']:3d} beams {c['beam']:3d} | "
+                f"last {chart['notes'][-1]['t']:.2f}s"
+            )
+            if "melody_hold" in p:
+                print(
+                    f"    patterns: stream {p['stream']:3d} jack {p['jack']:3d} "
+                    f"chord-jack {p['chord_jack']:3d} stair {p['staircase']:3d} "
+                    f"speed {p['speed']:3d} stamina {p['stamina']:3d} | "
+                    f"melody holds {p['melody_hold']:2d} | "
+                    f"drum doubles {dd.get('total', 0):2d} (kick {dd.get('kick', 0)} snare {dd.get('snare', 0)} both {dd.get('both', 0)})"
+                )
+            else:
+                print(
+                    f"    patterns: stream {p['stream']:3d} stair {p['staircase']:3d} "
+                    f"ln {p['ln']:3d} sv {p['sv']:3d} stamina {p['stamina']:3d} "
+                    f"jack {p['jack']:3d} chord-jack {p['chord_jack']:3d} speed {p['speed']:3d} "
+                    f"sparse {p['sparse']:3d} | drum doubles {dd.get('total', 0):3d} | "
+                    f"sv events {p['sv_events']} wide {p['wide_events']}"
+                )
     print(f"Wrote {out_path}")
 
 

@@ -1,16 +1,19 @@
-import { LANE_X, HIT_Y, HIT_Z } from './scene.js';
+import { LANE_X, LANE_COUNT, HIT_Y, HIT_Z } from './scene.js';
 import { LANE_COLORS } from './textures.js';
 
-const KEY_TO_LANE = { KeyD: 0, KeyF: 1, Space: 2, KeyJ: 3, KeyK: 4 };
-const LANE_TO_KEY = ['KeyD', 'KeyF', 'Space', 'KeyJ', 'KeyK'];
+const KEY_MAPS = {
+  5: { KeyD: 0, KeyF: 1, Space: 2, KeyJ: 3, KeyK: 4 },
+  4: { KeyD: 0, KeyF: 1, KeyJ: 2, KeyK: 3 },
+};
 
 const WINDOWS = {
   EZ: { perfect: 56, great: 112, good: 172 },
   NM: { perfect: 46, great: 92, good: 148 },
   HD: { perfect: 38, great: 82, good: 132 },
+  IN: { perfect: 34, great: 74, good: 120 },
 };
-const APPROACH = { EZ: 2.45, NM: 2.15, HD: 1.88 };
-const MISS_PENALTY = { EZ: 7, NM: 9, HD: 11 };
+const APPROACH = { EZ: 2.45, NM: 2.15, HD: 1.88, IN: 1.62 };
+const MISS_PENALTY = { EZ: 7, NM: 9, HD: 11, IN: 13 };
 const HIT_GAIN = { PERFECT: 1.5, GREAT: 1.0, GOOD: 0.5 };
 const GRADE_FACTOR = { PERFECT: 1, GREAT: 0.72, GOOD: 0.4, MISS: 0 };
 const START_HEALTH = 65;
@@ -25,9 +28,17 @@ export class Game {
     this.audio = audio;
     this.ui = ui;
     this.data = data;
+    const songs = Array.isArray(data.songs) && data.songs.length
+      ? data.songs
+      : [{ id: 'momentum', song: data.song, analysis: data.analysis, charts: data.charts }];
+    this.songData = songs.find((s) => s.id === (data.defaultSong || songs[0].id)) || songs[0];
 
     this.state = 'idle';
     this.diff = 'NM';
+    this.laneCount = 5;
+    this.keyMap = KEY_MAPS[5];
+    this.pendingResult = null;
+    this.celebrateStart = 0;
     this.autoPlay = false;
     this.wantAuto = false;
     this.audioOffset = 0;
@@ -46,6 +57,13 @@ export class Game {
     this.activePointers = new Map();
     this.audioEnded = false;
 
+    // Scroll-velocity map (piecewise-constant multiplier with integrated
+    // distance so note positions stay continuous across SV changes).
+    this._svTimes = [0];
+    this._svMults = [1];
+    this._svIntegrals = [0];
+    this._scrollAt = (t) => this._integralScroll(t);
+
     this._bindInput();
 
     this.audio.onEnded = () => {
@@ -55,12 +73,24 @@ export class Game {
   }
 
   /* ── chart setup ───────────────────────────────────────────────── */
+  setSong(songData) {
+    if (!songData) return;
+    this.songData = songData;
+  }
+
   _prepareChart(diff) {
-    const chart = this.data.charts[diff];
+    const chart = this.songData.charts[diff];
+    if (!chart) return;
+    const lanes = chart.lanes || 5;
+    this.laneCount = lanes;
+    this.keyMap = KEY_MAPS[lanes] || KEY_MAPS[5];
+    this.scene.setLaneCount(lanes);
+    this.notes.setLaneCount(lanes);
+    this.keyDown.fill(false);
     this.diff = diff;
     this.chart = chart;
-    this.windows = WINDOWS[diff];
-    this.approach = APPROACH[diff] / this.noteSpeed;
+    this.windows = WINDOWS[diff] || WINDOWS.HD;
+    this.approach = (APPROACH[diff] || APPROACH.HD) / this.noteSpeed;
     this.notesList = chart.notes.map((src) => {
       const n = { ...src };
       n.judged = false; n.missed = false; n.holdActive = false; n.holdBroken = false;
@@ -80,10 +110,91 @@ export class Game {
     });
     this.totalWeight = this.notesList.reduce((a, n) => a + n.weight, 0);
     this.lastNoteEnd = this.notesList.reduce((a, n) => Math.max(a, n.end ?? n.t), 0);
-    const songDur = this.audio.duration || this.data.song.duration || 140;
+    const song = this.songData.song;
+    const songDur = song.duration || this.audio.duration || 140;
     this.endTime = Math.min(songDur - 0.15, this.lastNoteEnd + 3.2);
-    this.beat = 60 / (this.data.song.bpm || 128);
-    this.offset = this.data.song.offset || 0;
+    this.beat = 60 / (song.bpm || 128);
+    this.offset = song.offset || 0;
+
+    // Build the scroll-velocity timeline for this chart and hand it to the
+    // note renderer. Charts without SV data stay at a steady 1.0x.
+    this._buildScrollMap(chart.sv);
+    this.notes.setScrollFn(this._scrollAt);
+  }
+
+  _buildScrollMap(events) {
+    const raw = Array.isArray(events) ? events : [];
+    const changes = [];
+    for (const e of raw) {
+      if (!e) continue;
+      const t = Number(e.t);
+      const mult = Number(e.mult);
+      if (!Number.isFinite(t) || !Number.isFinite(mult)) continue;
+      changes.push({ t, mult: Math.max(0.25, Math.min(4, mult)) });
+    }
+    changes.sort((a, b) => a.t - b.t);
+
+    // Coalesce simultaneous events (last one wins) and skip no-op changes.
+    const clean = [];
+    for (const e of changes) {
+      if (clean.length && Math.abs(clean[clean.length - 1].t - e.t) < 1e-6) {
+        clean[clean.length - 1] = e;
+      } else if (!clean.length || Math.abs(clean[clean.length - 1].mult - e.mult) > 1e-9) {
+        clean.push(e);
+      }
+    }
+
+    const times = [0];
+    const mults = [1];
+    const integrals = [0];
+    let prevT = 0;
+    let mult = 1;
+    let acc = 0;
+    for (const e of clean) {
+      if (e.t <= 0) {
+        mult = e.mult;
+        mults[0] = mult;
+        continue;
+      }
+      acc += mult * (e.t - prevT);
+      prevT = e.t;
+      mult = e.mult;
+      times.push(e.t);
+      mults.push(mult);
+      integrals.push(acc);
+    }
+    this._svTimes = times;
+    this._svMults = mults;
+    this._svIntegrals = integrals;
+  }
+
+  _svIndexAt(t) {
+    const times = this._svTimes;
+    if (t <= times[0]) return 0;
+    let lo = 0;
+    let hi = times.length - 1;
+    while (lo < hi) {
+      const mid = (lo + hi + 1) >> 1;
+      if (times[mid] <= t) lo = mid;
+      else hi = mid - 1;
+    }
+    return lo;
+  }
+
+  /** Integrated scroll distance S(t) = ∫0..t mult(τ) dτ. */
+  _integralScroll(t) {
+    if (t <= 0) return t * this._svMults[0];
+    const i = this._svIndexAt(t);
+    return this._svIntegrals[i] + this._svMults[i] * (t - this._svTimes[i]);
+  }
+
+  /** Current scroll multiplier at time t (used by tests / debug readouts). */
+  scrollMultAt(t) {
+    return this._svMults[this._svIndexAt(t)];
+  }
+
+  scrollPos(t) {
+    return this._integralScroll(t);
   }
 
   _resetRun() {
@@ -155,8 +266,9 @@ export class Game {
   }
 
   restart() {
-    if (this.state === 'results' || this.state === 'paused' || this.state === 'failing' || this.state === 'playing' || this.state === 'ready') {
+    if (this.state === 'results' || this.state === 'paused' || this.state === 'failing' || this.state === 'playing' || this.state === 'ready' || this.state === 'celebrating') {
       this.state = 'idle';
+      this.pendingResult = null;
       this.scene.setMode('ready');
       this.start(this.diff);
     }
@@ -164,6 +276,7 @@ export class Game {
 
   quitToMenu() {
     this.state = 'idle';
+    this.pendingResult = null;
     this.autoPlay = false;
     this.audio.reset();
     this.ui.hideHud();
@@ -180,7 +293,7 @@ export class Game {
   setSettings(settings) {
     this.audioOffset = Number(settings.offset) || 0;
     this.noteSpeed = Math.min(2, Math.max(0.5, Number(settings.noteSpeed) || 1));
-    if (this.chart) this.approach = APPROACH[this.diff] / this.noteSpeed;
+    if (this.chart) this.approach = (APPROACH[this.diff] || APPROACH.HD) / this.noteSpeed;
     this.audio.setVolume((Number(settings.volume) || 0) / 100);
   }
 
@@ -277,6 +390,12 @@ export class Game {
       return;
     }
 
+    if (this.state === 'celebrating') {
+      scene.pulse = 0.2;
+      if (now - this.celebrateStart >= 3000) this._finalizeResults();
+      return;
+    }
+
     if (this.state === 'paused') {
       scene.pulse = 0;
     }
@@ -357,12 +476,13 @@ export class Game {
 
   /* ── input ─────────────────────────────────────────────────────── */
   _syncLaneHints() {
-    const on = [false, false, false, false, false];
-    for (let i = 0; i < 5; i++) on[i] = this.keyDown[i];
+    const count = this.laneCount;
+    const on = new Array(count).fill(false);
+    for (let i = 0; i < count; i++) on[i] = this.keyDown[i];
     for (const lane of this.activePointers.values()) {
-      if (lane >= 0 && lane < 5) on[lane] = true;
+      if (lane >= 0 && lane < count) on[lane] = true;
     }
-    for (let i = 0; i < 5; i++) this.ui.setKeyHint(i, on[i]);
+    for (let i = 0; i < count; i++) this.ui.setKeyHint(i, on[i]);
   }
 
   _bindInput() {
@@ -373,7 +493,7 @@ export class Game {
         return;
       }
       if (this.state !== 'playing') return;
-      const lane = KEY_TO_LANE[e.code];
+      const lane = this.keyMap[e.code];
       if (lane === undefined) return;
       e.preventDefault();
       if (e.repeat || this.keyDown[lane]) return;
@@ -382,7 +502,7 @@ export class Game {
       this.pressLane(lane, 'key');
     });
     window.addEventListener('keyup', (e) => {
-      const lane = KEY_TO_LANE[e.code];
+      const lane = this.keyMap[e.code];
       if (lane === undefined) return;
       this.keyDown[lane] = false;
       this._syncLaneHints();
@@ -442,7 +562,7 @@ export class Game {
 
   pressLane(lane, source = 'key', pointerId = null) {
     if (this.state !== 'playing') return;
-    const fxLane = lane >= 0 ? lane : 2;
+    const fxLane = lane >= 0 ? lane : Math.floor(this.laneCount / 2);
     this.scene.triggerLane(fxLane, lane >= 0 ? 0.85 : 0.55);
     this.effects.flashLane(fxLane, lane >= 0 ? 0.7 : 0.3);
     this.audio.sfx('tap', { lane: fxLane });
@@ -497,7 +617,7 @@ export class Game {
     if (grade === 'MISS') {
       note.missed = true;
       this.combo = 0;
-      this.health = Math.max(0, this.health - MISS_PENALTY[this.diff]);
+      this.health = Math.max(0, this.health - (MISS_PENALTY[this.diff] ?? MISS_PENALTY.HD));
       this.ui.showJudgement('MISS', deltaMs, 0);
       this.audio.sfx('miss');
       this.effects.judgeHit(x, HIT_Y, HIT_Z, 'MISS', '#ff4d6d', { wide });
@@ -531,8 +651,8 @@ export class Game {
         const dir = note.type === 'swipeL' ? -1 : 1;
         this.scene.triggerAll(0.85);
         this.effects.judgeHit(0, HIT_Y, HIT_Z, grade, '#ff9be1', { wide: true });
-        for (let i = 0; i < 5; i++) {
-          const bx = -3.4 + i * 1.7;
+        for (let i = 0; i < this.laneCount; i++) {
+          const bx = LANE_X[i];
           this.effects.burst(bx, HIT_Y, HIT_Z, LANE_COLORS[i], 5, { speed: 4.4, gravity: 2.2 });
           this.effects.flashLane(i, 0.6);
         }
@@ -569,7 +689,7 @@ export class Game {
     this.counts.MISS++;
     this.accuracyCount++;
     this.combo = 0;
-    this.health = Math.max(0, this.health - MISS_PENALTY[this.diff] * 0.6);
+    this.health = Math.max(0, this.health - (MISS_PENALTY[this.diff] ?? MISS_PENALTY.HD) * 0.6);
     if (!silent) {
       this.ui.showJudgement('MISS', 0, 0);
       this.audio.sfx('miss');
@@ -629,29 +749,65 @@ export class Game {
 
   finish(failed = false) {
     if (this.state !== 'playing') return;
-    this.state = 'results';
+    // Leave the playing state first so accounting for leftover notes never
+    // triggers a fail transition on top of the completion celebration.
+    this.state = 'celebrating';
     this.autoPlay = false;
     this.audio.stop();
     this.songTime = Math.max(this.songTime, this.lastNoteEnd);
-    // Ensure any hold is closed out.
+    // Ensure any hold is closed out silently (no late SFX/effect spam).
     for (const n of this.notesList) {
-      if (n.holdActive) this._finalizeHold(n, false);
+      if (n.holdActive) this._finalizeHold(n, true);
     }
-    // Account for every remaining note so results always reflect the full chart.
+    // Account for every remaining note so results always reflect the full
+    // chart, but without firing miss sounds or hit effects at the finish line.
     for (const n of this.notesList) {
-      if (!n.judged) this._judge(n, 'MISS', -999, { miss: true });
+      if (n.judged) continue;
+      n.judged = true;
+      n.grade = 'MISS';
+      n.missed = true;
+      this.counts.MISS++;
+      this.accuracyCount++;
+      this.combo = 0;
+      this.notes.onMiss(n);
     }
     this.displayScore = this.targetScore();
     this.ui.updateHud(this);
     this.ui.hideReady();
+
+    const totalJudged = this.counts.PERFECT + this.counts.GREAT + this.counts.GOOD + this.counts.MISS;
+    const outcome = totalJudged > 0 && this.counts.PERFECT === totalJudged
+      ? 'AP'
+      : this.counts.MISS === 0 ? 'FC' : 'CLEAR';
     const grade = this.getGrade();
     const newBest = this.ui.recordBest(this.diff, Math.round(this.displayScore), this.getAccuracy(), grade);
+    this.pendingResult = { failed: false, grade, newBest, outcome };
+
+    this.state = 'celebrating';
+    this.autoPlay = false;
+    this.celebrateStart = performance.now();
     this.scene.setMode('results');
-    this.ui.showResults(this, { failed: false, grade, newBest });
-    if (this.audio.ctx) this.audio.sfx('clear');
-    this.effects.beamBurst(HIT_Y, HIT_Z, '#bfefff', 60);
+    this.ui.showCelebration(outcome, 3000);
+    if (this.audio.ctx) {
+      this.audio.sfx(outcome === 'AP' ? 'ap' : outcome === 'FC' ? 'fc' : 'clear');
+    }
+    const burstColor = outcome === 'AP' ? '#ffd166' : outcome === 'FC' ? '#ffe07a' : '#bfefff';
+    this.effects.beamBurst(HIT_Y, HIT_Z, burstColor, outcome === 'AP' ? 90 : 60);
     this.effects.flashLine(1);
     this.ui.flashScreen();
+  }
+
+  _finalizeResults() {
+    if (this.state !== 'celebrating') return;
+    this.state = 'results';
+    this.autoPlay = false;
+    this.celebrateStart = 0;
+    const result = this.pendingResult || {
+      failed: false, grade: this.getGrade(), newBest: false, outcome: 'CLEAR',
+    };
+    this.pendingResult = null;
+    this.ui.showResults(this, result);
+    this.scene.setMode('results');
   }
 
   failNow() {

@@ -11,6 +11,11 @@ function fmtScore(n) {
   return String(Math.max(0, Math.round(n))).padStart(7, '0');
 }
 
+function fmtTime(seconds) {
+  const s = Math.max(0, Math.round(seconds || 0));
+  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+}
+
 function readJSON(key, fallback) {
   try {
     const raw = localStorage.getItem(key);
@@ -22,21 +27,36 @@ export class UI {
   constructor(data, callbacks) {
     this.data = data;
     this.cb = callbacks;
-    this.chart = data.charts.NM;
-    this.difficulty = 'NM';
+    this.songs = Array.isArray(data.songs) && data.songs.length
+      ? data.songs
+      : [{ id: 'momentum', song: data.song, analysis: data.analysis, charts: data.charts }];
+    const defaultIndex = Math.max(0, this.songs.findIndex((s) => s.id === (data.defaultSong || this.songs[0].id)));
+    this.songIndex = defaultIndex;
+    this.songData = this.songs[defaultIndex];
+    this.difficulty = Object.keys(this.songData.charts)[0];
+    this.chart = this.songData.charts[this.difficulty];
+    this._songDiff = readJSON('astral-rhythm-song-diff-v1', {});
     this.best = readJSON(BEST_KEY, {});
     this.settings = Object.assign({ offset: 0, volume: 80, noteSpeed: 1 }, readJSON(SETTINGS_KEY, {}));
     this._cache = {};
     this._judgeTimer = null;
     this._resultAnim = 0;
     this._readyTimer = null;
+    this._celebrateTimer = null;
+    this._celebration = null;
+    this._songLoading = false;
 
     const $ = (id) => document.getElementById(id);
     this.e = {
       loading: $('screen-loading'), bootFill: $('boot-fill'), bootStatus: $('boot-status'), bootPct: $('boot-pct'),
       menu: $('screen-menu'), hud: $('hud'),
-      diffCards: [...document.querySelectorAll('.diff-card')],
+      songSwitch: $('song-switch'), difficultyList: $('difficulty-list'),
+      diffCards: [],
+      heroTitle: $('hero-title'), heroSub: $('hero-sub'), heroCopy: $('hero-copy'),
+      kickerId: $('kicker-id'), brandTag: $('brand-tag'),
       waveform: $('waveform'), metaBpm: $('meta-bpm'), metaDuration: $('meta-duration'),
+      metaLanes: $('meta-lanes'), metaStart: $('meta-start'), metaMid: $('meta-mid'), metaEnd: $('meta-end'),
+      analysisChips: $('analysis-chips'),
       readoutLevel: $('readout-level'), readoutName: $('readout-name'), readoutNotes: $('readout-notes'),
       readoutFill: $('readout-fill'), readoutTaps: $('readout-taps'), readoutHolds: $('readout-holds'),
       readoutSwipes: $('readout-swipes'), readoutBeams: $('readout-beams'),
@@ -54,11 +74,13 @@ export class UI {
         miss: document.querySelector('.counter[data-grade="miss"]'),
       },
       judgePop: $('judge-pop'), judgeText: $('judge-text'), judgeSub: $('judge-sub'),
-      hudDiff: $('hud-diff'), hudBpm: $('hud-bpm'),
-      keyHints: [...document.querySelectorAll('.key-hint')],
+      hudTrackTitle: $('hud-track-title'), hudDiff: $('hud-diff'), hudBpm: $('hud-bpm'),
+      keyHintsWrap: $('key-hints'), keyHints: [...document.querySelectorAll('.key-hint')],
       hudTip: $('hud-tip'),
       ready: $('ready-overlay'), readyWord: $('ready-word'), readySub: $('ready-sub'),
       failed: $('failed-overlay'), fxRed: $('fx-red'), fxFlash: $('fx-flash'),
+      celebration: $('celebration'), celebrationWord: $('celebration-word'),
+      celebrationSub: $('celebration-sub'), celebrationStars: $('celebration-stars'),
       pause: $('screen-pause'), pauseScore: $('pause-score'), pauseCombo: $('pause-combo'), pauseAcc: $('pause-acc'),
       results: $('screen-results'), resultsCard: $('results-card'),
       resultKicker: $('result-kicker'), resultTrack: $('result-track'), resultScore: $('result-score'),
@@ -67,19 +89,85 @@ export class UI {
       resultPerfect: $('result-perfect'), resultGreat: $('result-great'), resultGood: $('result-good'), resultMiss: $('result-miss'),
       btnStart: $('btn-start'), btnPause: $('btn-pause'), btnResume: $('btn-resume'),
       btnPauseRestart: $('btn-pause-restart'), btnQuit: $('btn-quit'), btnRetry: $('btn-retry'), btnResultsMenu: $('btn-results-menu'),
+      startLabel: document.querySelector('#btn-start .start-label'),
       comboPop: null,
     };
 
-    this._buildWaveform();
+    document.documentElement.dataset.song = this.songData.id;
+    this._buildSongSwitch();
+    this._refreshSongUI();
     this._bind();
     this._startClock();
     this._applySettingsToInputs();
+    const defaultDiff = this._defaultDifficulty(this.songData);
+    this.selectDifficulty(defaultDiff, false);
   }
 
-  /* ── boot / menu ───────────────────────────────────────────────── */
-  _buildWaveform() {
-    const wave = this.data.analysis.waveform;
+  /* ── song / menu ───────────────────────────────────────────────── */
+  _defaultDifficulty(song) {
+    const keys = Object.keys(song.charts);
+    const pref = this._songDiff[song.id];
+    if (pref && song.charts[pref]) return pref;
+    if (song.id === 'momentum' && song.charts.NM) return 'NM';
+    return keys[0];
+  }
+
+  _buildSongSwitch() {
+    const wrap = this.e.songSwitch;
+    if (!wrap) return;
+    wrap.innerHTML = '';
+    this.songs.forEach((song, index) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'song-tab';
+      btn.dataset.song = song.id;
+      btn.dataset.dynamicBound = 'true';
+      btn.setAttribute('role', 'tab');
+      btn.setAttribute('aria-selected', song.id === this.songData.id ? 'true' : 'false');
+      const s = song.song;
+      btn.innerHTML = `
+        <span class="song-tab-index">${String(index + 1).padStart(2, '0')}</span>
+        <span class="song-tab-body">
+          <b>${s.title.toUpperCase()}</b>
+          <small>${s.subtitle.toUpperCase()} · ${(s.artist || 'ORIGINAL').toUpperCase()}</small>
+        </span>
+        <span class="song-tab-arrow">↗</span>`;
+      btn.addEventListener('pointerenter', () => this.cb.hover?.());
+      wrap.appendChild(btn);
+    });
+  }
+
+  _buildDifficultyCards() {
+    const list = this.e.difficultyList;
+    if (!list) return;
+    list.innerHTML = '';
+    for (const [key, chart] of Object.entries(this.songData.charts)) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'diff-card';
+      btn.dataset.diff = key;
+      btn.dataset.dynamicBound = 'true';
+      btn.setAttribute('role', 'radio');
+      btn.setAttribute('aria-checked', 'false');
+      btn.innerHTML = `
+        <span class="diff-key">${key}</span>
+        <span class="diff-body"><b>${chart.label}</b><small>LV.${String(chart.level).padStart(2, '0')} · ${chart.lanes || 5}K</small></span>
+        <span class="diff-best"><small>BEST</small><b data-best="${key}">—</b></span>`;
+      btn.addEventListener('pointerenter', () => this.cb.hover?.());
+      list.appendChild(btn);
+    }
+    this.e.diffCards = [...list.querySelectorAll('.diff-card')];
+  }
+
+  _refreshSongUI() {
+    const sd = this.songData;
+    const s = sd.song;
+    const a = sd.analysis;
+
+    // Waveform.
+    const wave = a.waveform || [];
     const max = Math.max(...wave, 0.001);
+    this.e.waveform.innerHTML = '';
     const frag = document.createDocumentFragment();
     for (let i = 0; i < wave.length; i++) {
       const bar = document.createElement('span');
@@ -90,10 +178,96 @@ export class UI {
       frag.appendChild(bar);
     }
     this.e.waveform.appendChild(frag);
-    const s = this.data.song;
+
+    // Meta readouts.
+    const title = String(s.title || '').toUpperCase();
+    document.title = `ASTRAL RHYTHM // ${title}`;
+    this.e.heroTitle.textContent = title;
+    this.e.heroTitle.dataset.text = title;
+    this.e.heroSub.innerHTML = `${String(s.subtitle || '').toUpperCase()} <span>//</span> ${String(s.artist || 'ORIGINAL SIGNAL').toUpperCase()}`;
     this.e.metaBpm.textContent = Math.round(s.bpm);
-    const dur = Math.round(s.duration);
-    this.e.metaDuration.textContent = `${Math.floor(dur / 60)}:${String(dur % 60).padStart(2, '0')}`;
+    this.e.metaDuration.textContent = fmtTime(s.duration);
+    this.e.metaStart.textContent = '00:00';
+    this.e.metaMid.textContent = fmtTime(s.duration / 2);
+    this.e.metaEnd.textContent = fmtTime(s.duration);
+
+    const charts = Object.values(sd.charts);
+    const lanes = charts[0]?.lanes || 5;
+    this.e.metaLanes.textContent = `${lanes} LANES`;
+    this.e.brandTag.textContent = `${lanes}K // ${String(s.subtitle || '').toUpperCase()}`;
+    const idx = this.songs.indexOf(sd);
+    this.e.kickerId.textContent = idx === 0 ? 'ASTRA-001' : `ASTRA-${String(idx + 1).padStart(3, '0')}`;
+
+    this.e.heroCopy.textContent = sd.id === 'camellia'
+      ? `Camellia's 230 BPM hardcore transmission. Four lanes, 312 seconds of wired chaos, one unbroken connection.`
+      : 'Thread the astral corridor. Five lanes, zero dividers, one continuous signal.';
+
+    // Analysis chips.
+    const chips = this.e.analysisChips;
+    chips.innerHTML = '';
+    const maxNotes = Math.max(...charts.map((c) => c.counts.total));
+    const drop = (a.sections || []).find((sec) => /DROP|CLIMAX/i.test(sec.name)) || (a.sections || [])[1] || { name: 'VERSE', bar: 0 };
+    const dropTime = (drop.bar || 0) * 4 * (60 / (s.bpm || 128));
+    const chipTexts = [
+      `${Math.round(s.bpm)} BPM LOCK`,
+      `${drop.name} ${fmtTime(dropTime)}`,
+      `${maxNotes} NOTES MAX`,
+    ];
+    for (const text of chipTexts) {
+      const span = document.createElement('span');
+      span.textContent = text;
+      chips.appendChild(span);
+    }
+
+    // Song tabs.
+    this.e.songSwitch?.querySelectorAll('.song-tab').forEach((tab) => {
+      const on = tab.dataset.song === sd.id;
+      tab.classList.toggle('active', on);
+      tab.setAttribute('aria-selected', on ? 'true' : 'false');
+    });
+
+    this._buildDifficultyCards();
+  }
+
+  async selectSong(id, user = false) {
+    const song = this.songs.find((s) => s.id === id);
+    if (!song) return null;
+    const changed = song !== this.songData;
+    this.songData = song;
+    this.songIndex = this.songs.indexOf(song);
+    document.documentElement.dataset.song = song.id;
+    this._refreshSongUI();
+    if (user && changed) this.cb.hover?.();
+
+    // Notify the host first so the audio source + game data are switched
+    // before the difficulty callback prepares a chart.
+    const pending = this.cb.song?.(song, user);
+    const diff = this._defaultDifficulty(song);
+    this.selectDifficulty(diff, false);
+
+    if (pending && typeof pending.then === 'function') {
+      this.setSongLoading(true);
+      try {
+        await pending;
+      } finally {
+        if (this.songData === song) this.setSongLoading(false);
+      }
+    }
+    return diff;
+  }
+
+  setSongLoading(loading) {
+    this._songLoading = !!loading;
+    this.e.btnStart.disabled = this._songLoading;
+    this.e.btnStart.classList.toggle('loading', this._songLoading);
+    if (this.e.startLabel) this.e.startLabel.textContent = this._songLoading ? 'LOADING SIGNAL' : 'INITIALIZE';
+    this.e.songSwitch?.querySelectorAll('.song-tab').forEach((tab) => {
+      tab.classList.toggle('loading', this._songLoading && tab.dataset.song === this.songData.id);
+    });
+  }
+
+  isSongLoading() {
+    return !!this._songLoading;
   }
 
   _startClock() {
@@ -107,10 +281,13 @@ export class UI {
   }
 
   _bind() {
-    this.e.diffCards.forEach((card) => {
-      card.addEventListener('click', () => {
-        this.selectDifficulty(card.dataset.diff, true);
-      });
+    this.e.difficultyList?.addEventListener('click', (e) => {
+      const card = e.target.closest('.diff-card');
+      if (card) this.selectDifficulty(card.dataset.diff, true);
+    });
+    this.e.songSwitch?.addEventListener('click', (e) => {
+      const tab = e.target.closest('.song-tab');
+      if (tab) this.selectSong(tab.dataset.song, true);
     });
     this.e.btnStart.addEventListener('click', () => this.cb.start?.());
     this.e.btnPause.addEventListener('click', () => this.cb.pause?.());
@@ -134,9 +311,9 @@ export class UI {
       this._applySettingsToInputs();
       this.cb.settings?.(this.settings);
     });
-    // Button sound feedback.
+    // Button sound feedback for static controls.
     document.querySelectorAll('button').forEach((b) => {
-      b.addEventListener('pointerenter', () => this.cb.hover?.());
+      if (!b.dataset.dynamicBound) b.addEventListener('pointerenter', () => this.cb.hover?.());
     });
   }
 
@@ -169,6 +346,7 @@ export class UI {
   }
 
   showMenu() {
+    this.hideCelebration();
     this.e.menu.classList.remove('hidden');
     this.e.hud.classList.add('hidden');
     this.e.pause.classList.add('hidden');
@@ -184,10 +362,12 @@ export class UI {
   }
 
   selectDifficulty(diff, user = false) {
-    const chart = this.data.charts[diff];
+    const chart = this.songData.charts[diff];
     if (!chart) return;
     this.difficulty = diff;
     this.chart = chart;
+    this._songDiff[this.songData.id] = diff;
+    try { localStorage.setItem('astral-rhythm-song-diff-v1', JSON.stringify(this._songDiff)); } catch {}
     this.e.diffCards.forEach((card) => {
       const on = card.dataset.diff === diff;
       card.classList.toggle('selected', on);
@@ -198,8 +378,23 @@ export class UI {
     root.setProperty('--accent-2', chart.accent);
     const rgb = this._hexToRgb(chart.color);
     root.setProperty('--accent-rgb', `${rgb.r}, ${rgb.g}, ${rgb.b}`);
+    this._refreshKeyHints(chart.lanes || 5);
     this.cb.difficulty?.(diff, chart, user);
     this._refreshReadout();
+  }
+
+  _refreshKeyHints(lanes) {
+    if (!this.e.keyHintsWrap) return;
+    const keys = lanes === 4 ? ['D', 'F', 'J', 'K'] : ['D', 'F', 'SPACE', 'J', 'K'];
+    this.e.keyHintsWrap.innerHTML = '';
+    keys.forEach((key, i) => {
+      const span = document.createElement('span');
+      span.className = 'key-hint';
+      span.dataset.lane = String(i);
+      span.innerHTML = `<kbd>${key}</kbd>`;
+      this.e.keyHintsWrap.appendChild(span);
+    });
+    this.e.keyHints = [...this.e.keyHintsWrap.querySelectorAll('.key-hint')];
   }
 
   _hexToRgb(hex) {
@@ -207,31 +402,46 @@ export class UI {
     return { r: (n >> 16) & 255, g: (n >> 8) & 255, b: n & 255 };
   }
 
+  _bestKey(diff) {
+    return `${this.songData.id}:${diff}`;
+  }
+
+  _getBestRecord(diff) {
+    const key = this._bestKey(diff);
+    if (this.best[key]) return this.best[key];
+    // Migrate legacy Momentum-only bests.
+    if (this.songData.id === 'momentum' && this.best[diff]) return this.best[diff];
+    return null;
+  }
+
   _refreshReadout() {
     const c = this.chart;
+    if (!c) return;
     this.e.readoutLevel.textContent = `LV.${String(c.level).padStart(2, '0')}`;
     this.e.readoutName.textContent = c.label;
     this.e.readoutNotes.textContent = `${c.counts.total} NOTES`;
-    this.e.readoutFill.style.width = `${Math.min(100, (c.level / 12) * 100)}%`;
+    this.e.readoutFill.style.width = `${Math.min(100, (c.level / 28) * 100)}%`;
     this.e.readoutTaps.textContent = c.counts.tap;
     this.e.readoutHolds.textContent = c.counts.hold;
     this.e.readoutSwipes.textContent = c.counts.swipe;
     this.e.readoutBeams.textContent = c.counts.beam;
     this.e.diffCards.forEach((card) => {
       const bestEl = card.querySelector('[data-best]');
-      const rec = this.best[card.dataset.diff];
+      if (!bestEl) return;
+      const rec = this._getBestRecord(card.dataset.diff);
       bestEl.textContent = rec ? fmtScore(rec.score) : '—';
     });
   }
 
   getBest(diff) {
-    return this.best[diff] || null;
+    return this._getBestRecord(diff);
   }
 
   recordBest(diff, score, accuracy, grade) {
-    const prev = this.best[diff];
+    const key = this._bestKey(diff);
+    const prev = this._getBestRecord(diff);
     if (!prev || score > prev.score) {
-      this.best[diff] = { score: Math.round(score), accuracy, grade };
+      this.best[key] = { score: Math.round(score), accuracy, grade };
       try { localStorage.setItem(BEST_KEY, JSON.stringify(this.best)); } catch {}
       this._refreshReadout();
       return true;
@@ -246,9 +456,12 @@ export class UI {
     this.e.results.classList.add('hidden');
     this.e.pause.classList.add('hidden');
     this.e.hud.classList.remove('hidden');
+    this.hideCelebration();
     const c = this.chart;
+    const s = this.songData.song;
+    this.e.hudTrackTitle.textContent = String(s.title || '').toUpperCase();
     this.e.hudDiff.textContent = `${this.difficulty} ${String(c.level).padStart(2, '0')}`;
-    this.e.hudBpm.textContent = `${Math.round(this.data.song.bpm)} BPM`;
+    this.e.hudBpm.textContent = `${Math.round(s.bpm)} BPM`;
     this.e.hudTip.classList.remove('fade');
     this.e.judgePop.className = 'judge-pop';
     this.e.judgePop.style.animation = 'none';
@@ -399,6 +612,69 @@ export class UI {
     requestAnimationFrame(() => requestAnimationFrame(() => el.classList.remove('on')));
   }
 
+  /* ── completion celebrations ───────────────────────────────────── */
+  showCelebration(outcome, duration = 3000) {
+    const el = this.e.celebration;
+    if (!el) return;
+    const raw = String(outcome || 'CLEAR').toUpperCase();
+    const key = raw === 'AP' ? 'ap' : raw === 'FC' ? 'fc' : 'clear';
+    const copy = {
+      clear: ['CLEAR', 'SIGNAL COMPLETE // RUN CLEARED'],
+      fc: ['FULL COMBO', 'ZERO MISS // GOLDEN SYNC'],
+      ap: ['ALL PERFECT', 'RAINBOW STAGE // PURE SYNC'],
+    }[key];
+    this.e.celebrationWord.textContent = copy[0];
+    this.e.celebrationSub.textContent = copy[1];
+
+    const stars = this.e.celebrationStars;
+    stars.innerHTML = '';
+    if (key === 'fc' || key === 'ap') {
+      const count = key === 'fc' ? 16 : 22;
+      for (let i = 0; i < count; i++) {
+        const star = document.createElement('i');
+        star.className = 'zoom-star';
+        const angle = (i / count) * Math.PI * 2 + (i % 3) * 0.13;
+        const dist = 16 + (i % 5) * 8;
+        star.style.setProperty('--sx', `${(Math.cos(angle) * dist).toFixed(2)}vmin`);
+        star.style.setProperty('--sy', `${(Math.sin(angle) * dist).toFixed(2)}vmin`);
+        star.style.setProperty('--ss', (0.55 + (i % 4) * 0.24).toFixed(2));
+        star.style.animationDelay = `${((i % 6) * 0.05).toFixed(2)}s`;
+        star.style.setProperty('--star-color', key === 'fc'
+          ? (i % 2 ? '#ffe58a' : '#ffb300')
+          : `hsl(${Math.round((i / count) * 360)} 100% 72%)`);
+        stars.appendChild(star);
+      }
+    }
+
+    document.body.classList.remove('celebrate-clear', 'celebrate-fc', 'celebrate-ap');
+    document.body.classList.add(`celebrate-${key}`);
+    el.className = `celebration celebrate-${key}`;
+    void el.offsetWidth;
+    el.classList.remove('hidden');
+    el.classList.add('show');
+    el.setAttribute('aria-hidden', 'false');
+    this._celebration = { outcome: raw, kind: key, started: performance.now(), duration };
+    clearTimeout(this._celebrateTimer);
+    this._celebrateTimer = setTimeout(() => this.hideCelebration(), duration);
+  }
+
+  hideCelebration() {
+    clearTimeout(this._celebrateTimer);
+    this._celebrateTimer = null;
+    this._celebration = null;
+    if (this.e.celebration) {
+      this.e.celebration.className = 'celebration hidden';
+      this.e.celebration.setAttribute('aria-hidden', 'true');
+    }
+    if (this.e.celebrationStars) this.e.celebrationStars.innerHTML = '';
+    document.body.classList.remove('celebrate-clear', 'celebrate-fc', 'celebrate-ap');
+  }
+
+  getCelebration() {
+    return this._celebration;
+  }
+
+  /* ── pause / results ───────────────────────────────────────────── */
   showPause(g) {
     this.e.pauseScore.textContent = fmtScore(g.displayScore);
     this.e.pauseCombo.textContent = g.combo;
@@ -411,7 +687,8 @@ export class UI {
   }
 
   showResults(g, info) {
-    const { failed, grade, newBest } = info;
+    const { failed, grade, newBest, outcome } = info;
+    this.hideCelebration();
     cancelAnimationFrame(this._resultAnim);
     this.e.failed.classList.add('hidden');
     document.body.classList.remove('failing');
@@ -421,8 +698,10 @@ export class UI {
 
     const card = this.e.resultsCard;
     card.classList.toggle('failed', failed);
-    this.e.resultKicker.textContent = failed ? 'SIGNAL LOST' : 'RUN COMPLETE';
-    this.e.resultTrack.textContent = `MOMENTUM // ${this.difficulty} ${String(this.chart.level).padStart(2, '0')}`;
+    const kickers = { AP: 'ALL PERFECT', FC: 'FULL COMBO', CLEAR: 'CLEAR' };
+    this.e.resultKicker.textContent = failed ? 'SIGNAL LOST' : (kickers[outcome] || 'RUN COMPLETE');
+    const title = String(this.songData.song.title || '').toUpperCase();
+    this.e.resultTrack.textContent = `${title} // ${this.difficulty} ${String(this.chart.level).padStart(2, '0')}`;
     this.e.resultAccuracy.textContent = `${(g.getAccuracy() * 100).toFixed(2)}%`;
     this.e.resultCombo.textContent = g.maxCombo;
     this.e.resultGauge.textContent = `${Math.round(g.maxHealth)}%`;
@@ -464,6 +743,7 @@ export class UI {
     this.hideFailed();
     this.hidePause();
     this.hideResults();
+    this.hideCelebration();
     this.e.fxRed.style.opacity = '0';
   }
 }

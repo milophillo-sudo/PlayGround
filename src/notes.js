@@ -3,10 +3,11 @@ import {
   LANE_COLORS, LANE_GLOWS, makeNoteTexture, makeWideTexture, makeHoldBodyTexture,
   makeGlowTexture, makeArrowTexture, makePillarTexture,
 } from './textures.js';
-import { LANE_X, NOTE_Y, HIT_Z, LANE_W, NOTE_W, NOTE_H } from './layout.js';
+import { LANE_X, LANE_COUNT, LANE_HALF, NOTE_Y, HIT_Z, LANE_W, NOTE_W, NOTE_H } from './layout.js';
 
-const WIDE_SIZE = { w: LANE_W + 0.25, h: (LANE_W + 0.25) / 4 };
+const wideSize = () => ({ w: LANE_W + 0.25, h: (LANE_W + 0.25) / 4 });
 const HOLD_BODY_W = NOTE_W * 0.72;
+const IDENTITY_SCROLL = (t) => t;
 
 export class NoteManager {
   constructor(scene, camera) {
@@ -15,6 +16,7 @@ export class NoteManager {
     this.group = new THREE.Group();
     this.scene.add(this.group);
     this.views = new Map();
+    this.scrollFn = IDENTITY_SCROLL;
     this._frustum = new THREE.Frustum();
     this._projScreenMatrix = new THREE.Matrix4();
     this._cullSphere = new THREE.Sphere();
@@ -36,13 +38,15 @@ export class NoteManager {
     };
 
     // Shared geometries built around the thin 3:1 note silhouette.
+    const wide = wideSize();
+    this.lanes = LANE_COUNT;
     this.geo = {
       note: new THREE.PlaneGeometry(NOTE_W, NOTE_H),
       noteSmall: new THREE.PlaneGeometry(NOTE_W, NOTE_H * 0.82),
       glow: new THREE.PlaneGeometry(NOTE_W * 1.7, NOTE_H * 2.9),
-      wide: new THREE.PlaneGeometry(WIDE_SIZE.w, WIDE_SIZE.h),
-      wideGlow: new THREE.PlaneGeometry(WIDE_SIZE.w + 2.0, WIDE_SIZE.h + 2.2),
-      beamWall: new THREE.PlaneGeometry(WIDE_SIZE.w, 4.6),
+      wide: new THREE.PlaneGeometry(wide.w, wide.h),
+      wideGlow: new THREE.PlaneGeometry(wide.w + 2.0, wide.h + 2.2),
+      beamWall: new THREE.PlaneGeometry(wide.w, 4.6),
       arrow: new THREE.PlaneGeometry(0.78, 0.78),
       body: new THREE.PlaneGeometry(1, 1),
       quad: new THREE.PlaneGeometry(1, 1),
@@ -104,12 +108,39 @@ export class NoteManager {
     this.views.clear();
   }
 
+  /** Rebuild lane-width-dependent wide-note geometry after a lane change. */
+  setLaneCount(count) {
+    if (count === this.lanes) return;
+    this.lanes = count;
+    this.reset();
+    for (const key of ['wide', 'wideGlow', 'beamWall']) this.geo[key].dispose();
+    const wide = wideSize();
+    this.geo.wide = new THREE.PlaneGeometry(wide.w, wide.h);
+    this.geo.wideGlow = new THREE.PlaneGeometry(wide.w + 2.0, wide.h + 2.2);
+    this.geo.beamWall = new THREE.PlaneGeometry(wide.w, 4.6);
+  }
+
   setChart(notes) {
     this.reset();
     this.notes = notes;
     for (const n of notes) {
       n.spawned = false;
       n.view = null;
+      n._scrollFn = null;
+    }
+  }
+
+  /**
+   * Install the integrated scroll-distance function S(t) for SV charts.
+   * Notes are positioned by S(noteTime) - S(songTime), so scroll changes
+   * alter approach speed without ever shifting a note off its hit time.
+   */
+  setScrollFn(fn) {
+    const next = typeof fn === 'function' ? fn : IDENTITY_SCROLL;
+    if (next === this.scrollFn) return;
+    this.scrollFn = next;
+    if (this.notes) {
+      for (const n of this.notes) n._scrollFn = null;
     }
   }
 
@@ -229,6 +260,8 @@ export class NoteManager {
     if (!notes) return;
     const speed = 20 / approach;
     this.speed = speed;
+    const scrollFn = this.scrollFn || IDENTITY_SCROLL;
+    const scrollNow = scrollFn(songTime);
     const camQ = this.camera.quaternion;
     // Refresh the camera frustum so off-screen note views can be skipped.
     this.camera.updateMatrixWorld();
@@ -237,8 +270,14 @@ export class NoteManager {
 
     for (let i = 0; i < notes.length; i++) {
       const n = notes[i];
+      if (n._scrollFn !== scrollFn) {
+        n._scrollFn = scrollFn;
+        n.scrollT = scrollFn(n.t);
+        n.scrollEnd = n.type === 'hold' ? scrollFn(n.end) : n.scrollT;
+      }
       const dtNote = n.t - songTime;
-      if (!n.spawned && dtNote <= approach + 0.35) {
+      const dtScroll = n.scrollT - scrollNow;
+      if (!n.spawned && dtScroll <= approach + 0.35) {
         n.spawned = true;
         if (n.skipView || (n.judged && !n.holdActive)) {
           n.skipView = false;
@@ -248,13 +287,13 @@ export class NoteManager {
         if (n.type === 'hold' && n.holdActive) n.view.holding = true;
       }
       if (!n.spawned) {
-        if (dtNote > approach + 0.8) break;
+        if (dtScroll > approach + 0.8) break;
         continue;
       }
       const view = n.view;
       if (!view) continue;
 
-      const z = HIT_Z - dtNote * speed;
+      const z = HIT_Z - dtScroll * speed;
       const x = n.type === 'swipeL' || n.type === 'swipeR' || n.type === 'beam' ? 0 : LANE_X[n.lane];
       const bob = (n.type === 'tap' || n.type === 'hold') ? Math.sin(time * 3.2 + n.lane * 1.7) * 0.025 : 0;
       const hitProx = Math.exp(-Math.pow(dtNote / 0.16, 2));
@@ -273,7 +312,7 @@ export class NoteManager {
       let holdLength = 0;
       let holdTailZ = headZ;
       if (n.type === 'hold') {
-        holdTailZ = -(n.end - songTime) * speed;
+        holdTailZ = HIT_Z - (n.scrollEnd - scrollNow) * speed;
         const heldHeadZ = n.holdActive ? HIT_Z + 0.02 : headZ;
         holdLength = Math.max(0.04, heldHeadZ - holdTailZ);
         boundsZ = (heldHeadZ + holdTailZ) * 0.5;
@@ -290,7 +329,8 @@ export class NoteManager {
           const dir = view.dir;
           for (const a of view.arrows) {
             const phase = (time * 1.55 + a.offset) % 1;
-            const ax = dir > 0 ? -3.5 + phase * 7.0 : 3.5 - phase * 7.0;
+            const span = (LANE_HALF + 0.32);
+            const ax = dir > 0 ? -span + phase * span * 2 : span - phase * span * 2;
             const ay = 1.55 + Math.sin(phase * Math.PI) * 0.16;
             a.mesh.position.set(ax, ay, 0.1);
             const s = 0.62 + Math.sin(phase * Math.PI) * 0.24;
