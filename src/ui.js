@@ -231,14 +231,16 @@ export class UI {
       ? `Camellia's 230 BPM hardcore transmission. Four lanes, 312 seconds of wired chaos, one unbroken connection.`
       : sd.id === 'rip-me-apart-again'
         ? '100 BPM Frenchcore overload. Four lanes, zero speed changes, and 70% double/triple chordjack pressure locked to every beat drop.'
-        : 'Thread the astral corridor. Five lanes, zero dividers, one continuous signal.';
+        : sd.id === 'bpm-rt'
+          ? '1962 BPM speedcore overload. One INSANE LV.60 4K chart that opens on a relaxed pulse, then erupts into relentless speedcore bursts.'
+          : 'Thread the astral corridor. Five lanes, zero dividers, one continuous signal.';
 
     // Analysis chips.
     const chips = this.e.analysisChips;
     chips.innerHTML = '';
     const maxNotes = Math.max(...charts.map((c) => c.counts.total));
     const drop = (a.sections || []).find((sec) => /DROP|CLIMAX/i.test(sec.name)) || (a.sections || [])[1] || { name: 'VERSE', bar: 0 };
-    const dropTime = (drop.bar || 0) * 4 * (60 / (s.bpm || 128));
+    const dropTime = (drop.bar || 0) * 4 * (60 / (s.gridBpm || s.bpm || 128));
     const chipTexts = [
       `${Math.round(s.bpm)} BPM LOCK`,
       `${drop.name} ${fmtTime(dropTime)}`,

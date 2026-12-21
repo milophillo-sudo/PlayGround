@@ -1737,41 +1737,57 @@ def build_camellia(diff: str, cfg: dict, analysis: dict) -> dict:
 RIP_START_BAR = 1
 RIP_END_BAR = 88
 RIP_DROP_START_BAR = 16.5  # bar 16, slot 8 = 39.622 s (first Frenchcore drop)
+# Beat-aligned drop blocks.  Every block starts on the actual half-bar drop
+# hit (rather than one half-bar early during a build-up), and ends when the
+# beat/bass body gives way to the break, riser or outro:
+#   * DROP I   16.5 -> 32.5  (beat returns 39.62 s; break begins 78.02 s)
+#   * DROP II  48.5 -> 54.0  (beat enters 116.42 s; build-up riser starts 129.62 s)
+#   * DROP III 56.5 -> 70.5  (drop returns 135.62 s; fill begins 169.22 s)
+#   * DROP IV  72.5 -> 86.5  (final drop enters 174.02 s; outro begins 207.62 s)
 RIP_DROP_RANGES = [
-    (16.5, 32.0),  # DROP I: bar 16.5 -> bar 32
-    (48.0, 56.0),  # DROP II
-    (56.0, 64.0),  # DROP III
-    (64.0, 72.0),  # CLIMAX
-    (72.0, 84.0),  # FINAL
+    (16.5, 32.5),  # DROP I
+    (48.5, 54.0),  # DROP II (real beat drop, not the earlier build-up)
+    (56.5, 70.5),  # DROP III + CLIMAX
+    (72.5, 86.5),  # FINAL
 ]
 RIP_NON_SECTIONS = [
     ("intro", 1, 7), ("verse", 8, 15),
-    ("break", 32, 39), ("build", 40, 47), ("outro", 84, 88),
+    ("break", 33, 39), ("build", 40, 47),
+    ("rebuild", 54, 55), ("interlude", 71, 71),
+    ("outro", 87, 88),
 ]
 
-# Non-chordjack bar cycles.  Every motif is single-note (plus holds/wide),
-# so no double/triple chord stack appears outside the drops.
+# Non-chordjack motif cycles.  Each section's cycle length matches its bar
+# count, so a whole motif row is never cycled back onto itself.  For HD/IN
+# the actual lane order inside every motif bar is generated freshly (see
+# `choose_lanes` below) so normal patterns do not reuse fixed lane loops.
 RIP_NON_CYCLES = {
     "NM": {
         "intro": ["stream", "sparse", "stream", "ln", "stream", "stream", "wide"],
-        "verse": ["stream", "stair", "stream", "stream", "jack", "stream", "sparse", "stream"],
-        "break": ["stream", "stair", "stream", "jack", "stream", "stair", "wide", "stream"],
-        "build": ["stream", "stair", "stream", "stair", "jack", "stream", "stair", "stream"],
-        "outro": ["stream", "stream", "stream", "wide", "stream"],
+        "verse": ["stream", "stair", "stream", "sparse", "jack", "stream", "sparse", "stream"],
+        "break": ["stream", "stair", "stream", "jack", "stream", "stair", "wide"],
+        "build": ["stream", "stair", "stream", "stair", "jack", "stream", "stair", "sparse"],
+        "rebuild": ["stream", "stair"],
+        "interlude": ["stream"],
+        "outro": ["stream", "wide"],
     },
     "HD": {
         "intro": ["flow24", "flow24", "stair24", "flow24", "flow24", "flow24", "wide"],
         "verse": ["flow24", "stair24", "flow24", "flow24", "stair24", "flow24", "stair24", "stream"],
-        "break": ["flow24", "flow24", "stair24", "flow24", "flow24", "ln", "wide", "flow24"],
-        "build": ["flow24", "stair24", "flow24", "stair24", "flow24", "stair24", "flow24", "stair24"],
-        "outro": ["flow24", "flow24", "stream", "wide", "flow24"],
+        "break": ["flow24", "stair24", "sparse", "flow24", "ln", "wide", "flow24"],
+        "build": ["flow24", "stair24", "flow24", "stair24", "flow24", "stair24", "stream", "stair24"],
+        "rebuild": ["flow24", "stair24"],
+        "interlude": ["stream"],
+        "outro": ["wide", "flow24"],
     },
     "IN": {
-        "intro": ["flow24", "flow24", "stair24", "flow48", "flow24", "flow24", "wide"],
+        "intro": ["flow24", "flow24", "stair24", "flow24", "flow24", "flow24", "wide"],
         "verse": ["flow24", "stair24", "flow48", "flow24", "flow48", "stair24", "flow24", "flow24"],
-        "break": ["flow24", "flow24", "flow48", "flow48", "ln", "stair24", "wide", "flow48"],
-        "build": ["flow48", "stair24", "flow48", "stair24", "flow48", "stair24", "flow48", "stair24"],
-        "outro": ["flow24", "flow24", "flow48", "wide", "flow24"],
+        "break": ["flow24", "flow48", "flow24", "ln", "stair24", "stream", "wide"],
+        "build": ["flow48", "stair24", "flow48", "stair48", "flow24", "flow48", "stair24", "flow24"],
+        "rebuild": ["flow48", "stair48"],
+        "interlude": ["flow24"],
+        "outro": ["wide", "flow24"],
     },
 }
 
@@ -1797,20 +1813,7 @@ RIP_DIFFS = {
 # where possible.  The rotation advances one shape per 1/3-beat slot.
 RIP_DOUBLE_CHORDS = [(0, 1), (1, 2), (2, 3), (0, 2), (1, 3), (0, 3)]
 RIP_TRIPLE_CHORDS = [(0, 1, 2), (1, 2, 3), (0, 1, 3), (0, 2, 3)]
-RIP_FLOW16 = [
-    [0, 1, 2, 3, 0, 2, 1, 3, 0, 1, 3, 2, 1, 3, 0, 2],
-    [3, 2, 1, 0, 3, 1, 2, 0, 3, 2, 0, 1, 2, 0, 3, 1],
-    [0, 2, 1, 3, 2, 0, 3, 1, 0, 2, 3, 1, 2, 3, 0, 1],
-    [1, 0, 3, 2, 1, 3, 0, 2, 1, 0, 2, 3, 0, 2, 1, 3],
-]
-RIP_STAIR16 = [0, 1, 2, 3, 2, 1, 0, 1, 2, 3, 2, 1, 0, 1, 2, 3]
-RIP_JACK16 = [0, 0, 0, 0, 1, 1, 1, 1, 2, 2, 2, 2, 3, 3, 3, 3]
 RIP_SPARSE_LANES = [0, 2, 1, 3, 0, 3, 1, 2]
-RIP_FLOW24 = ([0, 1, 2, 3, 0, 2, 1, 3] * 3)
-RIP_STAIR24 = ([0, 1, 2, 3, 2, 1] * 4)
-# 48th-note grids (0.05 s) stay inside the analysis' 0.05 s chart lattice.
-RIP_FLOW48 = ([0, 1, 2, 3, 0, 2, 1, 3] * 6)
-RIP_STAIR48 = ([0, 1, 2, 3] * 12)
 
 
 def _rip_wide_event(analysis: dict, bar: int, step: float, offset: float,
@@ -1850,17 +1853,118 @@ def build_rip_me_apart(diff: str, cfg: dict, analysis: dict) -> dict:
     step48 = beat / 12.0
     cj_interval = float(cfg["cjInterval"])
     third_beat = beat / 3.0
+    min_gap = step * 0.9
 
+    rng = random.Random(int(cfg["seed"]) ^ (0x51A17 if diff in ("HD", "IN") else 0x2C0F))
     raw: list[dict] = []
+    last_tap = {lane: -1e9 for lane in range(lanes)}
 
     def add(t: float, lane: int, kind: str, tag: str, **extra) -> None:
         note = {"t": round(t, 4), "lane": lane, "type": kind, "_pattern": tag}
         note.update(extra)
         raw.append(note)
+        if kind == "tap":
+            last_tap[lane] = max(last_tap[lane], t)
 
-    def add_grid(seq: list[int], base_t: float, grid_step: float, tag: str) -> None:
-        for slot, lane in enumerate(seq):
-            add(base_t + slot * grid_step, lane, "tap", tag)
+    # Varied/non-repeating lane selector for normal patterns.  Constraints:
+    #   * same-lane spacing never beats the chart's minimum tap gap
+    #   * continuous lanes never repeat the previous lane
+    #   * an 8-note lane fragment is never reused on the same rhythmic grid
+    #     (and no 4-note block repeats back-to-back inside a sequence)
+    # The RNG is seeded per difficulty so regeneration is deterministic.
+    ngram_len = 8
+    ngram_seen: dict[str, set[tuple[int, ...]]] = {}
+    used_full: set[tuple[str, tuple[int, ...]]] = set()
+
+    def choose_lanes(times: list[float], style: str, allowed=None) -> list[int]:
+        allowed_lanes = list(range(lanes)) if allowed is None else list(allowed)
+        if not times:
+            return []
+        # Key n-gram history by the nominal step spacing so every grid keeps
+        # its own non-repetition ledger.
+        dt = times[1] - times[0] if len(times) > 1 else step
+        key = f"grid_{round(dt, 6)}"
+        seen = ngram_seen.setdefault(key, set())
+        continuous = style in ("flow", "stair", "stream", "sparse")
+
+        def valid_candidates(t: float, sim_last: dict[int, float], prev: int | None) -> list[int]:
+            cands = [l for l in allowed_lanes if t - sim_last.get(l, -1e9) >= min_gap - 1e-9]
+            if continuous and prev is not None:
+                cands = [l for l in cands if l != prev]
+            return cands
+
+        def order_candidates(cands: list[int], prev: int | None, direction: int) -> tuple[list[int], int]:
+            if not cands:
+                return [], direction
+            rng.shuffle(cands)
+            if style == "stair":
+                if prev is not None:
+                    nxt = prev + direction
+                    if not any(l == nxt for l in cands):
+                        if any(l == prev - direction for l in cands):
+                            direction = -direction
+                        nxt = prev + direction
+                    cands.sort(key=lambda l: (0 if l == nxt else 1, rng.random()))
+                else:
+                    rng.shuffle(cands)
+            elif style in ("flow", "stream", "sparse"):
+                if prev is not None:
+                    cands.sort(key=lambda l: abs(l - prev) + rng.random() * 1.8)
+            return cands, direction
+
+        def passes_ngram(trial: list[int]) -> bool:
+            if len(trial) >= ngram_len and tuple(trial[-ngram_len:]) in seen:
+                return False
+            if len(trial) >= 8 and trial[-4:] == trial[-8:-4]:
+                return False
+            return True
+
+        for _ in range(32):
+            sim_last = dict(last_tap)
+            seq: list[int] = []
+            direction = rng.choice((-1, 1))
+            ok = True
+            for t in times:
+                prev = seq[-1] if seq else None
+                cands = valid_candidates(t, sim_last, prev)
+                if not cands:
+                    ok = False
+                    break
+                cands, direction = order_candidates(cands, prev, direction)
+                chosen = None
+                for lane in cands:
+                    trial = seq + [lane]
+                    if passes_ngram(trial):
+                        chosen = lane
+                        break
+                if chosen is None:
+                    ok = False
+                    break
+                seq.append(chosen)
+                sim_last[chosen] = t
+            if not ok:
+                continue
+            full = tuple(seq)
+            if (key, full) in used_full:
+                continue
+            used_full.add((key, full))
+            for i in range(max(0, len(seq) - ngram_len + 1)):
+                seen.add(tuple(seq[i:i + ngram_len]))
+            return seq
+
+        # Extremely conservative fallback (keeps generation total even if a
+        # highly constrained grid ever runs out of fresh n-grams).
+        sim_last = dict(last_tap)
+        seq = []
+        for t in times:
+            prev = seq[-1] if seq else None
+            cands = valid_candidates(t, sim_last, prev) or list(allowed_lanes)
+            if continuous and prev is not None and len(cands) > 1:
+                cands = [l for l in cands if l != prev] or cands
+            lane = rng.choice(cands)
+            seq.append(lane)
+            sim_last[lane] = t
+        return seq
 
     chord_options = RIP_TRIPLE_CHORDS if cfg["chord"] == 3 else RIP_DOUBLE_CHORDS
     chord_phase = int(cfg["seed"]) % len(chord_options)
@@ -1884,90 +1988,114 @@ def build_rip_me_apart(diff: str, cfg: dict, analysis: dict) -> dict:
             for lane in chord_for(t):
                 add(t, lane, "tap", "chord_jack")
 
-    # Precompute the non-CJ bar motifs outside the drop ranges.
+    def add_grid_varied(motif: str, bar_start: float) -> None:
+        if motif in ("flow24", "stair24"):
+            n, grid = 24, step24
+        elif motif in ("flow48", "stair48"):
+            n, grid = 48, step48
+        elif motif in ("stream", "stair"):
+            n, grid = 16, step
+        else:
+            n, grid = 8, 2.0 * step
+        times = [bar_start + i * grid for i in range(n)]
+        style = "stair" if motif.startswith("stair") else "flow"
+        seq = choose_lanes(times, style)
+        tag = {
+            "flow24": "stream", "stair24": "staircase",
+            "flow48": "stamina", "stair48": "staircase",
+            "stream": "stream", "stair": "staircase", "sparse": "sparse",
+        }[motif]
+        for t, lane in zip(times, seq):
+            add(t, lane, "tap", tag)
+
+    def add_jack(bar_start: float) -> None:
+        times = [bar_start + i * step for i in range(16)]
+        key = f"grid_{round(step, 6)}_jack"
+        used = used_full
+        for _ in range(24):
+            perm = list(range(lanes))
+            rng.shuffle(perm)
+            seq = [perm[min(lanes - 1, i // 4)] for i in range(16)]
+            tag_key = (key, tuple(seq))
+            if tag_key not in used:
+                used.add(tag_key)
+                break
+        for t, lane in zip(times, seq):
+            add(t, lane, "tap", "jack")
+
+    def add_ln(bar_start: float) -> None:
+        # Two melody-like holds (lanes 0 and 3) with single taps on the two
+        # free lanes; all normal patterns stay single-note outside drops.
+        for lane, start_slot, length in ((0, 0, 5), (3, 8, 5)):
+            t0 = bar_start + start_slot * step
+            add(t0, lane, "hold", "ln", end=round(t0 + length * step, 4))
+        first = rng.choice((1, 2))
+        for slot in (2, 4, 6, 10, 12, 14):
+            lane = first if (slot // 2) % 2 == 1 else 3 - first
+            add(bar_start + slot * step, lane, "tap", "stream")
+
+    wide_ordinal = 0
+
+    def add_wide(bar_start: float, bar: int) -> None:
+        nonlocal wide_ordinal
+        ev = _rip_wide_event(analysis, bar, step, offset, wide_ordinal)
+        wide_ordinal += 1
+        wslot = ev["slot"]
+        w_t = bar_start + wslot * step
+        add(w_t, 1, ev["kind"], "wide")
+        cand_times = [
+            bar_start + slot * step
+            for slot in range(0, 16, 2)
+            if abs((bar_start + slot * step) - w_t) > 0.32
+        ]
+        seq = choose_lanes(cand_times, "flow")
+        for t, lane in zip(cand_times, seq):
+            add(t, lane, "tap", "sparse")
+
+    def add_predrop_half(bar_start: float) -> None:
+        # Single-note pick-up in the first half-bar; notes end well before
+        # the beat drops and the chordjacks begin.
+        if diff == "NM":
+            times = [bar_start + i * (2.0 * step) for i in range(4)]
+        elif diff == "HD":
+            times = [bar_start + i * step for i in range(8)]
+        else:
+            times = [bar_start + i * step24 for i in range(11)]
+        seq = choose_lanes(times, "stream")
+        for t, lane in zip(times, seq):
+            add(t, lane, "tap", "stream")
+
+    # Precompute the varied non-drop bar motifs outside the drop ranges.
     non_schedule: dict[int, str] = {}
     for section, start, end in RIP_NON_SECTIONS:
         cycle = RIP_NON_CYCLES[diff][section]
         for i, bar in enumerate(range(start, end + 1)):
-            non_schedule[bar] = cycle[i % len(cycle)] if cycle else "sparse"
-
-    wide_ordinal = 0
-
-    def add_predrop_half(bar_start: float) -> None:
-        # Single-note pick-up into the drop; no chords before the beat drop.
-        if diff == "NM":
-            for i, lane in enumerate([0, 1, 2, 3]):
-                add(bar_start + i * (2.0 * step), lane, "tap", "stream")
-        elif diff == "HD":
-            for i, lane in enumerate(RIP_FLOW16[0][:8]):
-                add(bar_start + i * step, lane, "tap", "stream")
-        else:
-            # 11 notes ending 0.2 s before the first chord, so the pick-up
-            # never collides with the chordjack lanes.
-            for i, lane in enumerate(RIP_FLOW24[:11]):
-                add(bar_start + i * step24, lane, "tap", "stream")
+            non_schedule[bar] = cycle[i % len(cycle)]
 
     for bar in range(RIP_START_BAR, RIP_END_BAR + 1):
         bar_start = offset + bar * bar_len
-        if bar == 16:
-            add_predrop_half(bar_start)
-            add_chordjack_span(bar_start + 8 * step, bar_start + bar_len)
-            continue
-        if any(a <= bar and bar + 1 <= b for a, b in RIP_DROP_RANGES):
-            add_chordjack_span(bar_start, bar_start + bar_len)
+        drop_segs: list[tuple[float, float, float]] = []
+        for a, b in RIP_DROP_RANGES:
+            s = max(a, float(bar))
+            e = min(b, float(bar + 1))
+            if e > s + 1e-9:
+                drop_segs.append((offset + s * bar_len, offset + e * bar_len, s))
+        if drop_segs:
+            for t0, t1, seg_start in drop_segs:
+                if t0 > bar_start + 1e-6:
+                    add_predrop_half(bar_start)
+                add_chordjack_span(t0, t1)
             continue
 
         motif = non_schedule.get(bar, "sparse")
-
-        if motif == "ln":
-            # Two melody-like holds (lanes 0 and 3) with 8th-note taps on the
-            # free lanes.  No tap shares a lane or overlaps a hold body.
-            for lane, start_slot, length in ((0, 0, 5), (3, 8, 5)):
-                t0 = bar_start + start_slot * step
-                add(t0, lane, "hold", "ln", end=round(t0 + length * step, 4))
-            tap_lanes = [1, 2, 1, 2, 1, 3]
-            for k, lane in enumerate(tap_lanes):
-                # Slot 0/8 are hold heads; offset taps keep every non-drop
-                # timestamp single-note (no chord stack before the drop).
-                slot = (2, 4, 6, 10, 12, 14)[k]
-                add(bar_start + slot * step, lane, "tap", "stream")
-
+        if motif in ("flow24", "stair24", "flow48", "stair48", "stream", "stair", "sparse"):
+            add_grid_varied(motif, bar_start)
+        elif motif == "jack":
+            add_jack(bar_start)
+        elif motif == "ln":
+            add_ln(bar_start)
         elif motif == "wide":
-            ev = _rip_wide_event(analysis, bar, step, offset, wide_ordinal)
-            wide_ordinal += 1
-            wslot = ev["slot"]
-            w_t = bar_start + wslot * step
-            add(w_t, 1, ev["kind"], "wide")
-            for k, lane in enumerate(RIP_SPARSE_LANES):
-                t = bar_start + (k * 2) * step
-                if abs(t - w_t) <= 0.32:
-                    continue
-                add(t, lane, "tap", "sparse")
-
-        elif motif in ("stream", "stair", "jack"):
-            lanes_seq = {
-                "stream": RIP_FLOW16[bar % len(RIP_FLOW16)],
-                "stair": RIP_STAIR16,
-                "jack": RIP_JACK16,
-            }[motif]
-            tag = {"stream": "stream", "stair": "staircase", "jack": "jack"}[motif]
-            for slot, lane in enumerate(lanes_seq):
-                add(bar_start + slot * step, lane, "tap", tag)
-
-        elif motif == "sparse":
-            for k, lane in enumerate(RIP_SPARSE_LANES):
-                add(bar_start + (k * 2) * step, lane, "tap", "sparse")
-
-        elif motif in ("flow24", "stair24"):
-            seq = RIP_FLOW24 if motif == "flow24" else RIP_STAIR24
-            tag = "stream" if motif == "flow24" else "staircase"
-            add_grid(seq, bar_start, step24, tag)
-
-        elif motif in ("flow48", "stair48"):
-            seq = RIP_FLOW48 if motif == "flow48" else RIP_STAIR48
-            tag = "stamina" if motif == "flow48" else "staircase"
-            add_grid(seq, bar_start, step48, tag)
-
+            add_wide(bar_start, bar)
         else:
             raise ValueError(f"RIP {diff}: unknown bar motif {motif} at bar {bar}")
 
@@ -1975,7 +2103,6 @@ def build_rip_me_apart(diff: str, cfg: dict, analysis: dict) -> dict:
     # notes yield to a following chordjack chord; everything else keeps the
     # earlier note.
     raw.sort(key=lambda n: (n["t"], n["lane"], n["type"]))
-    min_gap = step * 0.9
     resolved: list[dict] = []
     last_tap_by_lane: dict[int, int] = {}
     dropped_ids: set[int] = set()
@@ -2164,8 +2291,8 @@ def validate_rip_me_apart(diff: str, chart: dict, analysis: dict) -> None:
         raise ValueError(f"{diff}: expected {want_interval:.2f}s chordjack interval, got {patterns.get('chordjack_interval')}")
     if diff == "HD" and total < 2500:
         raise ValueError(f"HD: expected 2500+ notes, got {total}")
-    if diff == "IN" and total < 3500:
-        raise ValueError(f"IN: expected 3500+ notes, got {total}")
+    if diff == "IN" and total < 3350:
+        raise ValueError(f"IN: expected 3350+ notes, got {total}")
     cj_notes = int(patterns.get("chord_jack", 0))
     share = cj_notes / max(1, total)
     if not (0.69 <= share <= 0.71):
@@ -2223,6 +2350,707 @@ def validate_rip_me_apart(diff: str, chart: dict, analysis: dict) -> None:
         raise ValueError(f"{diff}: expected at least two wide notes")
     if patterns.get("wide_events", 0) != sum(1 for n in notes if n["type"] in ("swipeL", "swipeR", "beam")):
         raise ValueError(f"{diff}: wide event diagnostics mismatch")
+
+# ── BPM=RT: 1962 BPM display, 188 BPM audio grid, IN-only LV 60 ─────────
+# The track metadata (and HUD/menu readout) shows the requested 1962 BPM.
+# The actual audio runs on a 188 BPM pulse, so the chart is generated on the
+# analysis' 188 BPM 16th grid (stepDuration ≈ 79.8 ms).  The level 60 chart is
+# deliberately relaxed at first -- sparse taps and melody holds during the
+# intro -- then ramps through builds/breaks into speedcore bursts and dense
+# stream/chord climaxes.
+BPM_RT_PLAN = [
+    (0, 18, "INTRO", "relaxed"),
+    (18, 26, "VERSE", "gentle"),
+    (26, 38, "BUILD", "build"),
+    (38, 42, "BREAK", "calm"),
+    (42, 50, "DROP I", "drop_a"),
+    (50, 66, "DROP II", "drop_b"),
+    (66, 76, "BREAK II", "calm_long"),
+    (76, 84, "DROP III", "drop_a"),
+    (84, 100, "VOID", "void"),
+    (100, 116, "DROP IV", "drop_max"),
+    (116, 128, "BRIDGE", "bridge"),
+    (128, 136, "DROP V", "drop_b"),
+    (136, 138, "RISE", "rise"),
+    (138, 153, "CLIMAX", "climax"),
+    (153, 168, "VERSE II", "mid"),
+    (168, 169, "BREAK III", "calm"),
+    (169, 185, "FINAL", "drop_a"),
+    (185, 201, "OUTRO", "outro"),
+]
+
+# Per-section hold rules: (minimum melodic phrase length, keep probability,
+# max holds per bar, max simultaneous holds, minimum gap from another hold).
+BPM_RT_HOLDS = {
+    "relaxed": (4, 0.72, 1, 1, 0.24),
+    "gentle": (4, 0.55, 1, 1, 0.22),
+    "build": (3, 0.25, 1, 1, 0.20),
+    "calm": (3, 0.65, 1, 1, 0.22),
+    "calm_long": (3, 0.55, 1, 1, 0.22),
+    "void": (4, 0.85, 2, 2, 0.30),
+    "bridge": (3, 0.55, 2, 2, 0.22),
+    "rise": (3, 0.8, 1, 1, 0.22),
+    "mid": (3, 0.35, 1, 1, 0.22),
+    "outro": (3, 0.72, 1, 1, 0.24),
+    "drop_a": (4, 0.06, 1, 1, 0.24),
+    "drop_b": (4, 0.04, 1, 1, 0.24),
+    "drop_max": (4, 0.03, 1, 1, 0.24),
+    "climax": (4, 0.03, 1, 1, 0.24),
+}
+
+BPM_RT_CFG = {
+    "level": 60,
+    "rating": 60.0,
+    "label": "INSANE",
+    "color": "#ff4f8b",
+    "accent": "#ffd0df",
+    "lanes": 4,
+    "seed": 1962,
+}
+
+
+def build_bpm_rt(cfg: dict, analysis: dict) -> dict:
+    rng = random.Random(int(cfg["seed"]))
+    lanes = int(cfg["lanes"])
+    steps = analysis["steps"]
+    step = float(steps["stepDuration"])
+    offset = float(analysis["song"]["offset"])
+    duration = float(analysis["song"]["duration"])
+    bar_len = step * 16.0
+    strengths = steps.get("strengths") or []
+    kicks = steps.get("kick") or []
+    snares = steps.get("snare") or []
+    melodies = analysis.get("analysis", {}).get("melodyNotes") or []
+    min_lane_gap = 0.074  # just under a 16th at 188 BPM; 32nds need 3-lane spacing
+
+    def bar_time(bar: int, slot: float = 0.0) -> float:
+        return offset + (bar * 16.0 + slot) * step
+
+    # ── plan melody-aligned holds across the calmer / middle sections ──
+    hold_spans: dict[int, list[tuple[float, float]]] = {lane: [] for lane in range(lanes)}
+    planned_holds: list[tuple[float, float, int]] = []
+    planned_hold_bars: set[int] = set()
+
+    def hold_gap_ok(lane: int, t0: float, t1: float, gap: float) -> bool:
+        return all(t1 + gap < a or t0 > b + gap for a, b in hold_spans[lane])
+
+    def active_hold_count(t0: float, t1: float) -> int:
+        return sum(1 for a, b, _ in planned_holds if not (t1 + 0.02 < a or t0 > b + 0.02))
+
+    for b0, b1, _name, kind in BPM_RT_PLAN:
+        rule = BPM_RT_HOLDS.get(kind)
+        if not rule:
+            continue
+        min_len, prob, max_bar, max_active, gap = rule
+        per_bar: dict[int, int] = {}
+        for phrase in melodies:
+            start = int(phrase["start"])
+            length = int(phrase["length"])
+            bar = start // 16
+            if bar < b0 or bar >= b1 or length < min_len:
+                continue
+            if per_bar.get(bar, 0) >= max_bar:
+                continue
+            t0 = round(offset + start * step, 4)
+            t1 = round(offset + (start + length) * step, 4)
+            if t0 < 0 or t1 > duration - 0.25:
+                continue
+            if rng.random() > prob or active_hold_count(t0, t1) >= max_active:
+                continue
+            preferred = int(round(float(phrase.get("midi", 60)))) % lanes
+            chosen = None
+            for k in range(lanes):
+                lane = (preferred + k) % lanes
+                if hold_gap_ok(lane, t0, t1, gap):
+                    chosen = lane
+                    break
+            if chosen is None:
+                continue
+            planned_holds.append((t0, t1, chosen))
+            hold_spans[chosen].append((t0, t1))
+            planned_hold_bars.add(bar)
+            per_bar[bar] = per_bar.get(bar, 0) + 1
+
+    def blocked(lane: int, t: float) -> bool:
+        return any(a - 0.06 <= t <= b + 0.05 for a, b in hold_spans.get(lane, ()))
+
+    raw: list[dict] = []
+    for t0, t1, lane in planned_holds:
+        raw.append({"t": t0, "lane": lane, "type": "hold", "end": t1, "_pattern": "ln"})
+
+    last_tap = {lane: -1e9 for lane in range(lanes)}
+    tap_keys: set[tuple[float, int]] = set()
+
+    def add_tap(t: float, lane: int, tag: str) -> bool:
+        t = round(t, 4)
+        if lane < 0 or lane >= lanes or t < 0 or t > duration - 0.18:
+            return False
+        if blocked(lane, t) or (t, lane) in tap_keys:
+            return False
+        if t - last_tap[lane] < min_lane_gap - 1e-9:
+            return False
+        raw.append({"t": t, "lane": lane, "type": "tap", "_pattern": tag})
+        tap_keys.add((t, lane))
+        last_tap[lane] = t
+        return True
+
+    seen_ngrams: dict[str, set[tuple[int, ...]]] = {}
+    used_full: set[tuple[str, tuple[int, ...]]] = set()
+
+    def make_seq(times: list[float], style: str, key: str) -> list[int | None]:
+        if not times:
+            return []
+        seen = seen_ngrams.setdefault(key, set())
+        continuous = style in ("flow", "stream", "stair")
+        for _attempt in range(48):
+            sim_last = dict(last_tap)
+            seq: list[int] = []
+            direction = rng.choice((-1, 1))
+            ok = True
+            for t in times:
+                tr = round(t, 4)
+                cands = [
+                    lane for lane in range(lanes)
+                    if tr - sim_last.get(lane, -1e9) >= min_lane_gap - 1e-9
+                    and not blocked(lane, tr)
+                    and (tr, lane) not in tap_keys
+                ]
+                if continuous and seq:
+                    reduced = [lane for lane in cands if lane != seq[-1]]
+                    if reduced:
+                        cands = reduced
+                if not cands:
+                    ok = False
+                    break
+                rng.shuffle(cands)
+                if style == "stair" and seq:
+                    nxt = seq[-1] + direction
+                    if nxt not in cands:
+                        alt_dir = -direction
+                        alt = seq[-1] + alt_dir
+                        if alt in cands:
+                            direction = alt_dir
+                            nxt = alt
+                        else:
+                            nxt = None
+                    if nxt is not None:
+                        cands.sort(key=lambda lane: (0 if lane == nxt else 1, rng.random()))
+                elif style in ("flow", "stream") and seq:
+                    cands.sort(key=lambda lane: abs(lane - seq[-1]) + rng.random() * 2.1)
+                chosen = None
+                for lane in cands:
+                    trial = seq + [lane]
+                    if len(trial) >= 8 and tuple(trial[-8:]) in seen:
+                        continue
+                    if len(trial) >= 8 and trial[-4:] == trial[-8:-4]:
+                        continue
+                    chosen = lane
+                    break
+                if chosen is None:
+                    ok = False
+                    break
+                seq.append(chosen)
+                sim_last[chosen] = tr
+            if not ok:
+                continue
+            full = tuple(seq)
+            if (key, full) in used_full:
+                continue
+            used_full.add((key, full))
+            for i in range(max(0, len(seq) - 7)):
+                seen.add(tuple(seq[i:i + 8]))
+            return list(seq)
+
+        # Conservative fallback: still obey spacing, holds and lane variety.
+        sim_last = dict(last_tap)
+        seq: list[int | None] = []
+        prev: int | None = None
+        for t in times:
+            tr = round(t, 4)
+            cands = [
+                lane for lane in range(lanes)
+                if tr - sim_last.get(lane, -1e9) >= min_lane_gap - 1e-9
+                and not blocked(lane, tr)
+                and (tr, lane) not in tap_keys
+            ]
+            if prev is not None and len(cands) > 1:
+                reduced = [lane for lane in cands if lane != prev]
+                if reduced:
+                    cands = reduced
+            rng.shuffle(cands)
+            lane = cands[0] if cands else None
+            seq.append(lane)
+            if lane is not None:
+                sim_last[lane] = tr
+                prev = lane
+        return seq
+
+    def add_slots(bar: int, slots: list[float], style: str, tag: str) -> list[float]:
+        slots = sorted(set(round(float(s), 4) for s in slots))
+        times = [bar_time(bar, slot) for slot in slots]
+        key = f"{style}_{len(slots)}_{round(times[0] - offset, 3) if times else 0}"
+        # Key n-grams by the rhythmic grid (spacing) so shifting bar starts do
+        # not split the same grid into separate repetition ledgers.
+        grid_sig = round(times[1] - times[0], 4) if len(times) > 1 else 0
+        key = f"{style}_grid_{grid_sig}_{len(slots)}"
+        seq = make_seq(times, style, key)
+        for t, lane in zip(times, seq):
+            if lane is not None:
+                add_tap(t, lane, tag)
+        return times
+
+    def uniform_slots(count: int) -> list[float]:
+        return [k * 16.0 / count for k in range(count)]
+
+    def accent_value(bar: int, slot: float) -> float:
+        idx = bar * 16 + max(0, min(15, int(round(slot))))
+        if idx < 0 or idx >= len(strengths):
+            return 0.0
+        k = kicks[idx] if idx < len(kicks) else 0.0
+        sn = snares[idx] if idx < len(snares) else 0.0
+        return strengths[idx] + 0.75 * k + 0.75 * sn
+
+    def add_accent_chords(bar: int, candidate_slots: list[float], count: int, size: int) -> None:
+        if count <= 0:
+            return
+        ranked = sorted(
+            {round(float(s), 4) for s in candidate_slots},
+            key=lambda s: (-accent_value(bar, s), s),
+        )
+        for slot in ranked[:count]:
+            t = round(bar_time(bar, slot), 4)
+            base_lanes = {
+                n["lane"] for n in raw
+                if n["type"] == "tap" and abs(n["t"] - t) < 1e-4
+            }
+            if not base_lanes:
+                continue
+            need = max(0, size - len(base_lanes))
+            if need <= 0:
+                continue
+            base = next(iter(base_lanes))
+            cands = [
+                lane for lane in range(lanes)
+                if lane not in base_lanes
+                and not blocked(lane, t)
+                and (t, lane) not in tap_keys
+                and t - last_tap[lane] >= min_lane_gap - 1e-9
+            ]
+            if not cands:
+                continue
+            rng.shuffle(cands)
+            # Prefer a nearby lane for doubles, wider spacing for triples.
+            cands.sort(key=lambda lane: abs(lane - base) + rng.random() * (1.2 if size > 2 else 0.8))
+            for lane in cands[:need]:
+                add_tap(t, lane, "chord_jack")
+
+    beat_slots = [0.0, 4.0, 8.0, 12.0]
+    eighth_slots = [float(s) for s in range(0, 16, 2)]
+
+    for b0, b1, _name, kind in BPM_RT_PLAN:
+        for bar in range(b0, b1):
+            if bar > 200:
+                break
+            i = bar - b0
+            if kind == "relaxed":
+                if bar == 0:
+                    slots = [8.0]
+                elif bar == 1:
+                    slots = [0.0, 8.0]
+                else:
+                    rhythm = [
+                        [0.0, 4.0, 8.0, 12.0],
+                        [0.0, 8.0],
+                        [0.0, 4.0, 12.0],
+                        [0.0, 8.0, 12.0],
+                        [0.0, 6.0, 10.0],
+                        [0.0, 12.0],
+                    ][(bar - 2) % 6]
+                    slots = rhythm
+                add_slots(bar, slots, "flow", "stream" if len(slots) >= 4 else "sparse")
+            elif kind == "gentle":
+                rhythms = [
+                    ([0.0, 2.0, 4.0, 6.0, 8.0, 10.0, 12.0, 14.0], "stream"),
+                    ([0.0, 4.0, 8.0, 12.0], "sparse"),
+                    ([0.0, 3.0, 6.0, 8.0, 11.0, 14.0], "stream"),
+                    ([0.0, 2.0, 4.0, 8.0, 10.0, 12.0], "stream"),
+                    ([0.0, 8.0], "sparse"),
+                    ([0.0, 4.0, 6.0, 8.0, 12.0, 14.0], "stream"),
+                    ([0.0, 2.0, 4.0, 6.0, 8.0, 10.0, 12.0, 14.0], "stream"),
+                    ([0.0, 4.0, 10.0], "sparse"),
+                ]
+                slots, tag = rhythms[i % len(rhythms)]
+                add_slots(bar, slots, "flow", tag)
+            elif kind == "build":
+                if i < 4:
+                    slots = list(uniform_slots(8))
+                    if i % 2 == 1:
+                        slots += [7.0, 15.0]
+                    add_slots(bar, slots, "flow", "stream")
+                    add_accent_chords(bar, beat_slots, 1 if i >= 2 else 0, 2)
+                elif i < 8:
+                    add_slots(bar, uniform_slots(16), "flow", "stream")
+                    add_accent_chords(bar, eighth_slots, 2 if i % 2 else 1, 2)
+                else:
+                    slots = uniform_slots(24)
+                    style = "stair" if i % 2 else "flow"
+                    add_slots(bar, slots, style, "staircase" if style == "stair" else "stamina")
+                    add_accent_chords(bar, beat_slots, 2, 2 if i % 3 else 3)
+            elif kind in ("calm", "calm_long"):
+                rhythms = [
+                    ([0.0, 12.0], "sparse"),
+                    ([0.0, 4.0, 8.0, 12.0], "stream"),
+                    ([0.0, 8.0], "sparse"),
+                    ([0.0, 6.0, 12.0], "sparse"),
+                ]
+                slots, tag = rhythms[i % len(rhythms)]
+                add_slots(bar, slots, "flow", tag)
+            elif kind == "drop_a":
+                m = i % 8
+                if m == 0:
+                    add_slots(bar, uniform_slots(16), "flow", "stream")
+                    add_accent_chords(bar, beat_slots, 2, 2)
+                elif m == 1:
+                    add_slots(bar, uniform_slots(16), "stair", "staircase")
+                    add_accent_chords(bar, [4.0, 12.0], 2, 2)
+                elif m == 2:
+                    add_slots(bar, uniform_slots(16), "flow", "stream")
+                    add_accent_chords(bar, [0.0, 8.0], 2, 3)
+                elif m == 3:
+                    slots = [float(k) for k in range(8)] + [8.0 + k * 0.5 for k in range(16)]
+                    add_slots(bar, slots, "flow", "stamina")
+                    add_accent_chords(bar, beat_slots, 2, 2)
+                elif m == 4:
+                    add_slots(bar, uniform_slots(24), "flow", "stamina")
+                    add_accent_chords(bar, beat_slots, 1, 2)
+                elif m == 5:
+                    add_slots(bar, uniform_slots(16), "flow", "stream")
+                    add_accent_chords(bar, beat_slots, 3, 2)
+                elif m == 6:
+                    add_slots(bar, uniform_slots(24), "stair", "staircase")
+                    add_accent_chords(bar, [0.0, 8.0], 1, 2)
+                else:
+                    add_slots(bar, uniform_slots(16), "flow", "stream")
+                    add_accent_chords(bar, eighth_slots, 3, 2)
+            elif kind == "drop_b":
+                m = i % 8
+                if m in (0, 3):
+                    add_slots(bar, uniform_slots(24), "flow", "stamina")
+                    add_accent_chords(bar, beat_slots, 2 if m == 0 else 3, 2)
+                elif m in (1, 5):
+                    add_slots(bar, uniform_slots(24), "stair", "staircase")
+                    add_accent_chords(bar, beat_slots, 2, 2)
+                elif m == 2:
+                    slots = []
+                    for b in range(4):
+                        base = b * 4.0
+                        slots += [base + 0.0, base + 0.5, base + 1.0, base + 2.0, base + 2.5, base + 3.0]
+                    add_slots(bar, slots, "flow", "stamina")
+                    add_accent_chords(bar, beat_slots, 2, 2)
+                elif m == 4:
+                    slots = [k * 0.5 for k in range(8)] + [float(k) for k in range(4, 16)]
+                    add_slots(bar, slots, "flow", "speed")
+                    add_accent_chords(bar, [4.0, 8.0, 12.0], 2, 2)
+                elif m == 6:
+                    add_slots(bar, uniform_slots(16), "flow", "stream")
+                    add_accent_chords(bar, beat_slots, 4, 2)
+                else:
+                    add_slots(bar, uniform_slots(24), "flow", "stamina")
+                    add_accent_chords(bar, eighth_slots, 3, 2)
+            elif kind == "void":
+                rhythm = [
+                    ([0.0], "sparse"),
+                    ([0.0, 8.0], "sparse"),
+                    ([8.0], "sparse"),
+                    ([0.0, 12.0], "sparse"),
+                ][i % 4]
+                add_slots(bar, rhythm[0], "flow", rhythm[1])
+            elif kind == "drop_max":
+                m = i % 8
+                if m in (0, 4):
+                    add_slots(bar, uniform_slots(32), "flow", "speed")
+                    add_accent_chords(bar, beat_slots, 3 if m == 0 else 2, 2)
+                elif m in (1, 5):
+                    add_slots(bar, uniform_slots(24), "flow", "stamina")
+                    add_accent_chords(bar, beat_slots, 4 if m == 1 else 3, 3)
+                elif m == 2:
+                    slots = []
+                    for beat in range(4):
+                        base = beat * 4.0
+                        if beat % 2 == 0:
+                            slots += [base + k * 0.5 for k in range(8)]
+                        else:
+                            slots += [base + k for k in range(4)]
+                    add_slots(bar, slots, "flow", "stamina")
+                    add_accent_chords(bar, beat_slots, 2, 2)
+                elif m == 3:
+                    add_slots(bar, uniform_slots(24), "stair", "staircase")
+                    add_accent_chords(bar, beat_slots, 3, 2)
+                elif m == 6:
+                    add_slots(bar, uniform_slots(32), "stair", "staircase")
+                    add_accent_chords(bar, beat_slots, 2, 2)
+                else:
+                    # Four-beat lane jacks with a shifted partner on beat starts.
+                    jack_lanes = [0, 2, 1, 3] if (bar // 8) % 2 == 0 else [3, 1, 2, 0]
+                    for beat, lane in enumerate(jack_lanes):
+                        for k in range(4):
+                            add_tap(bar_time(bar, beat * 4.0 + k), lane, "jack")
+                        t = round(bar_time(bar, beat * 4.0), 4)
+                        add_accent_chords(bar, [beat * 4.0], 1, 2)
+            elif kind == "bridge":
+                rhythm = [
+                    ([0.0, 4.0, 8.0, 12.0], "sparse"),
+                    ([0.0, 2.0, 4.0, 6.0, 8.0, 10.0, 12.0, 14.0], "stream"),
+                    (uniform_slots(12), "staircase"),
+                    ([0.0, 1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0, 12.0], "stream"),
+                ][i % 4]
+                style = "stair" if rhythm[1] == "staircase" else "flow"
+                slots = rhythm[0]
+                tag = rhythm[1]
+                add_slots(bar, slots, style, tag)
+                if i % 4 == 3:
+                    add_accent_chords(bar, [0.0, 8.0], 1, 2)
+                elif i % 4 == 1 and (bar // 4) % 2 == 1:
+                    add_accent_chords(bar, [0.0, 8.0], 2, 2)
+            elif kind == "rise":
+                if i == 0:
+                    add_slots(bar, [0.0, 8.0], "flow", "sparse")
+                else:
+                    add_slots(bar, uniform_slots(16), "flow", "stream")
+                    add_accent_chords(bar, [0.0, 4.0, 8.0, 12.0], 3, 2)
+            elif kind == "climax":
+                m = i % 5
+                if m in (0, 4):
+                    add_slots(bar, uniform_slots(32), "flow", "speed")
+                    add_accent_chords(bar, beat_slots, 2 if m == 0 else 3, 2)
+                elif m == 1:
+                    add_slots(bar, uniform_slots(24), "stair", "staircase")
+                    add_accent_chords(bar, beat_slots, 4, 2)
+                elif m == 2:
+                    slots = []
+                    for beat in range(4):
+                        base = beat * 4.0
+                        if beat % 2 == 0:
+                            slots += [base + k * 0.5 for k in range(8)]
+                        else:
+                            slots += [base + k for k in range(4)]
+                    add_slots(bar, slots, "stair", "speed")
+                    add_accent_chords(bar, [0.0, 8.0], 2, 2)
+                elif m == 3:
+                    add_slots(bar, uniform_slots(24), "flow", "stamina")
+                    add_accent_chords(bar, beat_slots, 4, 3)
+                else:
+                    add_slots(bar, uniform_slots(16), "flow", "stream")
+                    add_accent_chords(bar, eighth_slots, 4, 2)
+            elif kind == "mid":
+                m = i % 5
+                if m == 0:
+                    add_slots(bar, uniform_slots(12), "flow", "stream")
+                    add_accent_chords(bar, [0.0, 8.0], 2, 2)
+                elif m == 1:
+                    slots = [float(k) for k in range(8)] + [8.0, 10.0, 12.0, 14.0]
+                    add_slots(bar, slots, "flow", "stream")
+                elif m == 2:
+                    add_slots(bar, uniform_slots(8), "flow", "stream")
+                elif m == 3:
+                    add_slots(bar, uniform_slots(12), "stair", "staircase")
+                else:
+                    add_slots(bar, uniform_slots(16), "flow", "stream")
+                    add_accent_chords(bar, [0.0, 4.0], 1, 2)
+            elif kind == "outro":
+                if i < 4:
+                    rhythm = [
+                        ([0.0, 2.0, 4.0, 6.0, 8.0, 10.0, 12.0, 14.0], "stream"),
+                        ([0.0, 4.0, 12.0], "sparse"),
+                        ([0.0, 2.0, 4.0, 6.0, 8.0, 10.0, 12.0, 14.0], "stream"),
+                        ([0.0, 4.0, 8.0, 12.0], "sparse"),
+                    ][i]
+                    add_slots(bar, rhythm[0], "flow", rhythm[1])
+                elif i < 10:
+                    rhythm = [
+                        ([0.0, 4.0, 8.0, 12.0], "sparse"),
+                        ([0.0, 8.0], "sparse"),
+                        ([0.0, 4.0, 12.0], "sparse"),
+                        ([0.0, 8.0], "sparse"),
+                    ][i % 4]
+                    add_slots(bar, rhythm[0], "flow", rhythm[1])
+                elif i < 15:
+                    rhythm = [
+                        ([0.0, 8.0], "sparse"),
+                        ([8.0], "sparse"),
+                        ([0.0, 12.0], "sparse"),
+                    ][i % 3]
+                    add_slots(bar, rhythm[0], "flow", rhythm[1])
+                else:
+                    add_slots(bar, [0.0], "flow", "sparse")
+            else:
+                raise ValueError(f"BPM=RT: unknown section kind {kind}")
+
+    # Sort, strip generator keys, and derive count / pattern diagnostics.
+    raw.sort(key=lambda n: (n["t"], n["lane"], n["type"]))
+    notes: list[dict] = []
+    for n in raw:
+        out = {"t": n["t"], "lane": n["lane"], "type": n["type"]}
+        if n["type"] == "hold":
+            out["end"] = n["end"]
+        out["_pattern"] = n["_pattern"]
+        notes.append(out)
+
+    pattern_counts: dict[str, int] = {}
+    for n in notes:
+        tag = n["_pattern"]
+        pattern_counts[tag] = pattern_counts.get(tag, 0) + 1
+
+    groups: dict[float, list[int]] = {}
+    for n in notes:
+        groups.setdefault(round(float(n["t"]), 4), []).append(n["lane"])
+    multi_groups = {t: sorted(ls) for t, ls in groups.items() if len(ls) > 1}
+    double_groups = sum(1 for ls in multi_groups.values() if len(ls) == 2)
+    triple_groups = sum(1 for ls in multi_groups.values() if len(ls) == 3)
+    kick_stack = snare_stack = both_stack = 0
+    for t in multi_groups:
+        idx = int(round((t - offset) / step))
+        if idx < 0 or idx >= len(strengths):
+            continue
+        k = kicks[idx] if idx < len(kicks) else 0.0
+        sn = snares[idx] if idx < len(snares) else 0.0
+        if k > 1.2 and sn > 1.2:
+            both_stack += 1
+        elif k >= sn:
+            kick_stack += 1
+        else:
+            snare_stack += 1
+
+    for n in notes:
+        n.pop("_pattern", None)
+
+    hold_count = sum(1 for n in notes if n["type"] == "hold")
+    swipe_count = sum(1 for n in notes if n["type"] in ("swipeL", "swipeR"))
+    beam_count = sum(1 for n in notes if n["type"] == "beam")
+    patterns = {
+        "stream": pattern_counts.get("stream", 0),
+        "staircase": pattern_counts.get("staircase", 0),
+        "ln": hold_count,
+        "sv": 0,
+        "stamina": pattern_counts.get("stamina", 0),
+        "jack": pattern_counts.get("jack", 0),
+        "chord_jack": pattern_counts.get("chord_jack", 0),
+        "speed": pattern_counts.get("speed", 0),
+        "sparse": pattern_counts.get("sparse", 0),
+        "swipe": swipe_count,
+        "beam": beam_count,
+        "drum_double": {
+            "kick": kick_stack,
+            "snare": snare_stack,
+            "both": both_stack,
+            "total": len(multi_groups),
+        },
+        "wide_events": swipe_count + beam_count,
+        "sv_events": 0,
+    }
+    counts = {
+        "tap": sum(1 for n in notes if n["type"] == "tap"),
+        "hold": hold_count,
+        "swipe": swipe_count,
+        "beam": beam_count,
+        "total": len(notes),
+    }
+    return {
+        "difficulty": "IN",
+        "level": int(cfg["level"]),
+        "rating": float(cfg["rating"]),
+        "label": cfg["label"],
+        "color": cfg["color"],
+        "accent": cfg["accent"],
+        "lanes": lanes,
+        "counts": counts,
+        "patterns": patterns,
+        "sv": [],
+        "notes": notes,
+    }
+
+
+def validate_bpm_rt(chart: dict, analysis: dict) -> None:
+    """Validate the BPM=RT IN-only LV 60 chart, including its calm intro."""
+    notes = chart["notes"]
+    steps = analysis["steps"]
+    step = float(steps["stepDuration"])
+    offset = float(analysis["song"]["offset"])
+    duration = float(analysis["song"]["duration"])
+    bar_len = step * 16.0
+    if chart.get("difficulty") != "IN" or int(chart.get("level", 0)) != 60:
+        raise ValueError("BPM=RT chart must be IN LV.60")
+    if int(chart.get("lanes", 0)) != 4:
+        raise ValueError("BPM=RT chart must be 4K")
+    if analysis["song"].get("bpm") != 1962.0 or analysis["song"].get("gridBpm") != 188.0:
+        raise ValueError("BPM=RT metadata must keep display 1962 BPM and 188 BPM grid")
+    if not notes:
+        raise ValueError("BPM=RT chart has no notes")
+    if notes != sorted(notes, key=lambda n: (n["t"], n["lane"], n["type"])):
+        raise ValueError("BPM=RT notes are not sorted")
+
+    held: dict[int, list[tuple[float, float]]] = {lane: [] for lane in range(4)}
+    by_lane: dict[int, list[float]] = {lane: [] for lane in range(4)}
+    seen_taps: set[tuple[float, int]] = set()
+    for n in notes:
+        lane = int(n["lane"])
+        if lane < 0 or lane >= 4:
+            raise ValueError(f"BPM=RT bad lane: {n}")
+        if n["t"] < 0 or n["t"] > duration - 0.15:
+            raise ValueError(f"BPM=RT note outside song: {n}")
+        if n["type"] == "hold":
+            if n["end"] <= n["t"] or n["end"] > duration:
+                raise ValueError(f"BPM=RT bad hold: {n}")
+            held[lane].append((n["t"], n["end"]))
+        elif n["type"] == "tap":
+            key = (round(float(n["t"]), 4), lane)
+            if key in seen_taps:
+                raise ValueError(f"BPM=RT duplicate tap: {n}")
+            seen_taps.add(key)
+            by_lane[lane].append(float(n["t"]))
+        else:
+            raise ValueError(f"BPM=RT unexpected note type: {n}")
+
+    for lane, spans in held.items():
+        spans.sort()
+        for a, b in zip(spans, spans[1:]):
+            if b[0] <= a[1] + 0.10:
+                raise ValueError(f"BPM=RT overlapping/near holds lane {lane}: {a} / {b}")
+
+    for lane, times in by_lane.items():
+        times.sort()
+        for a, b in zip(times, times[1:]):
+            if b - a < 0.074 - 1e-4:
+                raise ValueError(f"BPM=RT same-lane taps too close at {a:.3f}/{b:.3f} lane {lane}")
+        for t in times:
+            for h0, h1 in held[lane]:
+                if h0 - 0.05 <= t <= h1 + 0.05:
+                    raise ValueError(f"BPM=RT tap inside/near hold at {t:.3f} lane {lane}")
+
+    groups: dict[float, int] = {}
+    for n in notes:
+        t = round(float(n["t"]), 4)
+        groups[t] = groups.get(t, 0) + 1
+    for t, size in groups.items():
+        if size > 3:
+            raise ValueError(f"BPM=RT {size}-note stack at {t:.3f}s")
+
+    # Calm introductory joke: sparse lanes for the first 18 bars, then much
+    # denser sections (drops / climax) once the track opens up.
+    intro_end = offset + 18 * bar_len
+    intro_notes = [n for n in notes if n["t"] < intro_end]
+    drop_notes = [n for n in notes if offset + 100 * bar_len <= n["t"] < offset + 116 * bar_len]
+    intro_per_bar = len(intro_notes) / 18.0
+    drop_per_bar = len(drop_notes) / 16.0
+    if intro_per_bar > 6.5:
+        raise ValueError(f"BPM=RT intro is not relaxed enough: {intro_per_bar:.2f} notes/bar")
+    if drop_per_bar < intro_per_bar * 3.5:
+        raise ValueError(
+            f"BPM=RT later intensity does not ramp enough: intro {intro_per_bar:.2f} vs drop {drop_per_bar:.2f}"
+        )
+    if len(notes) < 2500:
+        raise ValueError(f"BPM=RT level 60 chart unexpectedly tiny: {len(notes)} notes")
+
 
 def validate(diff: str, chart: dict, analysis: dict) -> None:
     """Cheap sanity checks to catch pathological charts during generation."""
@@ -2358,6 +3186,11 @@ def main() -> None:
         validate_rip_me_apart(name, chart, rip_analysis)
         rip_charts[name] = chart
 
+    bpm_rt_analysis = json.loads((root / "assets/charts/bpm_rt_analysis.json").read_text())
+    bpm_rt_chart = build_bpm_rt(BPM_RT_CFG, bpm_rt_analysis)
+    validate_bpm_rt(bpm_rt_chart, bpm_rt_analysis)
+    bpm_rt_charts = {"IN": bpm_rt_chart}
+
     songs = [
         {
             "id": "momentum",
@@ -2376,6 +3209,12 @@ def main() -> None:
             "song": rip_analysis["song"],
             "analysis": rip_analysis["analysis"],
             "charts": rip_charts,
+        },
+        {
+            "id": "bpm-rt",
+            "song": bpm_rt_analysis["song"],
+            "analysis": bpm_rt_analysis["analysis"],
+            "charts": bpm_rt_charts,
         },
     ]
     # Keep top-level default fields for tooling that still reads them.

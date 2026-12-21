@@ -135,7 +135,9 @@ export class Game {
     const song = this.songData.song;
     const songDur = song.duration || this.audio.duration || 140;
     this.endTime = Math.min(songDur - 0.15, this.lastNoteEnd + 3.2);
-    this.beat = 60 / (song.bpm || 128);
+    // The visual beat pulse follows the audio grid when a track carries a
+    // separate display BPM (for example BPM=RT at 1962 BPM with a 188 BPM grid).
+    this.beat = 60 / (song.gridBpm || song.bpm || 128);
     this.offset = song.offset || 0;
     this._buildSimGroups();
 
