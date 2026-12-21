@@ -1720,69 +1720,58 @@ def build_camellia(diff: str, cfg: dict, analysis: dict) -> dict:
 
 
 # ── RIP ME APART AGAIN: 100 BPM, 4K chordjack chart ────────────────────
-# A dedicated song generator.  Its identity is strict chordjack pressure:
-#   * NM: 70% of notes belong to double (2-lane) chordjacks on 8ths (0.3s).
-#   * HD: 70% of notes belong to triple (3-lane) chordjacks on 12ths (0.2s).
-#   * IN: 70% of notes belong to triple (3-lane) chordjacks on 16ths (0.15s).
-# The remaining 30% is streams, staircases, jacks, dense stamina bursts,
-# holds and a few music-placed swipes/beams.  There are NO speed changes:
-# the `sv` timeline is empty and every non-chordjack note uses the constant
-# 100 BPM grid.
+# A dedicated song generator.  Its chordjack chart is locked to the real
+# Frenchcore drops instead of starting in the verse:
+#   * First chordjack hits exactly on the drop at bar 16.5 (39.622 s).
+#   * Every drop section (drop1, drop2, drop3, climax, final) is pure
+#     double/triple chordjacks; all other sections are single-note only.
+#   * NM: double (2-lane) chordjacks on 12ths (0.2 s = 1/3 beat).
+#   * HD: triple (3-lane) chordjacks on 12ths (0.2 s = 1/3 beat).
+#   * IN: triple (3-lane) chordjacks on 16ths (0.15 s).
+#   * Chord shapes rotate on the 1/3-beat grid; the repeating chordjack
+#     pattern changes every 1/3 beat on NM/HD and even faster on IN
+#     (consecutive chordjacks never repeat one shape).
+# All non-drop bars use single-note streams, staircases, jacks, holds and
+# music-placed wide notes -- no double/triple chords before or between
+# drops.  There are NO speed changes: the `sv` timeline is empty.
 RIP_START_BAR = 1
 RIP_END_BAR = 88
-RIP_SECTIONS = [
-    ("intro", 1, 7), ("verse", 8, 15), ("drop1", 16, 31), ("break", 32, 39),
-    ("build", 40, 47), ("drop2", 48, 55), ("drop3", 56, 63), ("climax", 64, 71),
-    ("final", 72, 83), ("outro", 84, 88),
+RIP_DROP_START_BAR = 16.5  # bar 16, slot 8 = 39.622 s (first Frenchcore drop)
+RIP_DROP_RANGES = [
+    (16.5, 32.0),  # DROP I: bar 16.5 -> bar 32
+    (48.0, 56.0),  # DROP II
+    (56.0, 64.0),  # DROP III
+    (64.0, 72.0),  # CLIMAX
+    (72.0, 84.0),  # FINAL
+]
+RIP_NON_SECTIONS = [
+    ("intro", 1, 7), ("verse", 8, 15),
+    ("break", 32, 39), ("build", 40, 47), ("outro", 84, 88),
 ]
 
-RIP_CJ_COUNTS = {
-    "NM": {"intro": 0, "verse": 6, "drop1": 13, "break": 3, "build": 5,
-           "drop2": 7, "drop3": 7, "climax": 8, "final": 9, "outro": 0},
-    "HD": {"intro": 0, "verse": 5, "drop1": 12, "break": 2, "build": 5,
-           "drop2": 6, "drop3": 6, "climax": 7, "final": 8, "outro": 0},
-    "IN": {"intro": 0, "verse": 6, "drop1": 14, "break": 3, "build": 6,
-           "drop2": 6, "drop3": 6, "climax": 6, "final": 7, "outro": 0},
-}
-
-# Non-chordjack bar cycles, indexed by how many non-CJ bars have appeared in
-# that section.  Counts are tuned so the chordjack share stays near 70%.
+# Non-chordjack bar cycles.  Every motif is single-note (plus holds/wide),
+# so no double/triple chord stack appears outside the drops.
 RIP_NON_CYCLES = {
     "NM": {
-        "intro": ["sparse", "stream", "stair", "sparse", "stream", "wide", "ln"],
-        "verse": ["stream", "stair"],
-        "drop1": ["stream", "burst", "wide"],
-        "break": ["ln", "stream", "stair", "wide", "sparse"],
-        "build": ["stream", "stair", "jack"],
-        "drop2": ["burst"],
-        "drop3": ["stream"],
-        "climax": [],
-        "final": ["stream", "stair", "burst"],
-        "outro": ["ln", "stream", "sparse", "wide", "sparse"],
+        "intro": ["stream", "sparse", "stream", "ln", "stream", "stream", "wide"],
+        "verse": ["stream", "stair", "stream", "stream", "jack", "stream", "sparse", "stream"],
+        "break": ["stream", "stair", "stream", "jack", "stream", "stair", "wide", "stream"],
+        "build": ["stream", "stair", "stream", "stair", "jack", "stream", "stair", "stream"],
+        "outro": ["stream", "stream", "stream", "wide", "stream"],
     },
     "HD": {
-        "intro": ["sparse", "burst", "stream", "wide", "burst", "stream", "ln"],
-        "verse": ["doubles", "burst", "doubles"],
-        "drop1": ["doubles", "wide", "doubles", "doubles"],
-        "break": ["ln", "jack", "doubles", "burst", "wide", "doubles"],
-        "build": ["doubles", "burst", "doubles"],
-        "drop2": ["doubles", "doubles"],
-        "drop3": ["doubles", "doubles"],
-        "climax": ["doubles"],
-        "final": ["doubles", "burst", "doubles", "stream"],
-        "outro": ["ln", "stair", "sparse", "wide", "sparse"],
+        "intro": ["flow24", "flow24", "stair24", "flow24", "flow24", "flow24", "wide"],
+        "verse": ["flow24", "stair24", "flow24", "flow24", "stair24", "flow24", "stair24", "stream"],
+        "break": ["flow24", "flow24", "stair24", "flow24", "flow24", "ln", "wide", "flow24"],
+        "build": ["flow24", "stair24", "flow24", "stair24", "flow24", "stair24", "flow24", "stair24"],
+        "outro": ["flow24", "flow24", "stream", "wide", "flow24"],
     },
     "IN": {
-        "intro": ["sparse", "flow24", "stair24", "burst24", "flow24", "doubles16", "ln"],
-        "verse": ["doubles24", "doubles24"],
-        "drop1": ["doubles24", "doubles24"],
-        "break": ["ln", "doubles24", "burst24", "doubles24", "wide"],
-        "build": ["doubles24", "doubles24"],
-        "drop2": ["doubles24", "burst24"],
-        "drop3": ["doubles24", "doubles24"],
-        "climax": ["doubles24", "doubles24"],
-        "final": ["doubles24", "doubles24", "doubles24", "doubles16", "wide"],
-        "outro": ["ln", "flow24", "sparse", "wide", "sparse"],
+        "intro": ["flow24", "flow24", "stair24", "flow48", "flow24", "flow24", "wide"],
+        "verse": ["flow24", "stair24", "flow48", "flow24", "flow48", "stair24", "flow24", "flow24"],
+        "break": ["flow24", "flow24", "flow48", "flow48", "ln", "stair24", "wide", "flow48"],
+        "build": ["flow48", "stair24", "flow48", "stair24", "flow48", "stair24", "flow48", "stair24"],
+        "outro": ["flow24", "flow24", "flow48", "wide", "flow24"],
     },
 }
 
@@ -1790,7 +1779,7 @@ RIP_DIFFS = {
     "NM": {
         "level": 9, "rating": 9.0, "label": "ADEPT",
         "color": "#ffd35c", "accent": "#fff0b8", "lanes": 4,
-        "chord": 2, "cjInterval": 0.30, "seed": 100_000 + sum(ord(c) for c in "RIPNM"),
+        "chord": 2, "cjInterval": 0.20, "seed": 100_000 + sum(ord(c) for c in "RIPNM"),
     },
     "HD": {
         "level": 19, "rating": 19.0, "label": "HARDCORE",
@@ -1804,7 +1793,9 @@ RIP_DIFFS = {
     },
 }
 
-RIP_DOUBLE_CHORDS = [(0, 1), (2, 3), (1, 2), (0, 3), (0, 2), (1, 3)]
+# Double/triple chord vocabularies ordered so consecutive shapes share lanes
+# where possible.  The rotation advances one shape per 1/3-beat slot.
+RIP_DOUBLE_CHORDS = [(0, 1), (1, 2), (2, 3), (0, 2), (1, 3), (0, 3)]
 RIP_TRIPLE_CHORDS = [(0, 1, 2), (1, 2, 3), (0, 1, 3), (0, 2, 3)]
 RIP_FLOW16 = [
     [0, 1, 2, 3, 0, 2, 1, 3, 0, 1, 3, 2, 1, 3, 0, 2],
@@ -1817,34 +1808,9 @@ RIP_JACK16 = [0, 0, 0, 0, 1, 1, 1, 1, 2, 2, 2, 2, 3, 3, 3, 3]
 RIP_SPARSE_LANES = [0, 2, 1, 3, 0, 3, 1, 2]
 RIP_FLOW24 = ([0, 1, 2, 3, 0, 2, 1, 3] * 3)
 RIP_STAIR24 = ([0, 1, 2, 3, 2, 1] * 4)
-
-
-def _rip_spread_cj(nbars: int, cj: int) -> list[str]:
-    """Evenly spread CJ bars through a section; non-CJ lands on off-beats."""
-    if cj <= 0:
-        return ["."] * nbars
-    if cj >= nbars:
-        return ["C"] * nbars
-    non = nbars - cj
-    dots = {int((i + 0.5) * nbars / non) for i in range(non)}
-    return ["." if i in dots else "C" for i in range(nbars)]
-
-
-def _rip_schedule(diff: str) -> dict[int, str]:
-    schedule: dict[int, str] = {}
-    for name, start, end in RIP_SECTIONS:
-        nbars = end - start + 1
-        flags = _rip_spread_cj(nbars, RIP_CJ_COUNTS[diff][name])
-        cycle = RIP_NON_CYCLES[diff][name]
-        k = 0
-        for i, flag in enumerate(flags):
-            bar = start + i
-            if flag == "C":
-                schedule[bar] = "cj"
-            else:
-                schedule[bar] = cycle[k % len(cycle)] if cycle else "stream"
-                k += 1
-    return schedule
+# 48th-note grids (0.05 s) stay inside the analysis' 0.05 s chart lattice.
+RIP_FLOW48 = ([0, 1, 2, 3, 0, 2, 1, 3] * 6)
+RIP_STAIR48 = ([0, 1, 2, 3] * 12)
 
 
 def _rip_wide_event(analysis: dict, bar: int, step: float, offset: float,
@@ -1873,20 +1839,6 @@ def _rip_wide_event(analysis: dict, bar: int, step: float, offset: float,
     return {"slot": idx - base, "kind": kind}
 
 
-def _rip_24th_partner(flow: list[int], slot: int) -> int | None:
-    """Pick a second lane on beat accents that never causes a 100 ms jack."""
-    p = flow[slot]
-    banned = {p}
-    if slot > 0:
-        banned.add(flow[slot - 1])
-    if slot + 1 < len(flow):
-        banned.add(flow[slot + 1])
-    for cand in (1, 2, 3, 0):
-        if cand not in banned:
-            return cand
-    return None
-
-
 def build_rip_me_apart(diff: str, cfg: dict, analysis: dict) -> dict:
     steps = analysis["steps"]
     step = float(steps["stepDuration"])
@@ -1895,7 +1847,9 @@ def build_rip_me_apart(diff: str, cfg: dict, analysis: dict) -> dict:
     beat = step * 4.0
     bar_len = step * 16.0
     step24 = beat / 6.0
-    schedule = _rip_schedule(diff)
+    step48 = beat / 12.0
+    cj_interval = float(cfg["cjInterval"])
+    third_beat = beat / 3.0
 
     raw: list[dict] = []
 
@@ -1904,46 +1858,79 @@ def build_rip_me_apart(diff: str, cfg: dict, analysis: dict) -> dict:
         note.update(extra)
         raw.append(note)
 
-    def add_24(slot: int, t0: float, lane: int, tag: str, **extra) -> None:
-        add(offset + t0 + slot * step24, lane, "tap", tag, **extra)
+    def add_grid(seq: list[int], base_t: float, grid_step: float, tag: str) -> None:
+        for slot, lane in enumerate(seq):
+            add(base_t + slot * grid_step, lane, "tap", tag)
 
     chord_options = RIP_TRIPLE_CHORDS if cfg["chord"] == 3 else RIP_DOUBLE_CHORDS
-    chord_cursor = (int(cfg["seed"]) % len(chord_options))
-    cj_run = 0
-    current_chord: tuple[int, ...] | None = None
-    prev_motif: str | None = None
+    chord_phase = int(cfg["seed"]) % len(chord_options)
+    chord_last: tuple[int, ...] | None = None
+
+    def chord_for(t: float) -> tuple[int, ...]:
+        """Rotate chord shape on the 1/3-beat grid; never repeat a shape."""
+        nonlocal chord_last
+        slot = int(math.floor((t - offset) / third_beat + 1e-6))
+        idx = (slot + chord_phase) % len(chord_options)
+        cand = chord_options[idx]
+        if cand == chord_last:
+            cand = chord_options[(idx + 1) % len(chord_options)]
+        chord_last = cand
+        return cand
+
+    def add_chordjack_span(t0: float, t1: float) -> None:
+        count = int(round((t1 - t0) / cj_interval))
+        for k in range(count):
+            t = t0 + k * cj_interval
+            for lane in chord_for(t):
+                add(t, lane, "tap", "chord_jack")
+
+    # Precompute the non-CJ bar motifs outside the drop ranges.
+    non_schedule: dict[int, str] = {}
+    for section, start, end in RIP_NON_SECTIONS:
+        cycle = RIP_NON_CYCLES[diff][section]
+        for i, bar in enumerate(range(start, end + 1)):
+            non_schedule[bar] = cycle[i % len(cycle)] if cycle else "sparse"
+
     wide_ordinal = 0
 
+    def add_predrop_half(bar_start: float) -> None:
+        # Single-note pick-up into the drop; no chords before the beat drop.
+        if diff == "NM":
+            for i, lane in enumerate([0, 1, 2, 3]):
+                add(bar_start + i * (2.0 * step), lane, "tap", "stream")
+        elif diff == "HD":
+            for i, lane in enumerate(RIP_FLOW16[0][:8]):
+                add(bar_start + i * step, lane, "tap", "stream")
+        else:
+            # 11 notes ending 0.2 s before the first chord, so the pick-up
+            # never collides with the chordjack lanes.
+            for i, lane in enumerate(RIP_FLOW24[:11]):
+                add(bar_start + i * step24, lane, "tap", "stream")
+
     for bar in range(RIP_START_BAR, RIP_END_BAR + 1):
-        motif = schedule.get(bar, "stream")
-        bar_start = offset + (bar * 16) * step
+        bar_start = offset + bar * bar_len
+        if bar == 16:
+            add_predrop_half(bar_start)
+            add_chordjack_span(bar_start + 8 * step, bar_start + bar_len)
+            continue
+        if any(a <= bar and bar + 1 <= b for a, b in RIP_DROP_RANGES):
+            add_chordjack_span(bar_start, bar_start + bar_len)
+            continue
 
-        if motif == "cj":
-            if prev_motif != "cj":
-                cj_run = 0
-            if cj_run % 2 == 0:
-                for _ in range(len(chord_options)):
-                    cand = chord_options[chord_cursor % len(chord_options)]
-                    chord_cursor += 1
-                    if cand != current_chord:
-                        current_chord = cand
-                        break
-            cj_run += 1
-            n_chords = int(round(bar_len / cfg["cjInterval"]))
-            for k in range(n_chords):
-                t = bar_start + k * cfg["cjInterval"]
-                for lane in current_chord:
-                    add(t, lane, "tap", "chord_jack")
+        motif = non_schedule.get(bar, "sparse")
 
-        elif motif == "ln":
+        if motif == "ln":
             # Two melody-like holds (lanes 0 and 3) with 8th-note taps on the
             # free lanes.  No tap shares a lane or overlaps a hold body.
             for lane, start_slot, length in ((0, 0, 5), (3, 8, 5)):
                 t0 = bar_start + start_slot * step
                 add(t0, lane, "hold", "ln", end=round(t0 + length * step, 4))
-            tap_lanes = [1, 2, 1, 2, 1, 2, 1, 3]
+            tap_lanes = [1, 2, 1, 2, 1, 3]
             for k, lane in enumerate(tap_lanes):
-                add(bar_start + (k * 2) * step, lane, "tap", "stream")
+                # Slot 0/8 are hold heads; offset taps keep every non-drop
+                # timestamp single-note (no chord stack before the drop).
+                slot = (2, 4, 6, 10, 12, 14)[k]
+                add(bar_start + slot * step, lane, "tap", "stream")
 
         elif motif == "wide":
             ev = _rip_wide_event(analysis, bar, step, offset, wide_ordinal)
@@ -1971,55 +1958,22 @@ def build_rip_me_apart(diff: str, cfg: dict, analysis: dict) -> dict:
             for k, lane in enumerate(RIP_SPARSE_LANES):
                 add(bar_start + (k * 2) * step, lane, "tap", "sparse")
 
-        elif motif == "burst":
-            seq = RIP_FLOW16[(bar + 1) % len(RIP_FLOW16)]
-            for slot, lane in enumerate(seq):
-                t = bar_start + slot * step
-                add(t, lane, "tap", "stream")
-                if slot % 4 == 0:
-                    add(t, (lane + 2) % lanes, "tap", "stream")
-
-        elif motif in ("doubles", "doubles16"):
-            # 16th-note double stream: alternating left/right pairs.
-            pair_shift = bar % 2
-            for slot in range(16):
-                t = bar_start + slot * step
-                pair = ((0, 1), (2, 3))[(slot + pair_shift) % 2]
-                for lane in pair:
-                    add(t, lane, "tap", "stamina")
-
         elif motif in ("flow24", "stair24"):
             seq = RIP_FLOW24 if motif == "flow24" else RIP_STAIR24
             tag = "stream" if motif == "flow24" else "staircase"
-            for slot, lane in enumerate(seq):
-                add_24(slot, bar * 16 * step, lane, tag)
+            add_grid(seq, bar_start, step24, tag)
 
-        elif motif == "burst24":
-            seq = RIP_FLOW24
-            for slot, lane in enumerate(seq):
-                t = bar_start + slot * step24
-                add(t, lane, "tap", "stream")
-                if slot % 3 == 0:
-                    partner = _rip_24th_partner(seq, slot)
-                    if partner is not None:
-                        add(t, partner, "tap", "stream")
-
-        elif motif == "doubles24":
-            pair_shift = bar % 2
-            for slot in range(24):
-                t = bar_start + slot * step24
-                pair = ((0, 1), (2, 3))[(slot + pair_shift) % 2]
-                for lane in pair:
-                    add(t, lane, "tap", "stamina")
+        elif motif in ("flow48", "stair48"):
+            seq = RIP_FLOW48 if motif == "flow48" else RIP_STAIR48
+            tag = "stamina" if motif == "flow48" else "staircase"
+            add_grid(seq, bar_start, step48, tag)
 
         else:
             raise ValueError(f"RIP {diff}: unknown bar motif {motif} at bar {bar}")
 
-        prev_motif = motif
-
-    # Sort and resolve rare sub-135 ms same-lane collisions at 24th -> bar
-    # boundaries.  Non-chordjack notes yield to a following chordjack chord;
-    # everything else keeps the earlier note.
+    # Sort and resolve rare sub-135 ms same-lane collisions.  Non-chordjack
+    # notes yield to a following chordjack chord; everything else keeps the
+    # earlier note.
     raw.sort(key=lambda n: (n["t"], n["lane"], n["type"]))
     min_gap = step * 0.9
     resolved: list[dict] = []
@@ -2085,7 +2039,7 @@ def build_rip_me_apart(diff: str, cfg: dict, analysis: dict) -> dict:
         # Extra chordjack diagnostics used by the validator / chart audit.
         "chordjack_share": round(cj_notes / max(1, len(notes)), 4),
         "chordjack_groups": {"double": double_groups, "triple": triple_groups},
-        "chordjack_interval": cfg["cjInterval"],
+        "chordjack_interval": cj_interval,
         "chordjack_chord_size": cfg["chord"],
     }
     counts = {
@@ -2111,7 +2065,7 @@ def build_rip_me_apart(diff: str, cfg: dict, analysis: dict) -> dict:
 
 
 def validate_rip_me_apart(diff: str, chart: dict, analysis: dict) -> None:
-    """Validate the RIP ME APART AGAIN chordjack constraints."""
+    """Validate the RIP ME APART AGAIN chordjack + drop constraints."""
     notes = chart["notes"]
     lanes = int(chart["lanes"])
     if lanes != 4:
@@ -2126,6 +2080,14 @@ def validate_rip_me_apart(diff: str, chart: dict, analysis: dict) -> None:
     step = float(analysis["steps"].get("stepDuration", STEP))
     offset = float(analysis["song"].get("offset", OFFSET))
     step_count = len(analysis["steps"]["strengths"])
+    bar_len = step * 16.0
+    drop_ranges = [
+        (offset + a * bar_len, offset + b * bar_len)
+        for a, b in RIP_DROP_RANGES
+    ]
+
+    def in_drop(t: float) -> bool:
+        return any(a - 1e-4 <= t < b - 1e-4 for a, b in drop_ranges)
 
     held: dict[int, list[tuple[float, float]]] = {i: [] for i in range(lanes)}
     taps: list[dict] = []
@@ -2158,20 +2120,25 @@ def validate_rip_me_apart(diff: str, chart: dict, analysis: dict) -> None:
             if b - a < step * 0.9:
                 raise ValueError(f"{diff}: same-lane jack under 135 ms at {a:.3f}/{b:.3f} lane {lane}")
 
-    # Group notes by timestamp to verify chord sizes and simultaneous caps.
+    # Group notes by timestamp: drops are pure chordjacks, everywhere else
+    # is single-note only (no double/triple chords before/after a drop).
     groups: dict[float, list[dict]] = {}
     for n in notes:
         groups.setdefault(round(float(n["t"]), 4), []).append(n)
-    # Recompute chord groups from the chart's pattern count is not possible
-    # after stripping tags, so use the pattern diagnostics recorded above and
-    # verify simultaneous groups never exceed 3 notes (or 2 + wide).
     for t, group in groups.items():
         if len(group) > 3:
             raise ValueError(f"{diff}: {len(group)} notes at {t:.4f}s (max 3)")
-        if any(g["type"] in ("swipeL", "swipeR", "beam") for g in group) and len(group) > 1:
+        if len(group) > 1 and not in_drop(t):
+            raise ValueError(f"{diff}: chord outside drop at {t:.3f}s")
+        if len(group) > 1 and group[0]["type"] in ("swipeL", "swipeR", "beam"):
             raise ValueError(f"{diff}: wide note shares timestamp at {t:.4f}s")
-    for t in groups:
-        for n in groups[t]:
+    for t, group in groups.items():
+        if in_drop(t):
+            n = group[0]
+            if n["type"] in ("swipeL", "swipeR", "beam"):
+                raise ValueError(f"{diff}: wide note inside chordjack drop at {t:.3f}s")
+    for t, group in groups.items():
+        for n in group:
             if n["type"] in ("swipeL", "swipeR", "beam"):
                 for other in notes:
                     if other is not n and abs(other["t"] - n["t"]) <= 0.25:
@@ -2179,10 +2146,17 @@ def validate_rip_me_apart(diff: str, chart: dict, analysis: dict) -> None:
     if notes[-1]["t"] > offset + step * (step_count - 1) + 0.05:
         raise ValueError(f"{diff}: note beyond song end")
 
+    # All notes live on the analysis' 0.05 s chart lattice.
+    off_grid = [
+        n["t"] for n in notes
+        if abs(((float(n["t"]) - offset) / 0.05) - round((float(n["t"]) - offset) / 0.05)) > 1e-3
+    ]
+    if off_grid:
+        raise ValueError(f"{diff}: notes off the 0.05 s chart lattice: {off_grid[:5]}")
     total = len(notes)
     if int(chart.get("counts", {}).get("total", -1)) != total:
         raise ValueError(f"{diff}: counts.total does not match {total} notes")
-    expected_shapes = {"NM": (2, 0.30), "HD": (3, 0.20), "IN": (3, 0.15)}
+    expected_shapes = {"NM": (2, 0.20), "HD": (3, 0.20), "IN": (3, 0.15)}
     want_size, want_interval = expected_shapes[diff]
     if patterns.get("chordjack_chord_size") != want_size:
         raise ValueError(f"{diff}: expected {want_size}-note chordjacks, got {patterns.get('chordjack_chord_size')}")
@@ -2194,28 +2168,61 @@ def validate_rip_me_apart(diff: str, chart: dict, analysis: dict) -> None:
         raise ValueError(f"IN: expected 3500+ notes, got {total}")
     cj_notes = int(patterns.get("chord_jack", 0))
     share = cj_notes / max(1, total)
-    if not (0.68 <= share <= 0.72):
+    if not (0.69 <= share <= 0.71):
         raise ValueError(f"{diff}: chordjack share {share:.3f} is outside 70% band")
-    groups_info = patterns.get("chordjack_groups", {})
-    size = patterns.get("chordjack_chord_size")
-    if size not in (2, 3):
-        raise ValueError(f"{diff}: invalid chordjack size {size!r}")
-    if size == 2 and groups_info.get("triple", 0) > 0:
-        raise ValueError(f"{diff}: double chordjack chart contains triple groups")
-    if size == 3 and groups_info.get("double", 0) > 0:
-        raise ValueError(f"{diff}: triple chordjack chart contains double groups")
-    if size == 2 and groups_info.get("double", 0) <= 0:
-        raise ValueError(f"{diff}: no double chordjack groups found")
-    if size == 3 and groups_info.get("triple", 0) <= 0:
-        raise ValueError(f"{diff}: no triple chordjack groups found")
-    grouped_notes = groups_info.get("double", 0) * 2 + groups_info.get("triple", 0) * 3
-    if grouped_notes != cj_notes:
+
+    # Every chord stack must be a chordjack inside a drop, with the right
+    # chord size, and the chordjacks must fill each drop at the exact grid.
+    chord_groups: list[tuple[float, tuple[int, ...]]] = []
+    for t, group in sorted(groups.items()):
+        if not in_drop(t):
+            continue
+        if len(group) != want_size:
+            raise ValueError(
+                f"{diff}: expected {want_size}-note chordjack at {t:.3f}s, got {len(group)}"
+            )
+        chord_groups.append((t, tuple(sorted(n["lane"] for n in group))))
+    if sum(len(l) for _, l in chord_groups) != cj_notes:
         raise ValueError(
-            f"{diff}: chordjack accounting mismatch ({grouped_notes} != {cj_notes})"
+            f"{diff}: chordjack note count mismatch ({sum(len(l) for _, l in chord_groups)} != {cj_notes})"
         )
+    double_groups = sum(1 for _, l in chord_groups if len(l) == 2)
+    triple_groups = sum(1 for _, l in chord_groups if len(l) == 3)
+    groups_info = patterns.get("chordjack_groups", {})
+    if groups_info.get("double", 0) != double_groups or groups_info.get("triple", 0) != triple_groups:
+        raise ValueError(
+            f"{diff}: chordjack group diagnostics mismatch "
+            f"({groups_info} vs double={double_groups} triple={triple_groups})"
+        )
+    if want_size == 2 and (triple_groups > 0 or double_groups <= 0):
+        raise ValueError(f"{diff}: expected double chordjacks only")
+    if want_size == 3 and (double_groups > 0 or triple_groups <= 0):
+        raise ValueError(f"{diff}: expected triple chordjacks only")
+
+    # Consecutive chordjacks must not repeat the same lane shape.
+    for (t0, l0), (t1, l1) in zip(chord_groups, chord_groups[1:]):
+        if abs(t1 - t0) < 0.02:
+            raise ValueError(f"{diff}: duplicate chordjack timestamp {t0:.3f}")
+        if in_drop(t0) and in_drop(t1) and l0 == l1:
+            # A shape may only repeat after a long break between drops.
+            if t1 - t0 <= want_interval + 1e-4:
+                raise ValueError(f"{diff}: repeated chordjack shape {l0} at {t0:.3f}/{t1:.3f}")
+
+    # Each drop range must be completely filled on the chordjack grid.
+    for start, end in drop_ranges:
+        within = [t for t, _ in chord_groups if start - 1e-4 <= t < end - 1e-4]
+        if not within:
+            raise ValueError(f"{diff}: empty chordjack drop at {start:.3f}s")
+        if abs(within[0] - start) > 0.02:
+            raise ValueError(f"{diff}: drop at {start:.3f}s starts at {within[0]:.3f}s")
+        gaps = [b - a for a, b in zip(within, within[1:])]
+        bad = [round(g, 4) for g in gaps if abs(g - want_interval) > 1e-3]
+        if bad:
+            raise ValueError(f"{diff}: off-grid chordjack gaps in drop at {start:.3f}s: {bad[:5]}")
     if patterns.get("wide_events", 0) < 2:
         raise ValueError(f"{diff}: expected at least two wide notes")
-
+    if patterns.get("wide_events", 0) != sum(1 for n in notes if n["type"] in ("swipeL", "swipeR", "beam")):
+        raise ValueError(f"{diff}: wide event diagnostics mismatch")
 
 def validate(diff: str, chart: dict, analysis: dict) -> None:
     """Cheap sanity checks to catch pathological charts during generation."""
