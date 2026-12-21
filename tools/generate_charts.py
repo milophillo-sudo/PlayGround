@@ -2351,34 +2351,32 @@ def validate_rip_me_apart(diff: str, chart: dict, analysis: dict) -> None:
     if patterns.get("wide_events", 0) != sum(1 for n in notes if n["type"] in ("swipeL", "swipeR", "beam")):
         raise ValueError(f"{diff}: wide event diagnostics mismatch")
 
-# ── BPM=RT: 1962 BPM display, 245.25 BPM audio pulse grid, IN-only LV 60 ─
+# ── BPM=RT: 1962 BPM display, 188 BPM audio grid, IN-only LV 60 ─────────
 # The track metadata (and HUD/menu readout) shows the requested 1962 BPM.
-# The replacement Uncut Edition audio sits on the 1962 / 8 = 245.25 BPM
-# pulse grid, so the chart is generated on the analysis' 245.25 BPM 16th grid
-# (stepDuration ≈ 61.2 ms).  The level 60 chart is deliberately relaxed at
-# first -- sparse taps and melody holds during the intro -- then ramps through
-# builds/breaks into speedcore bursts and dense stream/chord climaxes.
+# The actual audio runs on a 188 BPM pulse, so the chart is generated on the
+# analysis' 188 BPM 16th grid (stepDuration ≈ 79.8 ms).  The level 60 chart is
+# deliberately relaxed at first -- sparse taps and melody holds during the
+# intro -- then ramps through builds/breaks into speedcore bursts and dense
+# stream/chord climaxes.
 BPM_RT_PLAN = [
-    (0, 16, "INTRO", "relaxed"),
-    (16, 32, "DROP I", "gentle"),
-    (32, 40, "BREAK I", "calm"),
-    (40, 56, "BUILD I", "build"),
-    (56, 80, "DROP II", "drop_b"),
-    (80, 96, "BREAK II", "calm_long"),
-    (96, 112, "BUILD II", "build"),
-    (112, 126, "RISE", "build"),
-    (126, 129, "BREAK III", "void"),
-    (129, 164, "CLIMAX", "climax"),
-    (164, 166, "BREAKDOWN", "calm"),
-    (166, 168, "DROP III", "drop_max"),
-    (168, 170, "BREAK IV", "void"),
-    (170, 176, "DROP IV", "drop_max"),
-    (176, 177, "BREAK V", "void"),
-    (177, 194, "FINAL DROP", "climax"),
-    (194, 202, "OUTRO I", "calm"),
-    (202, 218, "BRIDGE", "bridge"),
-    (218, 232, "OUTRO II", "calm_long"),
-    (232, 241, "FADE", "outro"),
+    (0, 18, "INTRO", "relaxed"),
+    (18, 26, "VERSE", "gentle"),
+    (26, 38, "BUILD", "build"),
+    (38, 42, "BREAK", "calm"),
+    (42, 50, "DROP I", "drop_a"),
+    (50, 66, "DROP II", "drop_b"),
+    (66, 76, "BREAK II", "calm_long"),
+    (76, 84, "DROP III", "drop_a"),
+    (84, 100, "VOID", "void"),
+    (100, 116, "DROP IV", "drop_max"),
+    (116, 128, "BRIDGE", "bridge"),
+    (128, 136, "DROP V", "drop_b"),
+    (136, 138, "RISE", "rise"),
+    (138, 153, "CLIMAX", "climax"),
+    (153, 168, "VERSE II", "mid"),
+    (168, 169, "BREAK III", "calm"),
+    (169, 185, "FINAL", "drop_a"),
+    (185, 201, "OUTRO", "outro"),
 ]
 
 # Per-section hold rules: (minimum melodic phrase length, keep probability,
@@ -2423,7 +2421,7 @@ def build_bpm_rt(cfg: dict, analysis: dict) -> dict:
     kicks = steps.get("kick") or []
     snares = steps.get("snare") or []
     melodies = analysis.get("analysis", {}).get("melodyNotes") or []
-    min_lane_gap = step * 0.9  # just under a 16th on the 245.25 BPM grid
+    min_lane_gap = 0.074  # just under a 16th at 188 BPM; 32nds need 3-lane spacing
 
     def bar_time(bar: int, slot: float = 0.0) -> float:
         return offset + (bar * 16.0 + slot) * step
@@ -2649,10 +2647,9 @@ def build_bpm_rt(cfg: dict, analysis: dict) -> dict:
     beat_slots = [0.0, 4.0, 8.0, 12.0]
     eighth_slots = [float(s) for s in range(0, 16, 2)]
 
-    bar_count = int((duration - offset) / bar_len) + 1
     for b0, b1, _name, kind in BPM_RT_PLAN:
         for bar in range(b0, b1):
-            if bar >= bar_count:
+            if bar > 200:
                 break
             i = bar - b0
             if kind == "relaxed":
@@ -2985,8 +2982,8 @@ def validate_bpm_rt(chart: dict, analysis: dict) -> None:
         raise ValueError("BPM=RT chart must be IN LV.60")
     if int(chart.get("lanes", 0)) != 4:
         raise ValueError("BPM=RT chart must be 4K")
-    if analysis["song"].get("bpm") != 1962.0 or analysis["song"].get("gridBpm") != 245.25:
-        raise ValueError("BPM=RT metadata must keep display 1962 BPM and 245.25 BPM grid")
+    if analysis["song"].get("bpm") != 1962.0 or analysis["song"].get("gridBpm") != 188.0:
+        raise ValueError("BPM=RT metadata must keep display 1962 BPM and 188 BPM grid")
     if not notes:
         raise ValueError("BPM=RT chart has no notes")
     if notes != sorted(notes, key=lambda n: (n["t"], n["lane"], n["type"])):
@@ -3023,7 +3020,7 @@ def validate_bpm_rt(chart: dict, analysis: dict) -> None:
     for lane, times in by_lane.items():
         times.sort()
         for a, b in zip(times, times[1:]):
-            if b - a < step * 0.9 - 1e-4:
+            if b - a < 0.074 - 1e-4:
                 raise ValueError(f"BPM=RT same-lane taps too close at {a:.3f}/{b:.3f} lane {lane}")
         for t in times:
             for h0, h1 in held[lane]:
@@ -3038,13 +3035,13 @@ def validate_bpm_rt(chart: dict, analysis: dict) -> None:
         if size > 3:
             raise ValueError(f"BPM=RT {size}-note stack at {t:.3f}s")
 
-    # Calm introductory joke: sparse lanes for the first 16 bars, then much
+    # Calm introductory joke: sparse lanes for the first 18 bars, then much
     # denser sections (drops / climax) once the track opens up.
-    intro_end = offset + 16 * bar_len
+    intro_end = offset + 18 * bar_len
     intro_notes = [n for n in notes if n["t"] < intro_end]
-    drop_notes = [n for n in notes if offset + 56 * bar_len <= n["t"] < offset + 80 * bar_len]
-    intro_per_bar = len(intro_notes) / 16.0
-    drop_per_bar = len(drop_notes) / 24.0
+    drop_notes = [n for n in notes if offset + 100 * bar_len <= n["t"] < offset + 116 * bar_len]
+    intro_per_bar = len(intro_notes) / 18.0
+    drop_per_bar = len(drop_notes) / 16.0
     if intro_per_bar > 6.5:
         raise ValueError(f"BPM=RT intro is not relaxed enough: {intro_per_bar:.2f} notes/bar")
     if drop_per_bar < intro_per_bar * 3.5:
@@ -3052,7 +3049,7 @@ def validate_bpm_rt(chart: dict, analysis: dict) -> None:
             f"BPM=RT later intensity does not ramp enough: intro {intro_per_bar:.2f} vs drop {drop_per_bar:.2f}"
         )
     if len(notes) < 2500:
-        raise ValueError(f"BPM=RT level 60 chart unexpectedly small: {len(notes)} notes")
+        raise ValueError(f"BPM=RT level 60 chart unexpectedly tiny: {len(notes)} notes")
 
 
 def validate(diff: str, chart: dict, analysis: dict) -> None:
