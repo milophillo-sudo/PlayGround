@@ -229,7 +229,9 @@ export class UI {
 
     this.e.heroCopy.textContent = sd.id === 'camellia'
       ? `Camellia's 230 BPM hardcore transmission. Four lanes, 312 seconds of wired chaos, one unbroken connection.`
-      : 'Thread the astral corridor. Five lanes, zero dividers, one continuous signal.';
+      : sd.id === 'rip-me-apart-again'
+        ? '100 BPM Frenchcore overload. Four lanes, zero speed changes, and 70% double/triple chordjack pressure from the first bar to the last.'
+        : 'Thread the astral corridor. Five lanes, zero dividers, one continuous signal.';
 
     // Analysis chips.
     const chips = this.e.analysisChips;

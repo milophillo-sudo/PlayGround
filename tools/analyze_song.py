@@ -66,6 +66,20 @@ SONGS = {
             (288, "FADE"),
         ],
     },
+    "rip_me_apart": {
+        "bpm": 100.0,
+        "offset": 0.022,
+        "title": "RIP ME APART AGAIN",
+        "subtitle": "Frenchcore",
+        "artist": "ORIGINAL SIGNAL",
+        "audio": "assets/audio/rip-me-apart-again.mp3",
+        "out": "assets/charts/rip_me_apart_analysis.json",
+        "section_bounds": [
+            (0, "INTRO"), (8, "VERSE"), (16, "DROP I"), (32, "BREAK"),
+            (40, "BUILD"), (48, "DROP II"), (56, "DROP III"), (64, "CLIMAX"),
+            (72, "FINAL"), (84, "OUTRO"),
+        ],
+    },
 }
 
 
