@@ -21,18 +21,18 @@ const SWIPE_PENDING_MS = 140;
 const SIM_WINDOW_S = 0.012;
 const LINK_WINDOW_S = 0.18;
 
-// Live rank thresholds use the same accuracy boundaries as final grading.
-// During a run, `earned / totalWeight` smoothly accounts for both timing
-// quality and how much of the chart has been played, so the emblem climbs
-// from rank 01 to 07 as the performance locks in.
-const RANK_TIERS = [
-  { rank: 7, min: 0.99, grade: 'SSS', state: 'SINGULARITY' },
-  { rank: 6, min: 0.97, grade: 'SS', state: 'ECLIPSE' },
-  { rank: 5, min: 0.93, grade: 'S', state: 'ASCEND' },
-  { rank: 4, min: 0.86, grade: 'A', state: 'RESONANCE' },
-  { rank: 3, min: 0.78, grade: 'B', state: 'LOCK' },
-  { rank: 2, min: 0.68, grade: 'C', state: 'PHASE' },
-  { rank: 1, min: 0, grade: 'D', state: 'SYNC' },
+// Rank-gap ladder.  The live meter fills one complete bar per rank and then
+// resets: D -> C -> B -> A -> S -> SS -> SSS -> X.  Each rank owns the
+// accuracy band below its successor, and X sits at a perfect 100%.
+const RANK_LADDER = [
+  { rank: 1, grade: 'D', state: 'SYNC', min: 0, max: 0.68 },
+  { rank: 2, grade: 'C', state: 'PHASE', min: 0.68, max: 0.78 },
+  { rank: 3, grade: 'B', state: 'LOCK', min: 0.78, max: 0.86 },
+  { rank: 4, grade: 'A', state: 'RESONANCE', min: 0.86, max: 0.93 },
+  { rank: 5, grade: 'S', state: 'ASCEND', min: 0.93, max: 0.97 },
+  { rank: 6, grade: 'SS', state: 'ECLIPSE', min: 0.97, max: 0.99 },
+  { rank: 7, grade: 'SSS', state: 'SINGULARITY', min: 0.99, max: 1 },
+  { rank: 8, grade: 'X', state: 'TRANSCEND', min: 1, max: 1 },
 ];
 
 const isWide = (n) => n.type === 'beam' || n.type === 'swipeL' || n.type === 'swipeR';
@@ -247,7 +247,6 @@ export class Game {
     this.displayScore = 0; this.earned = 0;
     this.combo = 0; this.maxCombo = 0;
     this.counts = { PERFECT: 0, GREAT: 0, GOOD: 0, MISS: 0 };
-    this.accuracyWeight = 0; this.accuracyCount = 0;
     this.health = START_HEALTH; this.maxHealth = START_HEALTH;
     this.fallback = false; this.pausedFor = 0; this.audioEnded = false;
     this.timeScale = 1;
@@ -359,9 +358,17 @@ export class Game {
     return Math.max(0, Math.min(1000000, (this.earned / this.totalWeight) * 1000000));
   }
 
+  /**
+   * Accuracy is (PERFECT + GREAT × 0.5) over every note in the chart.
+   * GOOD and MISS award no accuracy credit.  Keeping the denominator fixed
+   * to the full chart also means 100% is only possible with an all-perfect
+   * run, which is what unlocks the X rank.
+   */
   getAccuracy() {
-    if (this.accuracyCount === 0) return 1;
-    return Math.max(0, Math.min(1, this.accuracyWeight / this.accuracyCount));
+    const total = this.notesList ? this.notesList.length : 0;
+    if (!total || !this.counts) return 0;
+    const credit = this.counts.PERFECT + this.counts.GREAT * 0.5;
+    return Math.max(0, Math.min(1, credit / total));
   }
 
   getProgress() {
@@ -369,6 +376,8 @@ export class Game {
   }
 
   getGrade() {
+    const total = this.notesList ? this.notesList.length : 0;
+    if (total > 0 && this.counts.PERFECT === total) return 'X';
     const acc = this.getAccuracy();
     if (acc >= 0.99) return 'SSS';
     if (acc >= 0.97) return 'SS';
@@ -380,13 +389,24 @@ export class Game {
     return 'F';
   }
 
-  /** Live rank state shown by the HUD emblem and rank gauge. */
+  /** Live rank-gap state shown by the HUD emblem and vertical rank meter. */
   getRankInfo() {
-    const value = this.totalWeight > 0
-      ? Math.max(0, Math.min(1, this.earned / this.totalWeight))
-      : 0;
-    const tier = RANK_TIERS.find((t) => value >= t.min) || RANK_TIERS[RANK_TIERS.length - 1];
-    return { rank: tier.rank, grade: tier.grade, state: tier.state, value };
+    const accuracy = this.getAccuracy();
+    let tier = RANK_LADDER[0];
+    for (const step of RANK_LADDER) {
+      if (accuracy + 1e-9 >= step.min) tier = step;
+    }
+    const span = tier.max - tier.min;
+    const value = span > 0
+      ? Math.max(0, Math.min(1, (accuracy - tier.min) / span))
+      : 1;
+    return {
+      rank: tier.rank,
+      grade: tier.grade,
+      state: tier.state,
+      value: tier.rank >= RANK_LADDER.length ? 1 : value,
+      accuracy,
+    };
   }
 
   /* ── main update ───────────────────────────────────────────────── */
@@ -821,8 +841,6 @@ export class Game {
     note.wrongWay = wrongWay;
 
     this.counts[grade]++;
-    this.accuracyCount++;
-    this.accuracyWeight += factor;
 
     if (grade === 'MISS') {
       note.missed = true;
@@ -959,8 +977,14 @@ export class Game {
   _breakHold(note, silent = false) {
     note.holdActive = false;
     note.holdBroken = true;
-    this.counts.MISS++;
-    this.accuracyCount++;
+    // A broken hold reclassifies its head judgement as a miss so every chart
+    // note always contributes exactly once to the accuracy denominator.
+    if (note.grade && note.grade !== 'MISS' && this.counts[note.grade] > 0) {
+      this.counts[note.grade]--;
+    }
+    if (note.grade !== 'MISS') this.counts.MISS++;
+    note.grade = 'MISS';
+    note.missed = true;
     this.combo = 0;
     this.health = Math.max(0, this.health - (MISS_PENALTY[this.diff] ?? MISS_PENALTY.HD) * 0.6);
     if (!silent) {
@@ -1040,7 +1064,6 @@ export class Game {
       n.grade = 'MISS';
       n.missed = true;
       this.counts.MISS++;
-      this.accuracyCount++;
       this.combo = 0;
       this.notes.onMiss(n);
     }
@@ -1115,7 +1138,6 @@ export class Game {
     this.earned = 0;
     this.combo = 0; this.maxCombo = 0;
     this.counts = { PERFECT: 0, GREAT: 0, GOOD: 0, MISS: 0 };
-    this.accuracyWeight = 0; this.accuracyCount = 0;
     this.health = START_HEALTH; this.maxHealth = START_HEALTH;
     for (const n of this.notesList) {
       n.judged = false; n.missed = false; n.holdActive = false; n.holdBroken = false;
@@ -1128,7 +1150,7 @@ export class Game {
       const endT = n.end ?? n.t;
       if (endT <= t - 0.06) {
         n.judged = true; n.grade = 'PERFECT'; n.skipView = true;
-        this.counts.PERFECT++; this.accuracyCount++; this.accuracyWeight += 1;
+        this.counts.PERFECT++;
         this.combo++; this.maxCombo = Math.max(this.maxCombo, this.combo);
         this.health = Math.min(100, this.health + HIT_GAIN.PERFECT);
         this.maxHealth = Math.max(this.maxHealth, this.health);
@@ -1136,7 +1158,7 @@ export class Game {
         if (n.type === 'hold') n.ticksDone = n.ticksTotal;
       } else if (n.type === 'hold' && n.t <= t - 0.04 && endT > t) {
         n.judged = true; n.grade = 'PERFECT'; n.holdActive = true; n.holdSource = 'auto';
-        this.counts.PERFECT++; this.accuracyCount++; this.accuracyWeight += 1;
+        this.counts.PERFECT++;
         this.combo++; this.maxCombo = Math.max(this.maxCombo, this.combo);
         this.health = Math.min(100, this.health + HIT_GAIN.PERFECT);
         this.maxHealth = Math.max(this.maxHealth, this.health);

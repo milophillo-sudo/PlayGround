@@ -107,6 +107,7 @@ async function boot() {
   };
 
   ui = new UI(data, callbacks);
+  ui.setScene(scene);
   game = new Game({ scene, notes, audio, ui, data });
   game.setSettings(ui.settings);
   await ui.selectSong(initialSong.id, false);

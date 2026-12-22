@@ -1,15 +1,16 @@
 /**
  * Procedural rank badges.
  *
- * Every rank is a tech letter — D, C, B, A, S, SS, SSS (F when failed) — set
- * inside a chamfered diamond housing.  The badge is drawn entirely on canvas
- * with layered gradients, neon rim light, holographic slits and a faceted
- * circuit plate so the same generator feeds the in-play HUD emblem and the
- * results card.
+ * Every rank is a tech letter — D, C, B, A, S, SS, SSS and the all-perfect X
+ * (F when failed) — set inside a chamfered diamond housing.  The badge is
+ * drawn entirely on canvas with layered gradients, neon rim light,
+ * holographic slits and a faceted circuit plate so the same generator feeds
+ * the in-play HUD emblem and the results card.  X adds a gold chromatic
+ * ghost treatment that pairs with the CSS vibrato animation.
  */
 
-export const GRADE_TO_RANK = { F: 0, D: 1, C: 2, B: 3, A: 4, S: 5, SS: 6, SSS: 7 };
-export const RANK_LETTERS = ['F', 'D', 'C', 'B', 'A', 'S', 'SS', 'SSS'];
+export const GRADE_TO_RANK = { F: 0, D: 1, C: 2, B: 3, A: 4, S: 5, SS: 6, SSS: 7, X: 8 };
+export const RANK_LETTERS = ['F', 'D', 'C', 'B', 'A', 'S', 'SS', 'SSS', 'X'];
 
 export function rankLetter(rank) {
   const n = Math.max(0, Math.min(RANK_LETTERS.length - 1, Math.floor(Number(rank) || 0)));
@@ -57,10 +58,11 @@ export function rankPalette(rank) {
   const n = Math.max(0, Math.floor(Number(rank) || 0));
   if (n <= 0) {
     return {
-      rank: 0, tier: -1, cycle: 0, failed: true,
+      rank: 0, tier: -1, cycle: 0, failed: true, chromatic: false,
       hueA: 352, hueB: 318, hueC: 12,
       primary: '#ff5b77', secondary: '#ff9fb1', accent: '#ffd8e0', glow: '#ff2146',
       primaryHex: '#ff5b77', secondaryHex: '#ff9fb1', accentHex: '#ffd8e0', glowHex: '#ff2146',
+      chromaticAHex: '#ff5bd6', chromaticBHex: '#5be8ff',
     };
   }
   const tier = (n - 1) % 8;
@@ -68,7 +70,10 @@ export function rankPalette(rank) {
   let hueA;
   let hueB;
   let hueC;
-  if (n === 7) {
+  if (n === 8) {
+    // X (all perfect): molten gold with hot magenta / cyan chromatic edges.
+    hueA = 46; hueB = 24; hueC = 196;
+  } else if (n === 7) {
     // Top result grade (SSS) burns gold with a prismatic edge.
     hueA = 44; hueB = 16; hueC = 188;
   } else if (n === 6) {
@@ -79,7 +84,7 @@ export function rankPalette(rank) {
     hueC = wrapHue(hueA + 132);
   }
   return {
-    rank: n, tier, cycle, failed: false,
+    rank: n, tier, cycle, failed: false, chromatic: n === 8,
     hueA, hueB, hueC,
     primary: hsl(hueA, 100, 64),
     secondary: hsl(hueB, 100, 68),
@@ -89,6 +94,8 @@ export function rankPalette(rank) {
     secondaryHex: hslToHex(hueB, 100, 68),
     accentHex: hslToHex(hueC, 100, 76),
     glowHex: hslToHex(hueA, 100, 58),
+    chromaticAHex: '#ff4fd8',
+    chromaticBHex: '#4fe8ff',
   };
 }
 
@@ -215,6 +222,23 @@ function drawFrame(ctx, pal, opts = {}) {
   ctx.lineWidth = 1.4;
   ctx.stroke();
   ctx.restore();
+
+  // X rank gets an RGB-split chromatic rim behind the gold housing.
+  if (pal.chromatic) {
+    for (const [dx, color, alpha] of [[-3.4, '#ff4fd8', 0.72], [3.4, '#4fe8ff', 0.72]]) {
+      ctx.save();
+      ctx.translate(dx, 0);
+      ctx.lineJoin = 'round';
+      ctx.globalAlpha = alpha;
+      ctx.strokeStyle = color;
+      ctx.lineWidth = 3.2;
+      ctx.shadowColor = color;
+      ctx.shadowBlur = opts.compact ? 7 : 14;
+      poly(ctx, outer);
+      ctx.stroke();
+      ctx.restore();
+    }
+  }
 
   // Metallic gradient rim.
   ctx.save();
@@ -376,13 +400,22 @@ function drawRankLetter(ctx, pal, compact) {
   ctx.translate(shiftX, compact ? 0 : -1);
   ctx.scale(sx, sy);
 
-  // Chromatic ghosting keeps the letter feeling holographic.
+  // Chromatic ghosting keeps the letter feeling holographic.  X pushes the
+  // split wider and uses hot magenta / cyan so the gold core vibrates.
   ctx.save();
-  ctx.globalAlpha = pal.failed ? 0.35 : 0.52;
-  ctx.fillStyle = hsl(pal.hueB, 100, 62, 0.85);
-  ctx.fillText(text, (compact ? 1.4 : 3.2) / sx, baseY);
-  ctx.fillStyle = hsl(pal.hueC, 100, 72, 0.75);
-  ctx.fillText(text, -(compact ? 1.4 : 3.2) / sx, baseY);
+  if (pal.chromatic) {
+    ctx.globalAlpha = 0.66;
+    ctx.fillStyle = '#ff4fd8';
+    ctx.fillText(text, -(compact ? 2.6 : 5.6) / sx, baseY + 0.7);
+    ctx.fillStyle = '#4fe8ff';
+    ctx.fillText(text, (compact ? 2.6 : 5.6) / sx, baseY - 0.5);
+  } else {
+    ctx.globalAlpha = pal.failed ? 0.35 : 0.52;
+    ctx.fillStyle = hsl(pal.hueB, 100, 62, 0.85);
+    ctx.fillText(text, (compact ? 1.4 : 3.2) / sx, baseY);
+    ctx.fillStyle = hsl(pal.hueC, 100, 72, 0.75);
+    ctx.fillText(text, -(compact ? 1.4 : 3.2) / sx, baseY);
+  }
   ctx.restore();
 
   // Extruded block depth.
@@ -408,28 +441,43 @@ function drawRankLetter(ctx, pal, compact) {
   ctx.save();
   const top = baseY - asc;
   const bottom = baseY + desc;
-  const fills = compact
+  const fills = pal.chromatic
     ? [
       [0, '#ffffff'],
-      [0.22, hsl(pal.hueC, 100, 88)],
-      [0.5, pal.secondary],
-      [0.78, pal.primary],
-      [1, hsl(pal.hueB, 100, 46)],
+      [0.14, '#fff8c8'],
+      [0.3, '#ffe884'],
+      [0.46, '#ffd85c'],
+      [0.52, '#ffc83d'],
+      [0.545, 'rgba(255, 196, 60, 0.14)'],
+      [0.57, '#ffd35a'],
+      [0.72, '#ffbd3d'],
+      [0.82, '#eda021'],
+      [0.855, 'rgba(226, 142, 22, 0.18)'],
+      [0.88, '#d68818'],
+      [1, '#8f4a00'],
     ]
-    : [
-      [0, '#ffffff'],
-      [0.14, hsl(pal.hueC, 100, 90)],
-      [0.34, pal.secondary],
-      [0.5, pal.primary],
-      [0.535, hsl(pal.hueA, 100, 52)],
-      [0.552, hsl(pal.hueA, 100, 46, 0.16)],
-      [0.572, hsl(pal.hueA, 100, 58)],
-      [0.76, hsl(pal.hueB, 100, 60)],
-      [0.84, hsl(pal.hueB, 100, 52)],
-      [0.855, hsl(pal.hueB, 100, 48, 0.18)],
-      [0.878, hsl(pal.hueB, 100, 44)],
-      [1, hsl(pal.hueB, 100, 32)],
-    ];
+    : compact
+      ? [
+        [0, '#ffffff'],
+        [0.22, hsl(pal.hueC, 100, 88)],
+        [0.5, pal.secondary],
+        [0.78, pal.primary],
+        [1, hsl(pal.hueB, 100, 46)],
+      ]
+      : [
+        [0, '#ffffff'],
+        [0.14, hsl(pal.hueC, 100, 90)],
+        [0.34, pal.secondary],
+        [0.5, pal.primary],
+        [0.535, hsl(pal.hueA, 100, 52)],
+        [0.552, hsl(pal.hueA, 100, 46, 0.16)],
+        [0.572, hsl(pal.hueA, 100, 58)],
+        [0.76, hsl(pal.hueB, 100, 60)],
+        [0.84, hsl(pal.hueB, 100, 52)],
+        [0.855, hsl(pal.hueB, 100, 48, 0.18)],
+        [0.878, hsl(pal.hueB, 100, 44)],
+        [1, hsl(pal.hueB, 100, 32)],
+      ];
   ctx.fillStyle = linear(ctx, 0, top, 0, bottom, fills);
   ctx.fillText(text, 0, baseY);
   ctx.restore();
