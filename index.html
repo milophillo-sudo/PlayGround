@@ -212,48 +212,49 @@
           <div class="hud-track-meta"><span id="hud-bpm">128 BPM</span><span id="hud-diff" class="hud-diff-badge">NM 07</span></div>
         </div>
 
-        <div class="gauge-wrap" id="gauge-wrap">
-          <div class="gauge-head">
-            <span class="gauge-label">ASTRAL GAUGE</span>
-            <span class="gauge-state" id="gauge-state">STABLE</span>
-            <span class="gauge-value" id="gauge-value">60%</span>
+        <div class="hud-score">
+          <div class="hud-label">SCORE</div>
+          <div class="score-value" id="score">0000000</div>
+          <div class="accuracy-row"><span>ACC</span><b id="accuracy">0.00%</b></div>
+        </div>
+      </header>
+
+      <div class="hud-rail gauge-wrap" id="gauge-wrap">
+        <div class="gauge-head">
+          <span class="gauge-label">ASTRAL GAUGE</span>
+          <span class="gauge-state" id="gauge-state">STABLE</span>
+          <span class="gauge-value" id="gauge-value">65%</span>
+        </div>
+        <div class="gauge-track gauge-track-3d health-track vertical">
+          <div class="gauge-fill gauge-fill-3d" id="gauge-fill"></div>
+          <div class="gauge-ticks" aria-hidden="true">
+            <i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i>
           </div>
-          <div class="gauge-track gauge-track-3d health-track">
-            <div class="gauge-fill gauge-fill-3d" id="gauge-fill"></div>
-            <div class="gauge-ticks" aria-hidden="true">
-              <i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i>
-            </div>
+          <div class="gauge-sheen"></div>
+          <div class="gauge-edge left"></div>
+          <div class="gauge-edge right"></div>
+        </div>
+      </div>
+
+      <div class="hud-rail rank-wrap" id="rank-wrap" data-rank="1">
+        <div class="rank-emblem-shell">
+          <canvas id="hud-rank-emblem" class="rank-emblem-canvas" width="192" height="192" aria-hidden="true"></canvas>
+        </div>
+        <div class="rank-info">
+          <div class="gauge-head rank-head">
+            <span class="gauge-label rank-label">RANK <b id="rank-label">D</b></span>
+            <span class="gauge-state rank-state" id="rank-state">SYNC</span>
+            <span class="gauge-value rank-value" id="rank-value">0%</span>
+          </div>
+          <div class="gauge-track gauge-track-3d rank-track vertical">
+            <div class="gauge-fill gauge-fill-3d rank-fill" id="rank-fill"></div>
+            <div class="gauge-ticks" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
             <div class="gauge-sheen"></div>
             <div class="gauge-edge left"></div>
             <div class="gauge-edge right"></div>
           </div>
-          <div class="rank-wrap" id="rank-wrap" data-rank="1">
-            <div class="rank-emblem-shell">
-              <canvas id="hud-rank-emblem" class="rank-emblem-canvas" width="192" height="192" aria-hidden="true"></canvas>
-            </div>
-            <div class="rank-info">
-              <div class="gauge-head rank-head">
-                <span class="gauge-label rank-label">RANK <b id="rank-label">D</b></span>
-                <span class="gauge-state rank-state" id="rank-state">SYNC</span>
-                <span class="gauge-value rank-value" id="rank-value">0%</span>
-              </div>
-              <div class="gauge-track gauge-track-3d rank-track">
-                <div class="gauge-fill gauge-fill-3d rank-fill" id="rank-fill"></div>
-                <div class="gauge-ticks" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
-                <div class="gauge-sheen"></div>
-                <div class="gauge-edge left"></div>
-                <div class="gauge-edge right"></div>
-              </div>
-            </div>
-          </div>
         </div>
-
-        <div class="hud-score">
-          <div class="hud-label">SCORE</div>
-          <div class="score-value" id="score">0000000</div>
-          <div class="accuracy-row"><span>ACC</span><b id="accuracy">100.00%</b></div>
-        </div>
-      </header>
+      </div>
 
       <aside class="hud-counters" id="hud-counters">
         <div class="counter" data-grade="perfect"><span>PERFECT</span><b id="count-perfect">0</b></div>

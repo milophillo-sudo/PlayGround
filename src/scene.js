@@ -902,10 +902,38 @@ export class AstralScene {
     };
   }
 
+  getHitMetrics() {
+    // Use the fixed gameplay camera pose (not the live bobbing camera) so the
+    // HUD rails anchored beside the lane stay still during play.
+    const w = window.innerWidth;
+    const h = window.innerHeight;
+    const cached = this._hitMetricsCache;
+    if (cached && cached.w === w && cached.h === h) return cached.value;
+    const pose = this.playPose;
+    if (!pose) return { left: NaN, right: NaN, y: NaN };
+    const cam = new THREE.PerspectiveCamera(pose.fov, w / Math.max(1, h), 0.1, 260);
+    cam.position.copy(pose.pos);
+    cam.lookAt(pose.look);
+    cam.updateMatrixWorld();
+    cam.updateProjectionMatrix();
+    const projectX = (x) => {
+      const v = new THREE.Vector3(x, HIT_Y, HIT_Z).project(cam);
+      return { x: (v.x * 0.5 + 0.5) * w, y: (-v.y * 0.5 + 0.5) * h };
+    };
+    const l = projectX(-LANE_HALF);
+    const r = projectX(LANE_HALF);
+    const value = {
+      left: Math.min(l.x, r.x),
+      right: Math.max(l.x, r.x),
+      y: (l.y + r.y) / 2,
+    };
+    this._hitMetricsCache = { w, h, value };
+    return value;
+  }
+
   getLaneBounds() {
-    const l = this.project(-LANE_HALF, HIT_Y, HIT_Z).x;
-    const r = this.project(LANE_HALF, HIT_Y, HIT_Z).x;
-    return { left: Math.min(l, r), right: Math.max(l, r) };
+    const { left, right } = this.getHitMetrics();
+    return { left, right };
   }
 
   laneFromClientX(clientX, pad = 0.16) {

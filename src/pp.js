@@ -20,12 +20,13 @@ export const PP_TIERS = [
 
 /** Grade weight applied on top of accuracy when computing chart PP. */
 export const PP_GRADE_BONUS = {
-  F: 0, D: 0.68, C: 0.76, B: 0.84, A: 0.92, S: 1.0, SS: 1.06, SSS: 1.12,
+  F: 0, D: 0.68, C: 0.76, B: 0.84, A: 0.92, S: 1.0, SS: 1.06, SSS: 1.12, X: 1.2,
 };
 
 /** Same accuracy boundaries the game uses for its grade letters. */
 export function gradeFromAccuracy(accuracy) {
   const acc = Math.max(0, Math.min(1, Number(accuracy) || 0));
+  if (acc >= 0.999999) return 'X';
   if (acc >= 0.99) return 'SSS';
   if (acc >= 0.97) return 'SS';
   if (acc >= 0.93) return 'S';

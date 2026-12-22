@@ -7,7 +7,7 @@ const BEST_KEY = 'astral-rhythm-best-v1';
 const SETTINGS_KEY = 'astral-rhythm-settings-v1';
 
 const GRADE_COLORS = {
-  SSS: '#ffe07a', SS: '#9efcff', S: '#9efcff', A: '#8dffc4', B: '#7aa7ff', C: '#ffd35c', D: '#ff9dae', F: '#ff5470',
+  X: '#ffd75e', SSS: '#ffe07a', SS: '#9efcff', S: '#9efcff', A: '#8dffc4', B: '#7aa7ff', C: '#ffd35c', D: '#ff9dae', F: '#ff5470',
 };
 
 function fmtScore(n) {
@@ -51,6 +51,9 @@ export class UI {
     this._rankInfo = { rank: 0, value: -1, pct: -1, state: '' };
     this._rankUpTimer = null;
     this._swipeTimer = null;
+    this.scene = null;
+    this._railSig = '';
+    this._railResizeBound = false;
     this._resultMusic = { kind: 'pass', index: 0 };
     this._resultMusicSelection = { pass: 0, fail: 0 };
     this.profileOpen = false;
@@ -130,6 +133,52 @@ export class UI {
     this.selectDifficulty(defaultDiff, false);
     this._buildProfileLadder();
     this._refreshProfileEntry();
+  }
+
+  /* ── vertical HUD rails anchored to the judgment line ──────────── */
+  setScene(scene) {
+    this.scene = scene || null;
+    this._railSig = '';
+    if (!this._railResizeBound) {
+      this._railResizeBound = true;
+      window.addEventListener('resize', () => this.layoutRails(true));
+    }
+    this.layoutRails(true);
+  }
+
+  layoutRails(force = false) {
+    const hud = this.e.hud;
+    if (!hud || !this.scene?.getHitMetrics) return;
+    const hit = this.scene.getHitMetrics();
+    if (!hit || !Number.isFinite(hit.left)) return;
+    const vw = window.innerWidth;
+    const vh = window.innerHeight;
+    const sig = `${Math.round(hit.left)}:${Math.round(hit.right)}:${Math.round(hit.y)}:${vw}:${vh}`;
+    if (!force && sig === this._railSig) return;
+    this._railSig = sig;
+
+    const compact = vw <= 540 || vh <= 540;
+    const laneW = Math.max(120, hit.right - hit.left);
+    const railLen = Math.round(Math.max(78, Math.min(compact ? 138 : 216, laneW * 0.34, vh * 0.3)));
+    const railW = Math.round(Math.max(9, Math.min(15, railLen * 0.065)));
+    const gap = Math.round(Math.max(6, Math.min(20, laneW * 0.028)));
+    const emblem = Math.round(Math.max(34, Math.min(compact ? 42 : 54, laneW * (compact ? 0.12 : 0.075))));
+    const labelW = compact ? 11 : 16;
+    const gaugeW = railW + labelW + 5;
+    const rankW = Math.max(emblem, railW + 10);
+    const gaugeLeft = Math.max(4, Math.round(hit.left - gap - gaugeW));
+    const rankLeft = Math.max(4, Math.min(vw - rankW - 4, Math.round(hit.right + gap)));
+    const bottom = Math.max(40, Math.round(vh - hit.y - 4));
+
+    const style = hud.style;
+    style.setProperty('--rail-len', `${railLen}px`);
+    style.setProperty('--rail-width', `${railW}px`);
+    style.setProperty('--rail-bottom', `${bottom}px`);
+    style.setProperty('--rail-gauge-left', `${gaugeLeft}px`);
+    style.setProperty('--rail-rank-left', `${rankLeft}px`);
+    style.setProperty('--rail-emblem', `${emblem}px`);
+    style.setProperty('--rail-rank-w', `${rankW}px`);
+    style.setProperty('--rail-label-w', `${labelW}px`);
   }
 
   /* ── song / menu ───────────────────────────────────────────────── */
@@ -745,7 +794,7 @@ export class UI {
   /* ── rank emblem / progression ─────────────────────────────────── */
   _updateRankHud(info, force = false) {
     if (!info) return;
-    const rank = Math.max(1, Math.min(7, Number(info.rank) || 1));
+    const rank = Math.max(1, Math.min(8, Number(info.rank) || 1));
     const value = Math.max(0, Math.min(1, Number(info.value) || 0));
     const pct = Math.round(value * 100);
     const prev = this._rankInfo;
@@ -756,6 +805,8 @@ export class UI {
         this.e.rankWrap.style.setProperty('--rank-color', pal.primaryHex);
         this.e.rankWrap.style.setProperty('--rank-color-2', pal.accentHex);
         this.e.rankWrap.style.setProperty('--rank-glow', pal.glowHex);
+        this.e.rankWrap.style.setProperty('--rank-chroma-a', pal.chromaticAHex || '#ff5bd6');
+        this.e.rankWrap.style.setProperty('--rank-chroma-b', pal.chromaticBHex || '#5be8ff');
       }
       paintRankEmblem(this.e.hudRankEmblem, rank, { size: 64 });
       if (this.e.rankLabel) this.e.rankLabel.textContent = rankLetter(rank);
@@ -766,7 +817,7 @@ export class UI {
       }
     }
     if (force || prev.pct !== pct) {
-      if (this.e.rankFill) this.e.rankFill.style.transform = `scaleX(${value.toFixed(4)})`;
+      if (this.e.rankFill) this.e.rankFill.style.transform = `scaleY(${value.toFixed(4)})`;
       if (this.e.rankValue) this.e.rankValue.textContent = `${pct}%`;
     }
     this._rankInfo = { rank, value, pct, state: info.state || '' };
@@ -837,9 +888,10 @@ export class UI {
     this.e.countGood.textContent = '0';
     this.e.countMiss.textContent = '0';
     this.e.score.textContent = '0000000';
-    this.e.accuracy.textContent = '100.00%';
+    this.e.accuracy.textContent = '0.00%';
     this.e.progress.style.transform = 'scaleX(0)';
     this.e.gaugeWrap.classList.remove('danger');
+    this.layoutRails(true);
     this.e.keyHints.forEach((k) => k.classList.remove('on'));
     this._rankInfo = { rank: 0, value: -1, pct: -1, state: '' };
     this.e.rankWrap?.classList.remove('rank-up');
@@ -852,6 +904,7 @@ export class UI {
   }
 
   updateHud(g) {
+    this.layoutRails();
     const c = this._cache;
     const score = Math.round(g.displayScore);
     if (c.score !== score) { c.score = score; this.e.score.textContent = fmtScore(score); }
@@ -862,7 +915,7 @@ export class UI {
     const hpKey = Math.round(hp * 10);
     if (c.hpKey !== hpKey) {
       c.hpKey = hpKey;
-      this.e.gaugeFill.style.transform = `scaleX(${(hp / 100).toFixed(4)})`;
+      this.e.gaugeFill.style.transform = `scaleY(${(hp / 100).toFixed(4)})`;
       this.e.gaugeValue.textContent = `${Math.round(hp)}%`;
       const state = hp > 85 ? 'OVERDRIVE' : hp > 60 ? 'STABLE' : hp > 30 ? 'CAUTION' : 'CRITICAL';
       this.e.gaugeState.textContent = state;
@@ -995,7 +1048,7 @@ export class UI {
     const copy = {
       clear: ['CLEAR', 'SIGNAL COMPLETE // RUN CLEARED'],
       fc: ['FULL COMBO', 'ZERO MISS // GOLDEN SYNC'],
-      ap: ['ALL PERFECT', 'RAINBOW STAGE // PURE SYNC'],
+      ap: ['ALL PERFECT', 'X RANK // GOLDEN VIBRATO'],
     }[key];
     this.e.celebrationWord.textContent = copy[0];
     this.e.celebrationSub.textContent = copy[1];
@@ -1015,7 +1068,7 @@ export class UI {
         star.style.animationDelay = `${((i % 6) * 0.05).toFixed(2)}s`;
         star.style.setProperty('--star-color', key === 'fc'
           ? (i % 2 ? '#ffe58a' : '#ffb300')
-          : `hsl(${Math.round((i / count) * 360)} 100% 72%)`);
+          : (i % 6 === 0 ? '#ff4fd8' : i % 6 === 1 ? '#4fe8ff' : i % 2 ? '#fff6c2' : '#ffd75e'));
         stars.appendChild(star);
       }
     }
@@ -1073,7 +1126,7 @@ export class UI {
 
     const card = this.e.resultsCard;
     card.classList.toggle('failed', failed);
-    const kickers = { AP: 'ALL PERFECT', FC: 'FULL COMBO', CLEAR: 'CLEAR' };
+    const kickers = { AP: 'ALL PERFECT // X RANK', FC: 'FULL COMBO', CLEAR: 'CLEAR' };
     this.e.resultKicker.textContent = failed ? 'SIGNAL LOST' : (kickers[outcome] || 'RUN COMPLETE');
     const title = String(this.songData.song.title || '').toUpperCase();
     this.e.resultTrack.textContent = `${title} // ${this.difficulty} ${String(this.chart.level).padStart(2, '0')}`;
